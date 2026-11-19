@@ -1,4 +1,6 @@
+const config = require("../config/env");
 const authService = require("../services/auth.service");
+const forgotPasswordService = require("../services/forgotPassword.service");
 const { ok } = require("../utils/apiResponse");
 const { COOKIE_NAMES, setAuthCookies, clearAuthCookies } = require("../utils/authCookies");
 
@@ -56,6 +58,25 @@ async function me(req, res) {
   return ok(res, { user });
 }
 
+// Always the same answer, so it cannot be used to find out which emails have an account.
+async function forgotPassword(req, res) {
+  await forgotPasswordService.requestCode({ email: req.body.email, ...requestContext(req) });
+  return ok(
+    res,
+    null,
+    "If this email is registered, we have sent a 6-digit code to it. "
+      + `It is valid for ${config.auth.resetCodeMinutes} minutes.`,
+  );
+}
+
+async function resetPassword(req, res) {
+  const { email, code, newPassword } = req.body;
+  await forgotPasswordService.resetPassword({
+    email, code, newPassword, ...requestContext(req),
+  });
+  return ok(res, null, "Password changed. Sign in with your new password.");
+}
+
 module.exports = {
-  login, refresh, logout, me,
+  login, refresh, logout, me, forgotPassword, resetPassword,
 };

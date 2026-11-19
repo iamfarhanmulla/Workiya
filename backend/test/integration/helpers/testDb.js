@@ -10,7 +10,7 @@ const DATA_TABLES = Object.freeze([
   "account_assignments_history", "account_assignments",
   "accounts_history", "accounts",
   "activity_types", "custom_field_definitions", "company_terminology",
-  "refresh_tokens", "users", "companies", "roles", "genders",
+  "password_reset_codes", "refresh_tokens", "users", "companies", "roles", "genders",
 ]);
 
 function sameDatabase(a, b) {

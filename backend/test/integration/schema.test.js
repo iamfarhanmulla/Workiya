@@ -10,7 +10,8 @@ const {
 const EXPECTED_TABLES = [
   "account_assignments", "account_assignments_history", "accounts", "accounts_history",
   "activities", "activities_history", "activity_types", "audit_logs", "companies",
-  "company_terminology", "custom_field_definitions", "genders", "refresh_tokens", "roles",
+  "company_terminology", "custom_field_definitions", "genders", "password_reset_codes",
+  "refresh_tokens", "roles",
   "schema_migrations", "submissions", "submissions_history", "users",
 ];
 

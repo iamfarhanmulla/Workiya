@@ -70,6 +70,15 @@ const config = Object.freeze({
     redisUrl: process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "",
     redisToken: process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "",
   }),
+  // Outgoing email over SMTP: a Gmail app password today, Resend's SMTP once Workiya has its
+  // own domain. Unset host = nothing is sent; in development the email is logged instead.
+  mail: Object.freeze({
+    host: process.env.SMTP_HOST || "",
+    port: Number(process.env.SMTP_PORT || 465),
+    user: process.env.SMTP_USER || "",
+    password: process.env.SMTP_PASS || "",
+    from: process.env.MAIL_FROM || "",
+  }),
   jwt: Object.freeze({
     get privateKey() {
       return privateKey();
@@ -90,6 +99,9 @@ const config = Object.freeze({
     maxFailedLogins: 5,
     lockoutMinutes: 15,
     passwordRehashOnLogin,
+    resetCodeMinutes: 10,
+    resetCodeMaxAttempts: 5,
+    resetCodeCooldownSeconds: 60,
   }),
   // DATABASE_URL: pooled URL used by the API. DATABASE_URL_DIRECT: direct URL for migrations
   // and the data copy. DATABASE_URL_TEST: separate database used only by integration tests.

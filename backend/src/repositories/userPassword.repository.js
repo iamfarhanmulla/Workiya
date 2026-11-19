@@ -35,14 +35,17 @@ async function revokeAllSessions(tx, userId) {
   return rowCount;
 }
 
-// Sets a new password and ends every open session of the user in one transaction, so a
-// reset can never leave old refresh tokens usable. Also clears any login lockout.
-async function resetPassword(entry) {
-  return db.withTransaction(async (tx) => {
-    const updated = await updatePassword(tx, entry);
-    const revokedSessions = await revokeAllSessions(tx, entry.userId);
-    return { updated, revokedSessions };
-  });
+// Sets a new password and ends every open session of the user inside the caller's
+// transaction, so a reset can never leave old refresh tokens usable. Also clears any login
+// lockout.
+async function resetPasswordIn(tx, entry) {
+  const updated = await updatePassword(tx, entry);
+  const revokedSessions = await revokeAllSessions(tx, entry.userId);
+  return { updated, revokedSessions };
 }
 
-module.exports = { resetPassword, REVOKE_REASON };
+async function resetPassword(entry) {
+  return db.withTransaction((tx) => resetPasswordIn(tx, entry));
+}
+
+module.exports = { resetPassword, resetPasswordIn, REVOKE_REASON };
