@@ -44,6 +44,24 @@ Redis** (free plan, region close to `sin1`, e.g. Singapore) → **Connect** it t
 for Production and Preview. Vercel adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`, which the
 API reads. Redeploy. Without them the limits still work, but per instance only.
 
+### Email ("Forgot password" codes)
+The API sends email over SMTP. Until Workiya has its own domain, use a separate Gmail account:
+turn on 2-Step Verification, create an App password (myaccount.google.com/apppasswords), then
+add to `workiya-api` (Production):
+
+| Name | Value |
+|---|---|
+| `SMTP_HOST` | `smtp.gmail.com` |
+| `SMTP_PORT` | `465` |
+| `SMTP_USER` | the Gmail address |
+| `SMTP_PASS` | the 16-letter app password (type **Sensitive**) |
+| `MAIL_FROM` | `Workiya <the Gmail address>` |
+
+Gmail allows about 500 emails a day. After buying a domain, verify it in Resend (free plan)
+and change the same five values to Resend's SMTP (`smtp.resend.com`, port `465`, user
+`resend`, password = a Resend API key, `MAIL_FROM` on the domain). No code change is needed.
+Without these values no email is sent and "Forgot password" codes never arrive.
+
 ## 3. Frontend project (`workiya`)
 1. **Add New → Project** → import `Workiya` again.
 2. **Root Directory:** `frontend`. Framework preset: **Next.js**.

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 
 const SESSION_COOKIE = "wk_session";
-// Public pages a signed-in user skips: the landing page and the login page.
-const PUBLIC_PAGES = ["/", "/login"];
+// Public pages a signed-in user skips: the landing, login and forgot-password pages.
+const PUBLIC_PAGES = ["/", "/login", "/forgot-password"];
 
 export function proxy(request) {
   const hasSession = request.cookies.has(SESSION_COOKIE);
@@ -18,5 +18,5 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: ["/", "/login", "/dashboard/:path*"],
+  matcher: ["/", "/login", "/forgot-password", "/dashboard/:path*"],
 };

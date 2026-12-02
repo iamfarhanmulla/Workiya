@@ -22,7 +22,9 @@ describe("proxy", () => {
     expect(res.headers.get("location")).toBe("http://localhost:3000/login");
   });
 
-  it.each(["/", "/login"])("redirects %s to the dashboard when a session exists", (path) => {
+  const PUBLIC = ["/", "/login", "/forgot-password"];
+
+  it.each(PUBLIC)("redirects %s to the dashboard when a session exists", (path) => {
     // Arrange
     const request = requestFor(path, true);
 
@@ -45,7 +47,7 @@ describe("proxy", () => {
     expect(res.headers.get("x-middleware-next")).toBe("1");
   });
 
-  it.each(["/", "/login"])("lets %s through without a session", (path) => {
+  it.each(PUBLIC)("lets %s through without a session", (path) => {
     // Arrange
     const request = requestFor(path, false);
 
@@ -58,7 +60,7 @@ describe("proxy", () => {
 
   it("only matches the landing, login and dashboard routes", () => {
     // Arrange
-    const expected = ["/", "/login", "/dashboard/:path*"];
+    const expected = ["/", "/login", "/forgot-password", "/dashboard/:path*"];
 
     // Act
     const { matcher } = config;

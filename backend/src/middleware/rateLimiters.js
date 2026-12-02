@@ -72,14 +72,40 @@ function createRefreshIpLimiter() {
   return limiter("refresh-ip", 600, { keyGenerator: ipKey, skip: hasNoRefreshCookie });
 }
 
+// "Forgot password" emails: a few per email, against flooding someone's inbox.
+function createForgotIpLimiter() {
+  return limiter("forgot-ip", 20, { keyGenerator: ipKey });
+}
+
+function createForgotLimiter() {
+  return limiter("forgot", 5, { keyGenerator: loginKey });
+}
+
+// Code checks. Each code also dies after 5 wrong tries, so guessing 6 digits is hopeless.
+function createResetIpLimiter() {
+  return limiter("reset-ip", 50, { keyGenerator: ipKey });
+}
+
+function createResetLimiter() {
+  return limiter("reset", 10, { keyGenerator: loginKey });
+}
+
 module.exports = {
   loginIpLimiter: createLoginIpLimiter(),
   loginLimiter: createLoginLimiter(),
   refreshIpLimiter: createRefreshIpLimiter(),
   refreshLimiter: createRefreshLimiter(),
+  forgotIpLimiter: createForgotIpLimiter(),
+  forgotLimiter: createForgotLimiter(),
+  resetIpLimiter: createResetIpLimiter(),
+  resetLimiter: createResetLimiter(),
   createLoginIpLimiter,
   createLoginLimiter,
   createRefreshIpLimiter,
   createRefreshLimiter,
+  createForgotIpLimiter,
+  createForgotLimiter,
+  createResetIpLimiter,
+  createResetLimiter,
   loginKey,
 };
