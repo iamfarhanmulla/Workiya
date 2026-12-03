@@ -4,6 +4,7 @@ const controller = require("../controllers/invite.controller");
 const { authorize } = require("../middleware/authorize");
 const { validate } = require("../middleware/validate");
 const { ROLES } = require("../constants/roles");
+const { MAX_ROWS, CHUNK_ROWS } = require("../services/importRules");
 
 const optionalText = (max) => z.string().trim().max(max).optional()
   .transform((value) => value || undefined);
@@ -23,6 +24,31 @@ const inviteSchema = z.object({
     .or(z.literal("").transform(() => undefined)),
 });
 
+// A row as read from the file; importRules turns it into a problem message when it is wrong.
+const cell = z.union([z.string(), z.number()]).optional()
+  .transform((value) => (value === undefined ? "" : String(value)))
+  .pipe(z.string().max(400));
+const importRow = z.object({
+  row: z.coerce.number().int().positive(),
+  firstName: cell,
+  lastName: cell,
+  email: cell,
+  phone: cell,
+  role: cell,
+  managerEmail: cell,
+});
+const companyField = z.coerce.number().int().positive().optional()
+  .or(z.literal("").transform(() => undefined));
+const checkSchema = z.object({
+  companyId: companyField,
+  rows: z.array(importRow).min(1).max(MAX_ROWS),
+});
+const importSchema = z.object({
+  companyId: companyField,
+  access: z.enum(["INVITE", "PASSWORDS"]),
+  rows: z.array(importRow).min(1).max(CHUNK_ROWS),
+});
+
 const idParams = validate(z.object({ id: z.coerce.number().int().positive() }), "params");
 
 const router = express.Router();
@@ -31,6 +57,12 @@ const router = express.Router();
 router.use(authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER));
 
 router.post("/", validate(inviteSchema), controller.create);
+
+// Importing people and sending saved invites: admins only.
+const admins = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN);
+router.post("/import/check", admins, validate(checkSchema), controller.checkImport);
+router.post("/import", admins, validate(importSchema), controller.importPeople);
+router.post("/send-pending", admins, controller.sendPending);
 router.post("/:id/resend", idParams, controller.resend);
 router.delete("/:id", idParams, controller.cancel);
 

@@ -73,6 +73,8 @@ const config = Object.freeze({
   // Outgoing email over SMTP: a Gmail app password today, Resend's SMTP once Workiya has its
   // own domain. Unset host = nothing is sent; in development the email is logged instead.
   mail: Object.freeze({
+    // Gmail allows about 500 emails a day; stay under it and leave room for reset codes.
+    dailyLimit: Number(process.env.MAIL_DAILY_LIMIT || 450),
     host: process.env.SMTP_HOST || "",
     port: Number(process.env.SMTP_PORT || 465),
     user: process.env.SMTP_USER || "",

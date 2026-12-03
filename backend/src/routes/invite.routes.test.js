@@ -72,3 +72,32 @@ describe("public invite routes", () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe("import routes", () => {
+  const ROW = {
+    row: 2, firstName: "A", email: "a@globex.test", role: "Employee",
+  };
+
+  it("refuses a MANAGER", async () => {
+    // Act
+    const res = await post("/invites/import/check", { rows: [ROW] }, USERS.manager);
+
+    // Assert
+    expect(res.status).toBe(403);
+    expect(db.calls).toHaveLength(0);
+  });
+
+  it.each([
+    ["no rows", "/invites/import/check", { rows: [] }],
+    ["more than 500 rows", "/invites/import/check", { rows: Array(501).fill(ROW) }],
+    ["a batch over 25 rows", "/invites/import", { access: "INVITE", rows: Array(26).fill(ROW) }],
+    ["an unknown access choice", "/invites/import", { access: "EMAIL", rows: [ROW] }],
+  ])("returns 400 for %s", async (_label, url, body) => {
+    // Act
+    const res = await post(url, body, USERS.admin);
+
+    // Assert
+    expect(res.status).toBe(400);
+    expect(db.calls).toHaveLength(0);
+  });
+});

@@ -10,7 +10,7 @@ const SUPER_ADMIN_IN_GLOBEX = 50;
 
 // The keys the frontend reads from each legacy endpoint (contract: unchanged, plus the
 // invite state).
-const INVITE_KEYS = ["InvitedAt", "InviteExpiresAt", "InviteStatus"];
+const INVITE_KEYS = ["InvitedAt", "InviteExpiresAt", "InviteStatus", "MustChangePassword"];
 const USER_KEYS = [
   "Id", "CompanyId", "CompanyName", "RoleId", "RoleName", "ManagerId", "ManagerName",
   "Username", "Email", "FirstName", "MiddleName", "LastName", "DisplayName", "PhoneNumber",

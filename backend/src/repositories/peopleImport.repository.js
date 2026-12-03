@@ -1,0 +1,92 @@
+const db = require("../config/db");
+const { companyFilter } = require("../services/tenantScope");
+
+// Queries behind "Import people from Excel" and sending invites in batches.
+
+// Which of these emails already belong to someone (any company, deleted rows ignored).
+// citext makes the match case-insensitive; answers come back lower-cased.
+async function existingEmails(emails) {
+  if (emails.length === 0) return new Set();
+  const { rows } = await db.query(`
+    SELECT DISTINCT lower(email::text) AS email FROM users
+    WHERE NOT is_deleted AND email = ANY(@emails::citext[])
+  `, { emails });
+  return new Set(rows.map((r) => r.email));
+}
+
+// Current managers of the company with these emails: lower-cased email -> user id.
+async function managersByEmail(companyId, emails) {
+  if (emails.length === 0) return new Map();
+  const { rows } = await db.query(`
+    SELECT lower(u.email::text) AS email, u.id
+    FROM users u
+    JOIN roles r ON r.id = u.role_id
+    WHERE u.company_id = @companyId AND r.code = 'MANAGER' AND NOT u.is_deleted
+      AND u.email = ANY(@emails::citext[])
+  `, { companyId, emails });
+  return new Map(rows.map((r) => [r.email, r.id]));
+}
+
+// Emails sent in the last `hours`: every invite link and reset code is one email.
+async function emailsSentSince(hours) {
+  const { rows } = await db.query(`
+    SELECT count(*)::int AS sent FROM password_reset_codes
+    WHERE created_at > now() - make_interval(hours => @hours)
+  `, { hours });
+  return rows[0].sent;
+}
+
+const NOT_SENT = `u.invited_at IS NOT NULL AND u.invite_accepted_at IS NULL AND NOT u.is_deleted
+  AND NOT EXISTS (
+    SELECT 1 FROM password_reset_codes p WHERE p.user_id = u.id AND p.purpose = 'INVITE'
+  )`;
+
+// Invited people whose email has not gone out yet (no link was ever made), oldest first,
+// limited to the actor's company (every company for a SUPER_ADMIN).
+async function findNotSent(actor, limit) {
+  const params = { limit };
+  const scope = companyFilter(actor, "u.company_id", params);
+  const { rows } = await db.query(`
+    SELECT u.id, u.company_id, u.manager_id, u.email, u.first_name, u.last_name,
+      r.code AS role_code, r.name AS role_name, c.name AS company_name
+    FROM users u
+    JOIN companies c ON c.id = u.company_id
+    LEFT JOIN roles r ON r.id = u.role_id
+    WHERE ${NOT_SENT} AND ${scope}
+    ORDER BY u.id
+    LIMIT @limit
+  `, params);
+  return rows.map((row) => ({
+    id: row.id,
+    companyId: row.company_id,
+    managerId: row.manager_id,
+    email: row.email,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    roleCode: row.role_code,
+    roleName: row.role_name,
+    companyName: row.company_name,
+  }));
+}
+
+async function countNotSent(actor) {
+  const params = {};
+  const scope = companyFilter(actor, "u.company_id", params);
+  const { rows } = await db.query(
+    `SELECT count(*)::int AS total FROM users u WHERE ${NOT_SENT} AND ${scope}`,
+    params,
+  );
+  return rows[0].total;
+}
+
+// Removes a link whose email failed, so the person shows as "Not sent yet" again.
+async function deleteLinks(userId) {
+  await db.query(`
+    DELETE FROM password_reset_codes
+    WHERE user_id = @userId AND purpose = 'INVITE' AND used_at IS NULL
+  `, { userId });
+}
+
+module.exports = {
+  existingEmails, managersByEmail, emailsSentSince, findNotSent, countNotSent, deleteLinks,
+};

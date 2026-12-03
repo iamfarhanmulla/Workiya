@@ -1,13 +1,21 @@
 // Invite state of a people-list row (Employees / Managers). The API sends InviteStatus:
-// "Invited" while the newest link works, "Expired" after it lapses, null once accepted.
+// "NotSent" before any email went out, "Invited" while the newest link works, "Expired" after
+// it lapses, null once accepted (or never invited).
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const INVITED = "Invited";
 export const EXPIRED = "Expired";
+export const NOT_SENT = "NotSent";
+const STATES = [INVITED, EXPIRED, NOT_SENT];
 
 export function inviteState(row) {
-  return row?.InviteStatus === INVITED || row?.InviteStatus === EXPIRED ? row.InviteStatus : null;
+  return STATES.includes(row?.InviteStatus) ? row.InviteStatus : null;
+}
+
+// Signed up with a temporary password from an admin and not replaced it yet.
+export function hasTemporaryPassword(row) {
+  return !inviteState(row) && Boolean(row?.MustChangePassword) && Boolean(row?.IsActive);
 }
 
 export function isPendingInvite(row) {
@@ -23,6 +31,7 @@ export function daysLeft(expiresAt, now = Date.now()) {
 export function inviteLabel(row, now = Date.now()) {
   const state = inviteState(row);
   if (state === EXPIRED) return "Invite expired";
+  if (state === NOT_SENT) return "Not sent yet";
   if (state !== INVITED) return "";
   const days = daysLeft(row.InviteExpiresAt, now);
   if (days === null) return "Invited";
@@ -30,13 +39,14 @@ export function inviteLabel(row, now = Date.now()) {
 }
 
 // Status filter values shared by both lists: account state or invite state.
-export const PEOPLE_STATUS_OPTIONS = ["Active", INVITED, EXPIRED, "Inactive"]
-  .map((s) => ({ value: s, label: s === EXPIRED ? "Invite expired" : s }));
+const STATUS_LABELS = { [EXPIRED]: "Invite expired", [NOT_SENT]: "Not sent yet" };
+export const PEOPLE_STATUS_OPTIONS = ["Active", INVITED, NOT_SENT, EXPIRED, "Inactive"]
+  .map((s) => ({ value: s, label: STATUS_LABELS[s] || s }));
 
 export function matchesStatus(row, status) {
   if (status === "All") return true;
   const state = inviteState(row);
-  if (status === INVITED || status === EXPIRED) return state === status;
+  if (STATES.includes(status)) return state === status;
   if (state) return false;
   return status === "Active" ? Boolean(row.IsActive) : !row.IsActive;
 }
@@ -49,6 +59,7 @@ export function peopleCounts(rows) {
     active: accepted.filter((r) => r.IsActive).length,
     inactive: accepted.filter((r) => !r.IsActive).length,
     invited: rows.length - accepted.length,
+    notSent: rows.filter((r) => inviteState(r) === NOT_SENT).length,
   };
 }
 

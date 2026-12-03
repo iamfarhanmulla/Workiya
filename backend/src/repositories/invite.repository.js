@@ -20,18 +20,20 @@ async function findEmailOwner(email) {
   return rows[0] ? { id: rows[0].id, pendingInvite: rows[0].pending_invite } : null;
 }
 
-async function insertInvitedUser(tx, user) {
+// Inserts one person. invited: the account stays pending until the invite is accepted.
+// mustChangePassword: the password is a temporary one an admin hands out.
+async function insertPerson(tx, user, { invited = true, mustChangePassword = false } = {}) {
   const { rows } = await tx.query(`
     INSERT INTO users
       (company_id, role_id, manager_id, username, email,
        password_hash, password_salt, password_iterations,
        first_name, last_name, display_name, phone_number,
-       status, is_active, invited_at, created_by, updated_by)
+       status, is_active, invited_at, must_change_password, created_by, updated_by)
     VALUES
       (@companyId, @roleId, @managerId, @username, @email,
        @passwordHash, '', 0,
        @firstName, @lastName, @displayName, @phoneNumber,
-       1, true, now(), @createdBy, @createdBy)
+       1, true, CASE WHEN @invited THEN now() END, @mustChangePassword, @createdBy, @createdBy)
     RETURNING id
   `, {
     companyId: user.companyId,
@@ -45,6 +47,8 @@ async function insertInvitedUser(tx, user) {
     lastName: user.lastName || "",
     displayName: [user.firstName, user.lastName].filter(Boolean).join(" "),
     phoneNumber: user.phoneNumber || null,
+    invited,
+    mustChangePassword,
     createdBy: user.createdBy,
   });
   return rows[0].id;
@@ -55,7 +59,7 @@ async function insertInvitedUser(tx, user) {
 // link: { tokenHash, validMinutes, ip, userAgent }.
 async function create(user, link) {
   return db.withTransaction(async (tx) => {
-    const userId = await insertInvitedUser(tx, user);
+    const userId = await insertPerson(tx, user);
     await passwordResetCodes.replaceIn(tx, {
       userId,
       companyId: user.companyId,
@@ -193,6 +197,7 @@ async function accept(tx, entry) {
 
 module.exports = {
   PURPOSE,
+  insertPerson,
   findEmailOwner,
   isManagerOf,
   create,
