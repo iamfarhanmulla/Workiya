@@ -7,7 +7,8 @@ const {
   XHR, USERS, authCookie, rows,
 } = require("../../test/helpers/apiHarness");
 
-function call(method, url, user = USERS.manager) {
+// Only admins add people with a password; managers invite instead.
+function call(method, url, user = USERS.admin) {
   return request(app)[method](`/api/v1${url}`).set(XHR).set("Cookie", authCookie(user));
 }
 
@@ -18,8 +19,17 @@ beforeEach(() => {
 });
 
 describe("employee.controller create", () => {
-  it("lets a MANAGER create an employee without picking a company, "
-    + "filed under their own", async () => {
+  it("refuses a MANAGER: managers invite people instead", async () => {
+    // Act
+    const res = await call("post", "/employees", USERS.manager).send(NEW_EMPLOYEE);
+
+    // Assert
+    expect(res.status).toBe(403);
+    expect(db.calls).toHaveLength(0);
+  });
+
+  it("lets an ADMIN create an employee without picking a company, filed under their own, "
+    + "with a password they must change", async () => {
     // Arrange
     db.reset([rows(), rows({ id: 3 }), rows({ id: 31 })]);
 
@@ -32,7 +42,12 @@ describe("employee.controller create", () => {
     expect(db.calls[1].params).toEqual({ code: "EMPLOYEE" });
     const insert = db.calls[2].params;
     expect(insert).toMatchObject({
-      companyId: 2, roleId: 3, username: "emp", passwordIterations: 0, createdBy: 20,
+      companyId: 2,
+      roleId: 3,
+      username: "emp",
+      passwordIterations: 0,
+      mustChangePassword: true,
+      createdBy: 10,
     });
     expect(insert.passwordHash).toMatch(/^\$argon2id\$/);
     expect(Object.values(insert)).not.toContain("Str0ng!Pass");
@@ -80,7 +95,7 @@ describe("employee.controller create", () => {
     expect(res.body.message).toBe("Company is required.");
   });
 
-  it("returns 403 when a MANAGER creates an employee in another company", async () => {
+  it("returns 403 when an ADMIN creates an employee in another company", async () => {
     // Act
     const res = await call("post", "/employees").send({ ...NEW_EMPLOYEE, companyId: 3 });
 

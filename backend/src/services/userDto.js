@@ -14,6 +14,7 @@ function toUserDto(row) {
     lastName: row.last_name,
     phoneNumber: row.phone_number,
     status: row.status,
+    mustChangePassword: row.must_change_password === true,
   };
 }
 

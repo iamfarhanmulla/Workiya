@@ -15,16 +15,16 @@ async function requestedWithin(userId, purpose, seconds) {
   return Boolean(rows[0] && rows[0].recent);
 }
 
-// Retires every older code of the user for this purpose and stores the new one, in one
-// transaction, so only the newest emailed code can ever work.
-async function replace(entry) {
-  return db.withTransaction(async (tx) => {
-    await tx.query(`
+// Retires every older code of the user for this purpose and stores the new one, inside the
+// caller's transaction, so only the newest emailed code can ever work. entry.validMinutes sets
+// the expiry.
+async function replaceIn(tx, entry) {
+  await tx.query(`
       UPDATE password_reset_codes
       SET is_deleted = true, updated_at = now()
       WHERE user_id = @userId AND purpose = @purpose AND ${LIVE_FILTER}
     `, { userId: entry.userId, purpose: entry.purpose });
-    const { rows } = await tx.query(`
+  const { rows } = await tx.query(`
       INSERT INTO password_reset_codes
         (user_id, company_id, purpose, code_hash, expires_at, requested_ip, user_agent, created_by)
       VALUES
@@ -32,17 +32,20 @@ async function replace(entry) {
          @ip, @userAgent, @createdBy)
       RETURNING id
     `, {
-      userId: entry.userId,
-      companyId: entry.companyId,
-      purpose: entry.purpose,
-      codeHash: entry.codeHash,
-      validMinutes: entry.validMinutes,
-      ip: entry.ip,
-      userAgent: entry.userAgent,
-      createdBy: entry.createdBy,
-    });
-    return rows[0].id;
+    userId: entry.userId,
+    companyId: entry.companyId,
+    purpose: entry.purpose,
+    codeHash: entry.codeHash,
+    validMinutes: entry.validMinutes,
+    ip: entry.ip,
+    userAgent: entry.userAgent,
+    createdBy: entry.createdBy,
   });
+  return rows[0].id;
+}
+
+async function replace(entry) {
+  return db.withTransaction((tx) => replaceIn(tx, entry));
 }
 
 // The code the user may still enter: newest, unused, not expired, tries left.
@@ -80,5 +83,5 @@ async function consume(tx, id) {
 }
 
 module.exports = {
-  requestedWithin, replace, findLive, recordFailedAttempt, consume,
+  requestedWithin, replace, replaceIn, findLive, recordFailedAttempt, consume,
 };

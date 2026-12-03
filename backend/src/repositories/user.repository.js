@@ -3,9 +3,11 @@ const db = require("../config/db");
 const PROFILE_COLUMNS = `
   u.id, u.company_id, u.role_id, r.code AS role_code, r.name AS role_name,
   u.username, u.email, u.display_name, u.first_name, u.middle_name, u.last_name,
-  u.phone_number, u.status`;
+  u.phone_number, u.status, u.must_change_password`;
 
-const ACTIVE_USER_FILTER = "u.is_active AND NOT u.is_deleted";
+// An invited account stays out of sign-in and "Forgot password" until the invite is accepted.
+const ACTIVE_USER_FILTER = `u.is_active AND NOT u.is_deleted
+  AND (u.invited_at IS NULL OR u.invite_accepted_at IS NOT NULL)`;
 
 // users.email is citext, so the lookup is case-insensitive. Emails are unique per company
 // only; the lowest id wins so the answer is stable.
@@ -26,6 +28,18 @@ async function findActiveByEmail(email) {
 async function findActiveById(id) {
   const { rows } = await db.query(`
     SELECT ${PROFILE_COLUMNS}
+    FROM users u
+    LEFT JOIN roles r ON r.id = u.role_id AND NOT r.is_deleted
+    WHERE u.id = @id AND ${ACTIVE_USER_FILTER}
+  `, { id });
+  return rows[0] || null;
+}
+
+// The signed-in user's row with the password columns, for "change password".
+async function findActiveWithPasswordById(id) {
+  const { rows } = await db.query(`
+    SELECT ${PROFILE_COLUMNS},
+      u.password_hash, u.password_salt, u.password_iterations
     FROM users u
     LEFT JOIN roles r ON r.id = u.role_id AND NOT r.is_deleted
     WHERE u.id = @id AND ${ACTIVE_USER_FILTER}
@@ -89,6 +103,7 @@ async function updatePasswordHash(id, { passwordHash, passwordSalt, passwordIter
 module.exports = {
   findActiveByEmail,
   findActiveById,
+  findActiveWithPasswordById,
   recordFailedLogin,
   recordSuccessfulLogin,
   updatePasswordHash,

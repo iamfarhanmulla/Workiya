@@ -51,6 +51,7 @@ async function insertUser(body, companyId, actor) {
   const hashed = await passwordService.hashPassword(body.password);
   return adminUsers.insert({
     ...hashed,
+    mustChangePassword: true,
     companyId,
     roleId: body.roleId,
     managerId: body.managerId,

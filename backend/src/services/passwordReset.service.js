@@ -18,7 +18,8 @@ function readNewPassword(body) {
   return { password: value, error: null };
 }
 
-// Stored as Argon2id, like every new password. The password itself is never logged.
+// Stored as Argon2id, like every new password. The password itself is never logged. The user
+// must replace it at their next sign-in, so the admin never knows their real password.
 async function resetPassword(actor, userId, password, req) {
   const hashed = await passwordService.hashPassword(password);
   const result = await userPasswordRepository.resetPassword({
@@ -26,6 +27,7 @@ async function resetPassword(actor, userId, password, req) {
     passwordHash: hashed.passwordHash,
     passwordSalt: hashed.passwordSalt,
     passwordIterations: hashed.passwordIterations,
+    mustChangePassword: true,
     updatedBy: actor.id,
   });
   await auditService.log({

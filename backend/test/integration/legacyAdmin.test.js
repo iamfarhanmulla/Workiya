@@ -8,21 +8,25 @@ const { USER, EMPLOYEE, MANAGER } = adminUsers.KINDS;
 // A SUPER_ADMIN inside the ADMIN's own company: still never visible to the ADMIN.
 const SUPER_ADMIN_IN_GLOBEX = 50;
 
-// The keys the frontend reads from each legacy endpoint (contract: unchanged).
+// The keys the frontend reads from each legacy endpoint (contract: unchanged, plus the
+// invite state).
+const INVITE_KEYS = ["InvitedAt", "InviteExpiresAt", "InviteStatus"];
 const USER_KEYS = [
   "Id", "CompanyId", "CompanyName", "RoleId", "RoleName", "ManagerId", "ManagerName",
   "Username", "Email", "FirstName", "MiddleName", "LastName", "DisplayName", "PhoneNumber",
   "ProfilePhotoUrl", "Status", "IsActive", "IsDeleted", "CreatedAtUtc", "UpdatedAtUtc",
+  ...INVITE_KEYS,
 ];
 const EMPLOYEE_KEYS = [
   "Id", "FirstName", "MiddleName", "LastName", "DisplayName", "Email", "PhoneNumber",
   "ProfilePhotoUrl", "CompanyId", "CompanyName", "RoleId", "RoleName", "ManagerId",
   "ManagerName", "Status", "IsActive", "CreatedAtUtc", "UpdatedAtUtc", "TaskCount", "TaskDone",
+  ...INVITE_KEYS,
 ];
 const MANAGER_KEYS = [
   "Id", "FirstName", "MiddleName", "LastName", "DisplayName", "Email", "PhoneNumber",
   "ProfilePhotoUrl", "CompanyId", "CompanyName", "RoleId", "RoleName", "Status", "IsActive",
-  "CreatedAtUtc", "UpdatedAtUtc", "EmployeeCount", "TaskCount",
+  "CreatedAtUtc", "UpdatedAtUtc", "EmployeeCount", "TaskCount", ...INVITE_KEYS,
 ];
 const COMPANY_KEYS = [
   "Id", "Name", "Key", "LogoUrl", "ContactEmail", "ContactPhone", "Address", "City",

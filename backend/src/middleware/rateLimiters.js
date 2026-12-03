@@ -90,7 +90,21 @@ function createResetLimiter() {
   return limiter("reset", 10, { keyGenerator: loginKey });
 }
 
+// Invite links: looking one up and accepting it (public), per IP.
+function createInviteIpLimiter() {
+  return limiter("invite-ip", 30, { keyGenerator: ipKey });
+}
+
+// Changing your own password while signed in, per IP.
+function createChangePasswordLimiter() {
+  return limiter("change-password", 10, { keyGenerator: ipKey });
+}
+
 module.exports = {
+  inviteIpLimiter: createInviteIpLimiter(),
+  changePasswordLimiter: createChangePasswordLimiter(),
+  createInviteIpLimiter,
+  createChangePasswordLimiter,
   loginIpLimiter: createLoginIpLimiter(),
   loginLimiter: createLoginLimiter(),
   refreshIpLimiter: createRefreshIpLimiter(),

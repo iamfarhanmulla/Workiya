@@ -157,6 +157,27 @@ async function login({
   return session;
 }
 
+// Signs in a user who just proved who they are another way (accepted an invite, or changed
+// their password), without a password check. A browser session, not "keep me signed in".
+async function startSession(userId, ctx, via) {
+  const row = await userRepository.findActiveById(userId);
+  if (!row) {
+    throw new AppError(401, ERROR_CODES.AUTH_REQUIRED, "Authentication required.");
+  }
+  await userRepository.recordSuccessfulLogin(row.id);
+  const { session } = await issueSession(toUserDto(row), {
+    refreshToken: tokenService.generateRefreshToken(),
+    familyId: crypto.randomUUID(),
+    isPersistent: false,
+    expiresAtUtc: refreshExpiry(false, new Date()),
+    ctx,
+  });
+  await audit(AUDIT_EVENTS.AUTH_LOGIN_SUCCESS, ctx, {
+    ...userAuditFields(row), newValue: { via },
+  });
+  return session;
+}
+
 async function handleReuse(record, ctx) {
   await refreshTokenRepository.revokeFamily(record.family_id, "REUSE_DETECTED");
   await audit(AUDIT_EVENTS.AUTH_REFRESH_REUSE_DETECTED, ctx, {
@@ -260,5 +281,5 @@ async function me(userId) {
 }
 
 module.exports = {
-  login, refresh, logout, me,
+  login, refresh, logout, me, startSession,
 };
