@@ -17,7 +17,8 @@ if (config.trustProxyHops > 0) {
 
 app.use(helmet());
 app.use(cors({ origin: config.frontendUrl, credentials: true }));
-app.use(express.json({ limit: "100kb" }));
+// 300kb: room for a 500-row "Import people" file.
+app.use(express.json({ limit: "300kb" }));
 app.use(cookieParser());
 app.use(csrfProtection);
 

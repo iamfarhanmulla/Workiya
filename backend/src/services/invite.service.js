@@ -255,5 +255,15 @@ async function accept({
 }
 
 module.exports = {
-  invite, resend, cancel, details, accept, hashToken, INVITABLE,
+  invite,
+  resend,
+  cancel,
+  details,
+  accept,
+  hashToken,
+  newToken,
+  linkFields,
+  sendInvite,
+  inviterName,
+  INVITABLE,
 };

@@ -29,17 +29,22 @@ const BASE_FROM = `
   LEFT JOIN roles r ON r.id = u.role_id`;
 const MANAGER_JOIN = "LEFT JOIN users m ON m.id = u.manager_id";
 
-// Invite state: null once accepted (or never invited), "Invited" while the newest link still
-// works, "Expired" after it lapses.
+// Invite state: null once accepted (or never invited), "NotSent" before any link was emailed
+// (an import or "send later"), "Invited" while the newest link works, "Expired" after it
+// lapses. MustChangePassword: still on a temporary password an admin gave out.
 const INVITE_COLUMNS = `u.invited_at AS "InvitedAt", inv.expires_at AS "InviteExpiresAt",
   CASE
     WHEN u.invited_at IS NULL OR u.invite_accepted_at IS NOT NULL THEN NULL
+    WHEN inv.links = 0 THEN 'NotSent'
     WHEN inv.expires_at > now() THEN 'Invited'
     ELSE 'Expired'
-  END AS "InviteStatus"`;
+  END AS "InviteStatus",
+  u.must_change_password AS "MustChangePassword"`;
 const INVITE_JOIN = `LEFT JOIN LATERAL (
-    SELECT max(p.expires_at) AS expires_at FROM password_reset_codes p
-    WHERE p.user_id = u.id AND p.purpose = 'INVITE' AND p.used_at IS NULL AND NOT p.is_deleted
+    SELECT count(*) AS links,
+      max(p.expires_at) FILTER (WHERE p.used_at IS NULL AND NOT p.is_deleted) AS expires_at
+    FROM password_reset_codes p
+    WHERE p.user_id = u.id AND p.purpose = 'INVITE'
   ) inv ON true`;
 
 // Task counts come from activities (the old Tasks rows were copied there).
