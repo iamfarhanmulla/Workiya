@@ -7,20 +7,20 @@ import ListToolbar from "@/components/ListToolbar";
 import PageHeader from "@/components/PageHeader";
 import StatTile from "@/components/StatTile";
 import Paged from "@/components/Paged";
+import InviteModal from "@/components/invites/InviteModal";
+import { PEOPLE_STATUS_OPTIONS } from "@/components/invites/inviteStatus";
 import ManagerFormModal from "./_components/ManagerFormModal";
 import ManagerViewModal from "./_components/ManagerViewModal";
 import ManagersTable from "./_components/ManagersTable";
 import useManagersPage from "./_components/useManagersPage";
 import { managerCounts } from "./_components/managerForm";
 
-const STATUS_OPTIONS = ["Active", "Inactive"].map((s) => ({ value: s, label: s }));
-
 function ManagerStats({ managers }) {
   const c = managerCounts(managers);
   const tiles = [
     ["supervisor_account", "Total managers", c.total, "Across all companies"],
     ["check_circle", "Active", c.active, "Can sign in"],
-    ["block", "Inactive", c.inactive, "Cannot sign in"],
+    ["mark_email_unread", "Invited", c.invited, "Waiting to accept"],
     ["badge", "Employees led", c.employees, "In their teams"],
   ];
   return (
@@ -34,7 +34,7 @@ function ManagerStats({ managers }) {
   );
 }
 
-function ManagerDialogs({ page }) {
+function ManagerFormDialog({ page }) {
   const { dialog } = page;
   if (!dialog) return null;
   if (dialog.kind === "view") {
@@ -57,45 +57,94 @@ function ManagerDialogs({ page }) {
   );
 }
 
+function ManagerDialogs({ page }) {
+  const { invites } = page;
+  return (
+    <>
+      <ManagerFormDialog page={page} />
+      {invites.inviting && (
+        <InviteModal
+          inviteRole="MANAGER"
+          user={page.user}
+          companies={page.companies}
+          onClose={invites.closeInvite}
+          onSent={invites.sent}
+          showToast={page.showToast}
+        />
+      )}
+      <ConfirmModal
+        open={!!page.deleteTarget}
+        title="Delete manager?"
+        message="This will permanently remove this manager. This action cannot be undone."
+        onConfirm={page.confirmDelete}
+        onCancel={page.cancelDelete}
+      />
+      <ConfirmModal
+        open={!!invites.cancelTarget}
+        title="Cancel this invite?"
+        message="The link in their email will stop working. You can invite them again later."
+        onConfirm={invites.confirmCancel}
+        onCancel={invites.dismissCancel}
+        confirmLabel="Yes, cancel invite"
+        confirmIcon="cancel_schedule_send"
+      />
+    </>
+  );
+}
+
+function ManagerFilters({ page }) {
+  const { filters, setFilter } = page;
+  return (
+    <ListToolbar
+      search={filters.search}
+      onSearch={setFilter("search")}
+      searchLabel="Search managers"
+      placeholder="Name or email…"
+      filters={[
+        {
+          key: "company",
+          label: "Company filter",
+          allLabel: "All companies",
+          value: filters.company,
+          onChange: setFilter("company"),
+          options: page.companies.map((c) => ({ value: String(c.Id), label: c.Name })),
+        },
+        {
+          key: "status",
+          label: "Status filter",
+          allLabel: "All statuses",
+          value: filters.status,
+          onChange: setFilter("status"),
+          options: PEOPLE_STATUS_OPTIONS,
+        },
+      ]}
+    />
+  );
+}
+
 export default function ManagersPage() {
   const page = useManagersPage();
-  const { filters, setFilter } = page;
   return (
     <div className="wk-app">
       <div className="wk-main">
         <ToastContainer toasts={page.toasts} />
         <PageHeader title="Managers" sub="Company managers and the field teams they lead">
-          <button type="button" className="wk-btn wk-btn--primary" onClick={page.openAdd}>
-            <span className="material-symbols-outlined" aria-hidden="true">person_add</span>
-            Add manager
+          <button type="button" className="wk-btn wk-btn--secondary" onClick={page.openAdd}>
+            <span className="material-symbols-outlined" aria-hidden="true">key</span>
+            Add with password
+          </button>
+          <button
+            type="button"
+            className="wk-btn wk-btn--primary"
+            onClick={page.invites.openInvite}
+          >
+            <span className="material-symbols-outlined" aria-hidden="true">forward_to_inbox</span>
+            Invite manager
           </button>
         </PageHeader>
         <ManagerStats managers={page.managers.items} />
         <section className="wk-card wk-results" aria-label="Managers">
-          <ListToolbar
-            search={filters.search}
-            onSearch={setFilter("search")}
-            searchLabel="Search managers"
-            placeholder="Name or email…"
-            filters={[
-              {
-                key: "company",
-                label: "Company filter",
-                allLabel: "All companies",
-                value: filters.company,
-                onChange: setFilter("company"),
-                options: page.companies.map((c) => ({ value: String(c.Id), label: c.Name })),
-              },
-              {
-                key: "status",
-                label: "Status filter",
-                allLabel: "All statuses",
-                value: filters.status,
-                onChange: setFilter("status"),
-                options: STATUS_OPTIONS,
-              },
-            ]}
-          />
+          <ManagerFilters page={page} />
           <ListBody
             list={page.managers}
             plural="managers"
@@ -109,13 +158,6 @@ export default function ManagersPage() {
           </ListBody>
         </section>
         <ManagerDialogs page={page} />
-        <ConfirmModal
-          open={!!page.deleteTarget}
-          title="Delete manager?"
-          message="This will permanently remove this manager. This action cannot be undone."
-          onConfirm={page.confirmDelete}
-          onCancel={page.cancelDelete}
-        />
       </div>
     </div>
   );

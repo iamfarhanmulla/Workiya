@@ -1,13 +1,26 @@
 "use client";
 
 import RowButton from "@/components/RowButton";
-import PersonCell, { ActiveState } from "@/components/PersonCell";
+import PersonCell from "@/components/PersonCell";
+import InviteStatusPill from "@/components/invites/InviteStatusPill";
+import InviteRowActions from "@/components/invites/InviteRowActions";
+import { isPendingInvite } from "@/components/invites/inviteStatus";
 import { fmtDate } from "@/lib/format";
 import { managerName } from "./managerForm";
 
 const muted = (value) => value || <span className="wk-muted">—</span>;
 
 function ManagerActions({ manager, handlers }) {
+  if (isPendingInvite(manager)) {
+    return (
+      <InviteRowActions
+        row={manager}
+        onResend={handlers.onResend}
+        onEdit={handlers.onEdit}
+        onCancel={handlers.onCancelInvite}
+      />
+    );
+  }
   return (
     <div className="wk-row-actions">
       <RowButton icon="visibility" label="View" onClick={() => handlers.onView(manager)} />
@@ -27,7 +40,7 @@ function ManagerActions({ manager, handlers }) {
   );
 }
 
-// handlers: { onView, onEdit, onToggle, onDelete }.
+// handlers: { onView, onEdit, onToggle, onDelete, onResend, onCancelInvite }.
 export default function ManagersTable({ managers, handlers }) {
   return (
     <div className="wk-table-wrap">
@@ -52,7 +65,7 @@ export default function ManagersTable({ managers, handlers }) {
               <td>{muted(m.PhoneNumber)}</td>
               <td className="num">{m.EmployeeCount || 0}</td>
               <td className="num">{m.TaskCount || 0}</td>
-              <td><ActiveState isActive={m.IsActive} /></td>
+              <td><InviteStatusPill row={m} /></td>
               <td>{muted(fmtDate(m.CreatedAtUtc))}</td>
               <td className="col-actions"><ManagerActions manager={m} handlers={handlers} /></td>
             </tr>

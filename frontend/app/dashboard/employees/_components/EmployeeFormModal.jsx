@@ -5,6 +5,8 @@ import { api, getErrorMessage } from "@/lib/apiClient";
 import Modal, { ModalFooter } from "@/components/Modal";
 import FormError from "@/components/FormError";
 import { SelectField, TextField } from "@/components/FormFields";
+import { suggestPassword } from "@/components/invites/TempPasswordField";
+import AdminPasswordInput, { TempPasswordNotice } from "@/components/invites/AdminPasswordInput";
 import {
   EMPTY_FORM, formProblem, managerLabel, toBody, toForm,
 } from "./employeeForm";
@@ -12,7 +14,9 @@ import {
 const STATUS_OPTIONS = [{ value: 1, label: "Active" }, { value: 0, label: "Inactive" }];
 
 function useEmployeeForm({ employee, onSaved, showToast }) {
-  const [form, setForm] = useState(() => (employee ? toForm(employee) : EMPTY_FORM));
+  const [form, setForm] = useState(() => (
+    employee ? toForm(employee) : { ...EMPTY_FORM, password: suggestPassword() }
+  ));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const isEdit = Boolean(employee);
@@ -73,7 +77,7 @@ function AssignmentFields({
 }
 
 function EmployeeFields({
-  form, set, isEdit, companies, managers,
+  form, set, isEdit, companies, managers, showToast,
 }) {
   const text = (key, id, label, extra = {}) => (
     <TextField id={id} label={label} value={form[key]} onChange={set(key)} {...extra} />
@@ -87,17 +91,16 @@ function EmployeeFields({
       {text("email", "employee-email", "Email address", {
         type: "email", required: true, placeholder: "employee@company.com",
       })}
-      <div className="wk-form-row">
-        {text("phoneNumber", "employee-phone", "Phone", {
-          type: "tel", placeholder: "+91 98765 43210",
-        })}
-        {text("password", "employee-password", isEdit ? "New password" : "Password", {
-          type: "password",
-          required: !isEdit,
-          autoComplete: "new-password",
-          hint: isEdit ? "Leave blank to keep the current password." : "At least 6 characters.",
-        })}
-      </div>
+      {text("phoneNumber", "employee-phone", "Phone", {
+        type: "tel", placeholder: "+91 98765 43210",
+      })}
+      <AdminPasswordInput
+        id="employee-password"
+        isEdit={isEdit}
+        value={form.password}
+        onChange={set("password")}
+        showToast={showToast}
+      />
       <AssignmentFields form={form} set={set} companies={companies} managers={managers} />
       <div className="wk-form-row">
         {text("displayName", "employee-display-name", "Display name", { placeholder: "John Doe" })}
@@ -129,10 +132,10 @@ export default function EmployeeFormModal({
   );
   return (
     <Modal
-      icon={isEdit ? "edit" : "person_add"}
+      icon={isEdit ? "edit" : "key"}
       labelId="employee-form-title"
-      title={isEdit ? "Edit employee" : "Add new employee"}
-      sub={isEdit ? `Editing ${employee.Email}` : "Create a new employee account"}
+      title={isEdit ? "Edit employee" : "Add with temporary password"}
+      sub={isEdit ? `Editing ${employee.Email}` : "For staff who can't open email right now"}
       onClose={onClose}
       footer={footer}
     >
@@ -143,7 +146,9 @@ export default function EmployeeFormModal({
         isEdit={isEdit}
         companies={companies}
         managers={managers}
+        showToast={showToast}
       />
+      {!isEdit && <TempPasswordNotice />}
     </Modal>
   );
 }

@@ -60,9 +60,11 @@ function useLoginSubmit({ email, password, rememberMe }) {
     setStatus("loading");
     try {
       const res = await api.post("/auth/login", { email: email.trim(), password, rememberMe });
-      dispatch(setUser(res.data.data.user));
+      const { user } = res.data.data;
+      dispatch(setUser(user));
       setStatus("done");
-      router.push("/dashboard");
+      // A password an admin set must be replaced before anything else.
+      router.push(user.mustChangePassword ? "/change-password" : "/dashboard");
     } catch (err) {
       setStatus("idle");
       setError(getErrorMessage(err, "Login failed. Please try again."));

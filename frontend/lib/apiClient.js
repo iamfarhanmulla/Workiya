@@ -64,7 +64,19 @@ function refreshSession() {
   return refreshPromise;
 }
 
+// The API refuses everything but "change password" until a password an admin set is replaced.
+export const PASSWORD_CHANGE_PAGE = "/change-password";
+
+function needsPasswordChange(error) {
+  const { response } = error;
+  return response?.status === 403 && response.data?.errorCode === "AUTH_PASSWORD_CHANGE_REQUIRED";
+}
+
 async function handleResponseError(error) {
+  if (needsPasswordChange(error) && typeof window !== "undefined"
+    && window.location.pathname !== PASSWORD_CHANGE_PAGE) {
+    window.location.assign(PASSWORD_CHANGE_PAGE);
+  }
   if (!shouldRefresh(error)) throw error;
   const originalRequest = error.config;
   originalRequest.wkRetried = true;

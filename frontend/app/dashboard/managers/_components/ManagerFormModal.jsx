@@ -5,6 +5,8 @@ import { api, getErrorMessage } from "@/lib/apiClient";
 import Modal, { ModalFooter } from "@/components/Modal";
 import FormError from "@/components/FormError";
 import { SelectField, TextField } from "@/components/FormFields";
+import { suggestPassword } from "@/components/invites/TempPasswordField";
+import AdminPasswordInput, { TempPasswordNotice } from "@/components/invites/AdminPasswordInput";
 import {
   EMPTY_FORM, formProblem, toBody, toForm,
 } from "./managerForm";
@@ -12,7 +14,9 @@ import {
 const STATUS_OPTIONS = [{ value: 1, label: "Active" }, { value: 0, label: "Inactive" }];
 
 function useManagerForm({ manager, onSaved, showToast }) {
-  const [form, setForm] = useState(() => (manager ? toForm(manager) : EMPTY_FORM));
+  const [form, setForm] = useState(() => (
+    manager ? toForm(manager) : { ...EMPTY_FORM, password: suggestPassword() }
+  ));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const isEdit = Boolean(manager);
@@ -48,7 +52,7 @@ function useManagerForm({ manager, onSaved, showToast }) {
 }
 
 function ManagerFields({
-  form, set, isEdit, companies,
+  form, set, isEdit, companies, showToast,
 }) {
   const text = (key, id, label, extra = {}) => (
     <TextField id={id} label={label} value={form[key]} onChange={set(key)} {...extra} />
@@ -60,17 +64,16 @@ function ManagerFields({
         {text("lastName", "manager-last-name", "Last name")}
       </div>
       {text("email", "manager-email", "Email address", { type: "email", required: true })}
-      <div className="wk-form-row">
-        {text("phoneNumber", "manager-phone", "Phone", {
-          type: "tel", placeholder: "+91 98765 43210",
-        })}
-        {text("password", "manager-password", isEdit ? "New password" : "Password", {
-          type: "password",
-          required: !isEdit,
-          autoComplete: "new-password",
-          hint: isEdit ? "Leave blank to keep the current password." : "At least 6 characters.",
-        })}
-      </div>
+      {text("phoneNumber", "manager-phone", "Phone", {
+        type: "tel", placeholder: "+91 98765 43210",
+      })}
+      <AdminPasswordInput
+        id="manager-password"
+        isEdit={isEdit}
+        value={form.password}
+        onChange={set("password")}
+        showToast={showToast}
+      />
       <div className="wk-form-row">
         <SelectField
           id="manager-company"
@@ -108,10 +111,10 @@ export default function ManagerFormModal({
   );
   return (
     <Modal
-      icon={isEdit ? "edit" : "person_add"}
+      icon={isEdit ? "edit" : "key"}
       labelId="manager-form-title"
-      title={isEdit ? "Edit manager" : "Add new manager"}
-      sub={isEdit ? `Editing ${manager.Email}` : "Managers lead a team of field employees"}
+      title={isEdit ? "Edit manager" : "Add with temporary password"}
+      sub={isEdit ? `Editing ${manager.Email}` : "For staff who can't open email right now"}
       onClose={onClose}
       footer={footer}
     >
@@ -121,7 +124,9 @@ export default function ManagerFormModal({
         set={managerForm.set}
         isEdit={isEdit}
         companies={companies}
+        showToast={showToast}
       />
+      {!isEdit && <TempPasswordNotice />}
     </Modal>
   );
 }

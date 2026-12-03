@@ -3,6 +3,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { api } from "@/lib/apiClient";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import ManagersPage from "./page";
 
 jest.mock("@/lib/apiClient", () => ({
@@ -11,6 +12,8 @@ jest.mock("@/lib/apiClient", () => ({
     get: jest.fn(), post: jest.fn(), put: jest.fn(), patch: jest.fn(), delete: jest.fn(),
   },
 }));
+
+jest.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: jest.fn() }));
 
 const ok = (data) => Promise.resolve({ data: { success: true, data } });
 
@@ -47,6 +50,7 @@ const rowOf = (email) => screen.getByText(email).closest("tr");
 describe("ManagersPage", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    useCurrentUser.mockReturnValue({ id: 4, roleCode: "ADMIN" });
     mockGets();
   });
 
@@ -63,18 +67,19 @@ describe("ManagersPage", () => {
     expect(screen.getByText("Showing 1 of 2 managers")).toBeInTheDocument();
   });
 
-  it("requires a password for a new manager, then creates it", async () => {
+  it("requires a temporary password for a new manager, then creates it", async () => {
     // Arrange
     api.post.mockResolvedValue({ data: { success: true } });
     const user = await renderPage();
-    await user.click(screen.getByRole("button", { name: "Add manager" }));
+    await user.click(screen.getByRole("button", { name: "Add with password" }));
     const dialog = within(screen.getByRole("dialog"));
     await user.type(dialog.getByLabelText(/^Email address/), "new@x.in");
+    await user.clear(dialog.getByLabelText(/^Temporary password/));
 
     // Act
     await user.click(dialog.getByRole("button", { name: /Add manager/ }));
     const firstError = await screen.findByRole("alert");
-    await user.type(dialog.getByLabelText(/^Password/), "Secret#123");
+    await user.type(dialog.getByLabelText(/^Temporary password/), "Secret#123");
     await user.click(dialog.getByRole("button", { name: /Add manager/ }));
 
     // Assert
@@ -143,5 +148,27 @@ describe("ManagersPage", () => {
     // Assert
     expect(await screen.findByText(/Couldn't load managers/)).toBeInTheDocument();
     expect(screen.queryByText(/Cannot connect/)).not.toBeInTheDocument();
+  });
+
+  it("invites a manager", async () => {
+    // Arrange
+    api.post.mockResolvedValue({
+      data: { success: true, data: { id: 7, emailSent: true }, message: "Invite sent to m@x.in." },
+    });
+    const user = await renderPage();
+    await user.click(screen.getByRole("button", { name: "Invite manager" }));
+    const dialog = within(screen.getByRole("dialog"));
+    await user.type(dialog.getByLabelText(/^First name/), "Mira");
+    await user.type(dialog.getByLabelText(/^Work email/), "m@x.in");
+
+    // Act
+    await user.click(dialog.getByRole("button", { name: /Send invite/ }));
+
+    // Assert
+    expect(dialog.queryByLabelText("Reports to")).not.toBeInTheDocument();
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/invites", expect.objectContaining({
+      role: "MANAGER", firstName: "Mira", email: "m@x.in",
+    })));
+    expect(await screen.findByText("Invite sent to m@x.in.")).toBeInTheDocument();
   });
 });

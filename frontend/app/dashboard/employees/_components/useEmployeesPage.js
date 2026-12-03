@@ -4,6 +4,8 @@ import { useState } from "react";
 import { api } from "@/lib/apiClient";
 import { useToast } from "@/components/Toast";
 import useRecordList from "@/hooks/useRecordList";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import useInviteActions from "@/components/invites/useInviteActions";
 import { ALL_FILTERS, filterEmployees, statusChange } from "./employeeForm";
 
 // Status toggle and delete-with-confirm for a row; both reload the list on success.
@@ -53,6 +55,8 @@ export default function useEmployeesPage() {
   const [dialog, setDialog] = useState(null);
   const [viewTarget, setViewTarget] = useState(null);
   const rowActions = useRowActions(employees, showToast);
+  const invites = useInviteActions(employees, showToast);
+  const user = useCurrentUser();
 
   function saved(message) {
     setDialog(null);
@@ -62,6 +66,8 @@ export default function useEmployeesPage() {
 
   return {
     ...rowActions,
+    invites,
+    user,
     employees,
     companies: companies.items,
     managers: managers.items,

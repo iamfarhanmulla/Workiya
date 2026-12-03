@@ -1,3 +1,5 @@
+import { matchesStatus, peopleCounts } from "@/components/invites/inviteStatus";
+
 // Managers page rules ("_components" is private: no route). Rows come from the API in
 // PascalCase (Id, FirstName, EmployeeCount…); the form and request body use camelCase.
 
@@ -52,18 +54,14 @@ export function filterManagers(managers, filters) {
   return managers.filter((m) => {
     const matches = managerName(m).toLowerCase().includes(term)
       || (m.Email || "").toLowerCase().includes(term);
-    const status = filters.status === "All"
-      || (filters.status === "Active" ? m.IsActive : !m.IsActive);
-    return matches && status
+    return matches && matchesStatus(m, filters.status)
       && (filters.company === "All" || String(m.CompanyId) === filters.company);
   });
 }
 
 export function managerCounts(managers) {
   return {
-    total: managers.length,
-    active: managers.filter((m) => m.IsActive).length,
-    inactive: managers.filter((m) => !m.IsActive).length,
+    ...peopleCounts(managers),
     employees: managers.reduce((sum, m) => sum + (m.EmployeeCount || 0), 0),
   };
 }

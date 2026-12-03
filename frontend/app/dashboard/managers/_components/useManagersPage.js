@@ -4,6 +4,8 @@ import { useState } from "react";
 import { api } from "@/lib/apiClient";
 import { useToast } from "@/components/Toast";
 import useRecordList from "@/hooks/useRecordList";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import useInviteActions from "@/components/invites/useInviteActions";
 import { ALL_FILTERS, filterManagers } from "./managerForm";
 
 // Everything the Managers page holds: lists, filters, open dialog, status and delete flows.
@@ -15,6 +17,8 @@ export default function useManagersPage() {
   // null = closed; { kind: "form", manager } (manager null = add) | { kind: "view", manager }.
   const [dialog, setDialog] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const invites = useInviteActions(managers, showToast);
+  const user = useCurrentUser();
 
   async function toggleActive(m) {
     try {
@@ -49,6 +53,8 @@ export default function useManagersPage() {
 
   return {
     managers,
+    invites,
+    user,
     companies: companies.items,
     toasts,
     showToast,
@@ -64,6 +70,8 @@ export default function useManagersPage() {
       onEdit: (manager) => setDialog({ kind: "form", manager }),
       onToggle: toggleActive,
       onDelete: setDeleteTarget,
+      onResend: invites.resend,
+      onCancelInvite: invites.askCancel,
     },
     deleteTarget,
     cancelDelete: () => setDeleteTarget(null),
