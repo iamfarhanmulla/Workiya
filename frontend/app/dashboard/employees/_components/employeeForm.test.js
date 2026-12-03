@@ -95,7 +95,7 @@ describe("display helpers", () => {
 
     // Assert
     expect(counts).toEqual({
-      total: 3, active: 2, inactive: 1, invited: 0, tasks: 7,
+      total: 3, active: 2, inactive: 1, invited: 0, notSent: 0, tasks: 7,
     });
     expect(employeeName(EMPLOYEES[0])).toBe("Asha Rao");
     expect(employeeName(EMPLOYEES[2])).toBe("Meena");

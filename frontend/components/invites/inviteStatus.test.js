@@ -45,7 +45,7 @@ describe("inviteStatus", () => {
     expect(pending).toHaveLength(1);
     expect(rows.filter((r) => matchesStatus(r, "Expired"))).toEqual([EXPIRED]);
     expect(counts).toEqual({
-      total: 4, active: 1, inactive: 1, invited: 2,
+      total: 4, active: 1, inactive: 1, invited: 2, notSent: 0,
     });
   });
 

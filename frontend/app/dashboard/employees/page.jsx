@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ToastContainer } from "@/components/Toast";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { ListBody } from "@/components/DataStates";
@@ -8,7 +9,9 @@ import PageHeader from "@/components/PageHeader";
 import StatTile from "@/components/StatTile";
 import Paged from "@/components/Paged";
 import InviteModal from "@/components/invites/InviteModal";
-import { PEOPLE_STATUS_OPTIONS } from "@/components/invites/inviteStatus";
+import { PEOPLE_STATUS_OPTIONS, peopleCounts } from "@/components/invites/inviteStatus";
+import ImportModal from "@/components/import/ImportModal";
+import NotSentBanner from "@/components/import/NotSentBanner";
 import EmployeeFormModal from "./_components/EmployeeFormModal";
 import EmployeeViewModal from "./_components/EmployeeViewModal";
 import EmployeesTable from "./_components/EmployeesTable";
@@ -66,7 +69,7 @@ function EmployeeFilters({ page }) {
 }
 
 // Admins add with a temporary password (backup) or invite; managers invite into their team.
-function HeaderActions({ page }) {
+function HeaderActions({ page, onImport }) {
   const isAdmin = ADMIN_ROLES.includes(page.user?.roleCode);
   return (
     <>
@@ -78,6 +81,12 @@ function HeaderActions({ page }) {
         <button type="button" className="wk-btn wk-btn--secondary" onClick={page.openAdd}>
           <span className="material-symbols-outlined" aria-hidden="true">key</span>
           Add with password
+        </button>
+      )}
+      {isAdmin && (
+        <button type="button" className="wk-btn wk-btn--secondary" onClick={onImport}>
+          <span className="material-symbols-outlined" aria-hidden="true">upload_file</span>
+          Import from Excel
         </button>
       )}
       <button type="button" className="wk-btn wk-btn--primary" onClick={page.invites.openInvite}>
@@ -140,8 +149,31 @@ function EmployeeDialogs({ page }) {
   );
 }
 
+// Admins only: "Import from Excel" and sending invites that were saved without an email.
+function ImportParts({ page, importing, onClose }) {
+  if (!ADMIN_ROLES.includes(page.user?.roleCode)) return null;
+  return (
+    <>
+      <NotSentBanner
+        count={peopleCounts(page.employees.items).notSent}
+        onDone={page.employees.reload}
+        showToast={page.showToast}
+      />
+      {importing && (
+        <ImportModal
+          user={page.user}
+          companies={page.companies}
+          onClose={onClose}
+          onFinished={page.employees.reload}
+        />
+      )}
+    </>
+  );
+}
+
 export default function EmployeesPage() {
   const page = useEmployeesPage();
+  const [importing, setImporting] = useState(false);
   const actions = {
     user: page.user,
     onView: page.openView,
@@ -156,8 +188,9 @@ export default function EmployeesPage() {
       <div className="wk-main">
         <ToastContainer toasts={page.toasts} />
         <PageHeader title="Employees" sub="Manage field employees and their assignments">
-          <HeaderActions page={page} />
+          <HeaderActions page={page} onImport={() => setImporting(true)} />
         </PageHeader>
+        <ImportParts page={page} importing={importing} onClose={() => setImporting(false)} />
         <EmployeeStats employees={page.employees.items} />
         <section className="wk-card wk-results" aria-label="Employees">
           <EmployeeFilters page={page} />

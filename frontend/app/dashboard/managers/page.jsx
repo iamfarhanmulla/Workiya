@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ToastContainer } from "@/components/Toast";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { ListBody } from "@/components/DataStates";
@@ -8,7 +9,9 @@ import PageHeader from "@/components/PageHeader";
 import StatTile from "@/components/StatTile";
 import Paged from "@/components/Paged";
 import InviteModal from "@/components/invites/InviteModal";
-import { PEOPLE_STATUS_OPTIONS } from "@/components/invites/inviteStatus";
+import { PEOPLE_STATUS_OPTIONS, peopleCounts } from "@/components/invites/inviteStatus";
+import ImportModal from "@/components/import/ImportModal";
+import NotSentBanner from "@/components/import/NotSentBanner";
 import ManagerFormModal from "./_components/ManagerFormModal";
 import ManagerViewModal from "./_components/ManagerViewModal";
 import ManagersTable from "./_components/ManagersTable";
@@ -122,26 +125,53 @@ function ManagerFilters({ page }) {
   );
 }
 
+// "Add with password", "Import from Excel" and "Invite manager" (this page is admins only).
+function HeaderActions({ page, onImport }) {
+  return (
+    <>
+      <button type="button" className="wk-btn wk-btn--secondary" onClick={page.openAdd}>
+        <span className="material-symbols-outlined" aria-hidden="true">key</span>
+        Add with password
+      </button>
+      <button type="button" className="wk-btn wk-btn--secondary" onClick={onImport}>
+        <span className="material-symbols-outlined" aria-hidden="true">upload_file</span>
+        Import from Excel
+      </button>
+      <button
+        type="button"
+        className="wk-btn wk-btn--primary"
+        onClick={page.invites.openInvite}
+      >
+        <span className="material-symbols-outlined" aria-hidden="true">forward_to_inbox</span>
+        Invite manager
+      </button>
+    </>
+  );
+}
+
 export default function ManagersPage() {
   const page = useManagersPage();
+  const [importing, setImporting] = useState(false);
   return (
     <div className="wk-app">
       <div className="wk-main">
         <ToastContainer toasts={page.toasts} />
         <PageHeader title="Managers" sub="Company managers and the field teams they lead">
-          <button type="button" className="wk-btn wk-btn--secondary" onClick={page.openAdd}>
-            <span className="material-symbols-outlined" aria-hidden="true">key</span>
-            Add with password
-          </button>
-          <button
-            type="button"
-            className="wk-btn wk-btn--primary"
-            onClick={page.invites.openInvite}
-          >
-            <span className="material-symbols-outlined" aria-hidden="true">forward_to_inbox</span>
-            Invite manager
-          </button>
+          <HeaderActions page={page} onImport={() => setImporting(true)} />
         </PageHeader>
+        <NotSentBanner
+          count={peopleCounts(page.managers.items).notSent}
+          onDone={page.managers.reload}
+          showToast={page.showToast}
+        />
+        {importing && (
+          <ImportModal
+            user={page.user}
+            companies={page.companies}
+            onClose={() => setImporting(false)}
+            onFinished={page.managers.reload}
+          />
+        )}
         <ManagerStats managers={page.managers.items} />
         <section className="wk-card wk-results" aria-label="Managers">
           <ManagerFilters page={page} />
