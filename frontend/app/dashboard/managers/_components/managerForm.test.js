@@ -54,7 +54,7 @@ describe("managerForm", () => {
   it("counts active, inactive and the employees they lead", () => {
     // Arrange / Act / Assert
     expect(managerCounts(MANAGERS)).toEqual({
-      total: 2, active: 1, inactive: 1, employees: 3,
+      total: 2, active: 1, inactive: 1, invited: 0, employees: 3,
     });
   });
 });

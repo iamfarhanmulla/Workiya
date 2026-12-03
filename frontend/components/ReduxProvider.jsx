@@ -33,7 +33,12 @@ function SessionBootstrap({ children }) {
       await dispatch(logoutUser());
       if (isAppPage(window.location.pathname)) window.location.assign("/login");
     });
-    if (isAppPage(window.location.pathname)) dispatch(fetchCurrentUser());
+    if (isAppPage(window.location.pathname)) {
+      dispatch(fetchCurrentUser()).then((result) => {
+        // Signed in with a password an admin set: replace it before using the app.
+        if (result.payload?.mustChangePassword) window.location.assign("/change-password");
+      });
+    }
     return () => setSessionExpiredHandler(null);
   }, [dispatch]);
 

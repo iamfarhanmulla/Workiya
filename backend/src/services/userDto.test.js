@@ -24,6 +24,7 @@ describe("toUserDto", () => {
       lastName: "G",
       phoneNumber: null,
       status: 1,
+      mustChangePassword: false,
     });
   });
 

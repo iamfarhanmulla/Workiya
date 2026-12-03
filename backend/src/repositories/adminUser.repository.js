@@ -29,6 +29,19 @@ const BASE_FROM = `
   LEFT JOIN roles r ON r.id = u.role_id`;
 const MANAGER_JOIN = "LEFT JOIN users m ON m.id = u.manager_id";
 
+// Invite state: null once accepted (or never invited), "Invited" while the newest link still
+// works, "Expired" after it lapses.
+const INVITE_COLUMNS = `u.invited_at AS "InvitedAt", inv.expires_at AS "InviteExpiresAt",
+  CASE
+    WHEN u.invited_at IS NULL OR u.invite_accepted_at IS NOT NULL THEN NULL
+    WHEN inv.expires_at > now() THEN 'Invited'
+    ELSE 'Expired'
+  END AS "InviteStatus"`;
+const INVITE_JOIN = `LEFT JOIN LATERAL (
+    SELECT max(p.expires_at) AS expires_at FROM password_reset_codes p
+    WHERE p.user_id = u.id AND p.purpose = 'INVITE' AND p.used_at IS NULL AND NOT p.is_deleted
+  ) inv ON true`;
+
 // Task counts come from activities (the old Tasks rows were copied there).
 const SELECTS = Object.freeze({
   [KINDS.USER]: `SELECT u.id AS "Id", ${COMPANY_COLUMNS}, ${ROLE_COLUMNS}, ${MANAGER_COLUMNS},
@@ -36,23 +49,26 @@ const SELECTS = Object.freeze({
     u.middle_name AS "MiddleName", u.last_name AS "LastName",
     u.display_name AS "DisplayName", u.phone_number AS "PhoneNumber",
     u.profile_photo_url AS "ProfilePhotoUrl", u.status AS "Status", u.is_active AS "IsActive",
-    u.is_deleted AS "IsDeleted", u.created_at AS "CreatedAtUtc", u.updated_at AS "UpdatedAtUtc"
-    ${BASE_FROM} ${MANAGER_JOIN}`,
+    u.is_deleted AS "IsDeleted", u.created_at AS "CreatedAtUtc", u.updated_at AS "UpdatedAtUtc",
+    ${INVITE_COLUMNS}
+    ${BASE_FROM} ${MANAGER_JOIN} ${INVITE_JOIN}`,
   [KINDS.EMPLOYEE]: `SELECT u.id AS "Id", ${PERSON_COLUMNS}, ${COMPANY_COLUMNS},
     ${ROLE_COLUMNS}, ${MANAGER_COLUMNS}, ${STATE_COLUMNS},
     (SELECT count(*) FROM activities a
       WHERE a.assigned_to = u.id AND NOT a.is_deleted) AS "TaskCount",
     (SELECT count(*) FROM activities a
       WHERE a.assigned_to = u.id AND a.status = @completedStatus AND NOT a.is_deleted)
-      AS "TaskDone"
-    ${BASE_FROM} ${MANAGER_JOIN}`,
+      AS "TaskDone",
+    ${INVITE_COLUMNS}
+    ${BASE_FROM} ${MANAGER_JOIN} ${INVITE_JOIN}`,
   [KINDS.MANAGER]: `SELECT u.id AS "Id", ${PERSON_COLUMNS}, ${COMPANY_COLUMNS},
     ${ROLE_COLUMNS}, ${STATE_COLUMNS},
     (SELECT count(*) FROM users e
       WHERE e.manager_id = u.id AND NOT e.is_deleted) AS "EmployeeCount",
     (SELECT count(*) FROM activities a
-      WHERE a.assigned_by = u.id AND NOT a.is_deleted) AS "TaskCount"
-    ${BASE_FROM}`,
+      WHERE a.assigned_by = u.id AND NOT a.is_deleted) AS "TaskCount",
+    ${INVITE_COLUMNS}
+    ${BASE_FROM} ${INVITE_JOIN}`,
 });
 
 // Columns each screen may change: [column, parameter name in `values`].
@@ -149,6 +165,7 @@ async function roleIdByCode(code) {
 }
 
 // New accounts start active (status 1). Empty optional form values are stored as NULL.
+// mustChangePassword: the admin typed the password, so the user must replace it.
 // Returns the new id.
 async function insert(fields) {
   const params = {
@@ -165,6 +182,7 @@ async function insert(fields) {
     lastName: fields.lastName || null,
     displayName: fields.displayName || null,
     phoneNumber: fields.phoneNumber || null,
+    mustChangePassword: fields.mustChangePassword === true,
     createdBy: fields.createdBy ?? null,
   };
   const { rows } = await db.query(`
@@ -172,12 +190,12 @@ async function insert(fields) {
       (company_id, role_id, manager_id, username, email,
        password_hash, password_salt, password_iterations,
        first_name, middle_name, last_name, display_name, phone_number,
-       status, is_active, created_by, updated_by)
+       status, is_active, must_change_password, created_by, updated_by)
     VALUES
       (@companyId, @roleId, @managerId, @username, @email,
        @passwordHash, @passwordSalt, @passwordIterations,
        @firstName, @middleName, @lastName, @displayName, @phoneNumber,
-       1, true, @createdBy, @createdBy)
+       1, true, @mustChangePassword, @createdBy, @createdBy)
     RETURNING id
   `, params);
   return rows[0].id;

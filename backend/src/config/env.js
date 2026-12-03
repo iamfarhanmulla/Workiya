@@ -102,6 +102,8 @@ const config = Object.freeze({
     resetCodeMinutes: 10,
     resetCodeMaxAttempts: 5,
     resetCodeCooldownSeconds: 60,
+    inviteDays: 7,
+    inviteResendCooldownSeconds: 60,
   }),
   // DATABASE_URL: pooled URL used by the API. DATABASE_URL_DIRECT: direct URL for migrations
   // and the data copy. DATABASE_URL_TEST: separate database used only by integration tests.

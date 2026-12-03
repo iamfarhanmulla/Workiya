@@ -58,9 +58,26 @@ describe("proxy", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 
-  it("only matches the landing, login and dashboard routes", () => {
+  it(
+    "sends /change-password to the login page without a session, and lets it through with one",
+    () => {
+      // Arrange
+      const without = requestFor("/change-password", false);
+      const withSession = requestFor("/change-password", true);
+
+      // Act
+      const redirected = proxy(without);
+      const allowed = proxy(withSession);
+
+      // Assert
+      expect(redirected.headers.get("location")).toBe("http://localhost:3000/login");
+      expect(allowed.headers.get("location")).toBeNull();
+    },
+  );
+
+  it("only matches the landing, login, change-password and dashboard routes", () => {
     // Arrange
-    const expected = ["/", "/login", "/forgot-password", "/dashboard/:path*"];
+    const expected = ["/", "/login", "/forgot-password", "/change-password", "/dashboard/:path*"];
 
     // Act
     const { matcher } = config;

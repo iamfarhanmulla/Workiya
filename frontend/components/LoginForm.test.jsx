@@ -165,4 +165,19 @@ describe("LoginForm", () => {
     // Assert
     expect(await screen.findByText("Cannot connect to server.")).toBeInTheDocument();
   });
+
+  it("sends a user with an admin-set password to choose their own", async () => {
+    // Arrange
+    api.post.mockResolvedValue({
+      data: { success: true, data: { user: { ...USER, mustChangePassword: true } } },
+    });
+    renderForm();
+    const user = userEvent.setup();
+
+    // Act
+    await fillAndSubmit(user, { remember: false });
+
+    // Assert
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/change-password"));
+  });
 });

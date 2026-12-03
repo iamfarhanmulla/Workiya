@@ -70,7 +70,7 @@ describe("POST /api/v1/auth/login", () => {
       .toMatchObject({ success: true, errorCode: null, message: "Login successful." });
     expect(response.body.data.user)
       .toMatchObject({ id: 21, roleCode: "ADMIN", email: "admin@example.com" });
-    expect(JSON.stringify(response.body)).not.toMatch(/Password/i);
+    expect(JSON.stringify(response.body)).not.toMatch(/"password(Hash|Salt|Iterations)?"/i);
     ["wk_at", "wk_rt", "wk_session"].forEach((name) => {
       const cookie = cookieHeader(response, name);
       expect(cookie).toMatch(/HttpOnly/);

@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 const config = require("../config/env");
-const { authenticate } = require("./authenticate");
+const { authenticate, authenticateForPasswordChange } = require("./authenticate");
 const { signAccessToken } = require("../services/token.service");
 const { mockResponse } = require("../../test/helpers/mockResponse");
 
@@ -24,8 +24,41 @@ describe("authenticate middleware", () => {
     // Assert
     expect(next).toHaveBeenCalledWith();
     expect(req.user).toEqual({
-      id: 5, companyId: 2, roleId: 1, roleCode: "SUPER_ADMIN",
+      id: 5, companyId: 2, roleId: 1, roleCode: "SUPER_ADMIN", mustChangePassword: false,
     });
+  });
+
+  it("returns 403 AUTH_PASSWORD_CHANGE_REQUIRED while an admin-set password is unchanged", () => {
+    // Arrange
+    const token = signAccessToken({
+      id: 7, companyId: 2, roleId: 3, roleCode: "EMPLOYEE", mustChangePassword: true,
+    });
+    const res = mockResponse();
+    const next = jest.fn();
+
+    // Act
+    authenticate({ cookies: { wk_at: token } }, res, next);
+
+    // Assert
+    expect(next).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(bodyOf(res).errorCode).toBe("AUTH_PASSWORD_CHANGE_REQUIRED");
+  });
+
+  it("lets that user through to the change-password routes", () => {
+    // Arrange
+    const token = signAccessToken({
+      id: 7, companyId: 2, roleId: 3, roleCode: "EMPLOYEE", mustChangePassword: true,
+    });
+    const req = { cookies: { wk_at: token } };
+    const next = jest.fn();
+
+    // Act
+    authenticateForPasswordChange(req, mockResponse(), next);
+
+    // Assert
+    expect(next).toHaveBeenCalledWith();
+    expect(req.user.mustChangePassword).toBe(true);
   });
 
   it.each([

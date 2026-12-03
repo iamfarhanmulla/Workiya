@@ -1,11 +1,12 @@
 const express = require("express");
 const { z } = require("zod");
 const authController = require("../controllers/auth.controller");
-const { authenticate } = require("../middleware/authenticate");
+const { authenticateForPasswordChange } = require("../middleware/authenticate");
 const { validate } = require("../middleware/validate");
 const {
   loginIpLimiter, loginLimiter, refreshIpLimiter, refreshLimiter,
   forgotIpLimiter, forgotLimiter, resetIpLimiter, resetLimiter,
+  inviteIpLimiter, changePasswordLimiter,
 } = require("../middleware/rateLimiters");
 const { MIN_PASSWORD_LENGTH } = require("../services/password.service");
 
@@ -19,12 +20,24 @@ const loginSchema = z.object({
 
 const forgotPasswordSchema = z.object({ email: emailField });
 
+const newPasswordField = z.string()
+  .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`)
+  .max(256);
+
 const resetPasswordSchema = z.object({
   email: emailField,
   code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from the email."),
-  newPassword: z.string()
-    .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`)
-    .max(256),
+  newPassword: newPasswordField,
+});
+
+// The secret from the invite link (after "#token=").
+const inviteTokenField = z.string().trim().min(1).max(100);
+const inviteDetailsSchema = z.object({ token: inviteTokenField });
+const acceptInviteSchema = z.object({ token: inviteTokenField, newPassword: newPasswordField });
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(256),
+  newPassword: newPasswordField,
 });
 
 const router = express.Router();
@@ -45,7 +58,26 @@ router.post(
   validate(resetPasswordSchema),
   authController.resetPassword,
 );
+router.post(
+  "/invite/details",
+  inviteIpLimiter,
+  validate(inviteDetailsSchema),
+  authController.inviteDetails,
+);
+router.post(
+  "/invite/accept",
+  inviteIpLimiter,
+  validate(acceptInviteSchema),
+  authController.acceptInvite,
+);
+router.post(
+  "/change-password",
+  changePasswordLimiter,
+  authenticateForPasswordChange,
+  validate(changePasswordSchema),
+  authController.changePassword,
+);
 router.post("/logout", authController.logout);
-router.get("/me", authenticate, authController.me);
+router.get("/me", authenticateForPasswordChange, authController.me);
 
 module.exports = router;

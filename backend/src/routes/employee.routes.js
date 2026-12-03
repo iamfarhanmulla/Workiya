@@ -13,7 +13,7 @@ const admins = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN);
 router.get("/managers-list", staff, getManagersList);
 router.get("/", staff, getAll);
 router.get("/:id", staff, getById);
-router.post("/", staff, create);
+router.post("/", admins, create);
 router.put("/:id", staff, update);
 router.patch("/:id/status", staff, toggleStatus);
 router.delete("/:id", admins, remove);

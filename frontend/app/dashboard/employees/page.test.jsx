@@ -3,6 +3,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { api } from "@/lib/apiClient";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import EmployeesPage from "./page";
 
 jest.mock("@/lib/apiClient", () => ({
@@ -11,6 +12,26 @@ jest.mock("@/lib/apiClient", () => ({
     get: jest.fn(), post: jest.fn(), put: jest.fn(), patch: jest.fn(), delete: jest.fn(),
   },
 }));
+
+jest.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: jest.fn() }));
+
+const ADMIN = { id: 4, roleCode: "ADMIN" };
+const MANAGER = {
+  id: 9, roleCode: "MANAGER", firstName: "Meena", lastName: "Iyer",
+};
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PENDING = {
+  Id: 3,
+  FirstName: "Priya",
+  LastName: "Nair",
+  Email: "priya@x.in",
+  CompanyId: 6,
+  ManagerId: 9,
+  ManagerName: "Meena Iyer",
+  IsActive: true,
+  InviteStatus: "Invited",
+  InviteExpiresAt: new Date(Date.now() + 5.5 * DAY_MS).toISOString(),
+};
 
 const ok = (data) => Promise.resolve({ data: { success: true, data } });
 
@@ -64,6 +85,7 @@ const rowOf = (email) => within(screen.getByText(email).closest("tr"));
 describe("EmployeesPage", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    useCurrentUser.mockReturnValue(ADMIN);
     mockGets();
   });
 
@@ -82,25 +104,31 @@ describe("EmployeesPage", () => {
     const table = screen.getByRole("table");
     expect(within(table).getByText("Asha Rao")).toBeInTheDocument();
     expect(within(table).queryByText("ravi@x.in")).not.toBeInTheDocument();
-    expect(screen.getByText("7")).toBeInTheDocument();
+    expect(screen.getByText("Waiting to accept")).toBeInTheDocument();
   });
 
-  it("asks for a password when adding, then creates the employee", async () => {
+  it("suggests a temporary password when adding, then creates the employee", async () => {
     // Arrange
     api.post.mockResolvedValue({ data: { success: true } });
     const user = await renderPage();
-    await user.click(screen.getByRole("button", { name: "Add employee" }));
+    await user.click(screen.getByRole("button", { name: "Add with password" }));
     const dialog = within(screen.getByRole("dialog"));
+    const password = dialog.getByLabelText(/^Temporary password/);
+    const suggested = password.value;
+    const notice = dialog.getByText(/must choose a new password/);
     await user.type(dialog.getByLabelText(/^Email address/), "new@x.in");
     await user.selectOptions(dialog.getByLabelText("Manager"), "9");
+    await user.clear(password);
 
     // Act
     await user.click(dialog.getByRole("button", { name: /Add employee/ }));
     const firstError = await screen.findByRole("alert");
-    await user.type(dialog.getByLabelText(/^Password/), "Secret#123");
+    await user.type(password, "Secret#123");
     await user.click(dialog.getByRole("button", { name: /Add employee/ }));
 
     // Assert
+    expect(suggested).toMatch(/^[A-Za-z]+-[A-Za-z]+-\d{4}$/);
+    expect(notice).toHaveTextContent("you won't know their real one");
     expect(firstError).toHaveTextContent("Password is required for new employee.");
     const expected = expect.objectContaining({
       email: "new@x.in", managerId: "9", password: "Secret#123", isActive: 1,
@@ -169,5 +197,64 @@ describe("EmployeesPage", () => {
     expect(await screen.findByText(/Couldn't load employees/)).toBeInTheDocument();
     expect(screen.getByText(/Cannot connect to server/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("invites an employee into a manager's team", async () => {
+    // Arrange
+    api.post.mockResolvedValue({
+      data: { success: true, data: { id: 5, emailSent: true }, message: "Invite sent to n@x.in." },
+    });
+    const user = await renderPage();
+    await user.click(screen.getByRole("button", { name: "Invite employee" }));
+    const dialog = within(screen.getByRole("dialog"));
+    await user.type(dialog.getByLabelText(/^First name/), "Nina");
+    await user.type(dialog.getByLabelText(/^Work email/), "n@x.in");
+    await user.selectOptions(dialog.getByLabelText("Reports to"), "9");
+
+    // Act
+    await user.click(dialog.getByRole("button", { name: /Send invite/ }));
+
+    // Assert
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/invites", expect.objectContaining({
+      role: "EMPLOYEE", firstName: "Nina", email: "n@x.in", managerId: "9",
+    })));
+    expect(await screen.findByText("Invite sent to n@x.in.")).toBeInTheDocument();
+  });
+
+  it("shows a pending invite with resend and cancel", async () => {
+    // Arrange
+    mockGets({ employees: ok([...EMPLOYEES, PENDING]) });
+    api.post.mockResolvedValue({
+      data: { success: true, data: { emailSent: true }, message: "Sent again." },
+    });
+    api.delete.mockResolvedValue({ data: { success: true, message: "Invite cancelled." } });
+    const user = await renderPage();
+
+    // Act
+    await user.click(rowOf("priya@x.in").getByRole("button", { name: "Resend invite" }));
+    await screen.findByText("Sent again.");
+    await user.click(rowOf("priya@x.in").getByRole("button", { name: "Cancel invite" }));
+    await user.click(screen.getByRole("button", { name: /Yes, cancel invite/ }));
+
+    // Assert
+    expect(await screen.findByText("Invited · 6 days left")).toBeInTheDocument();
+    expect(api.post).toHaveBeenCalledWith("/invites/3/resend");
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/invites/3"));
+  });
+
+  it("lets a manager invite into their own team only", async () => {
+    // Arrange
+    useCurrentUser.mockReturnValue(MANAGER);
+    const user = await renderPage();
+
+    // Act
+    await user.click(screen.getByRole("button", { name: "Invite employee" }));
+
+    // Assert
+    expect(screen.queryByRole("button", { name: "Add with password" })).not.toBeInTheDocument();
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByRole("heading", { name: "Invite to your team" })).toBeInTheDocument();
+    expect(dialog.getByLabelText("Team")).toHaveValue("Your team · Meena Iyer");
+    expect(dialog.queryByLabelText("Reports to")).not.toBeInTheDocument();
   });
 });

@@ -71,6 +71,7 @@ describe("user.repository against PostgreSQL", () => {
       lastName: "Employee",
       phoneNumber: null,
       status: 1,
+      mustChangePassword: false,
     });
   });
 

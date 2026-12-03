@@ -1,6 +1,8 @@
 const config = require("../config/env");
 const authService = require("../services/auth.service");
 const forgotPasswordService = require("../services/forgotPassword.service");
+const inviteService = require("../services/invite.service");
+const passwordChangeService = require("../services/passwordChange.service");
 const { ok } = require("../utils/apiResponse");
 const { COOKIE_NAMES, setAuthCookies, clearAuthCookies } = require("../utils/authCookies");
 
@@ -77,6 +79,40 @@ async function resetPassword(req, res) {
   return ok(res, null, "Password changed. Sign in with your new password.");
 }
 
+// Who sent the invite and to which company, for the "Accept invite" page.
+async function inviteDetails(req, res) {
+  return ok(res, { invite: await inviteService.details(req.body.token) });
+}
+
+// Sets the invited person's password and signs them in.
+async function acceptInvite(req, res) {
+  const session = await inviteService.accept({
+    token: req.body.token, newPassword: req.body.newPassword, ...requestContext(req),
+  });
+  setAuthCookies(res, session);
+  return ok(res, { user: session.user }, "Welcome! Your account is ready.");
+}
+
+// The signed-in user picks a new password; other sessions end and this one is renewed.
+async function changePassword(req, res) {
+  const session = await passwordChangeService.changePassword({
+    userId: req.user.id,
+    currentPassword: req.body.currentPassword,
+    newPassword: req.body.newPassword,
+    ...requestContext(req),
+  });
+  setAuthCookies(res, session);
+  return ok(res, { user: session.user }, "Password changed.");
+}
+
 module.exports = {
-  login, refresh, logout, me, forgotPassword, resetPassword,
+  login,
+  refresh,
+  logout,
+  me,
+  forgotPassword,
+  resetPassword,
+  inviteDetails,
+  acceptInvite,
+  changePassword,
 };

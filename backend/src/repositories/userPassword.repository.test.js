@@ -9,6 +9,7 @@ const ENTRY = {
   passwordHash: "$argon2id$hash",
   passwordSalt: "",
   passwordIterations: 0,
+  mustChangePassword: false,
   updatedBy: 1,
 };
 

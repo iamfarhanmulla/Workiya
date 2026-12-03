@@ -10,6 +10,8 @@ function signAccessToken(userDto) {
     rid: userDto.roleId,
     role: userDto.roleCode,
   };
+  // Only "change password" is allowed until the user replaces a password an admin set.
+  if (userDto.mustChangePassword) claims.pwc = true;
   return jwt.sign(claims, config.jwt.privateKey, {
     algorithm: ALGORITHM,
     subject: String(userDto.id),

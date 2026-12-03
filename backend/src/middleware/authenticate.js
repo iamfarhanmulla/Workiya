@@ -3,27 +3,44 @@ const { COOKIE_NAMES } = require("../utils/authCookies");
 const { ERROR_CODES } = require("../constants/errorCodes");
 const { fail } = require("../utils/apiResponse");
 
-function authenticate(req, res, next) {
-  const token = req.cookies ? req.cookies[COOKIE_NAMES.ACCESS] : undefined;
-  if (!token) {
-    return fail(res, 401, ERROR_CODES.AUTH_REQUIRED, "Authentication required.");
-  }
+// allowPasswordChange: also lets in a user who must first replace a password an admin set
+// (only for "who am I" and "change password"); everyone else gets 403 until they do.
+function createAuthenticate({ allowPasswordChange = false } = {}) {
+  return function authenticate(req, res, next) {
+    const token = req.cookies ? req.cookies[COOKIE_NAMES.ACCESS] : undefined;
+    if (!token) {
+      return fail(res, 401, ERROR_CODES.AUTH_REQUIRED, "Authentication required.");
+    }
 
-  try {
-    const claims = verifyAccessToken(token);
+    let claims;
+    try {
+      claims = verifyAccessToken(token);
+    } catch (err) {
+      if (err.name === "TokenExpiredError") {
+        return fail(res, 401, ERROR_CODES.AUTH_TOKEN_EXPIRED, "Session expired.");
+      }
+      return fail(res, 401, ERROR_CODES.AUTH_INVALID_TOKEN, "Invalid session.");
+    }
     req.user = {
       id: Number(claims.sub),
       companyId: claims.cid,
       roleId: claims.rid,
       roleCode: claims.role,
+      mustChangePassword: claims.pwc === true,
     };
-    return next();
-  } catch (err) {
-    if (err.name === "TokenExpiredError") {
-      return fail(res, 401, ERROR_CODES.AUTH_TOKEN_EXPIRED, "Session expired.");
+    if (req.user.mustChangePassword && !allowPasswordChange) {
+      return fail(
+        res,
+        403,
+        ERROR_CODES.AUTH_PASSWORD_CHANGE_REQUIRED,
+        "Choose a new password before you continue.",
+      );
     }
-    return fail(res, 401, ERROR_CODES.AUTH_INVALID_TOKEN, "Invalid session.");
-  }
+    return next();
+  };
 }
 
-module.exports = { authenticate };
+const authenticate = createAuthenticate();
+const authenticateForPasswordChange = createAuthenticate({ allowPasswordChange: true });
+
+module.exports = { authenticate, authenticateForPasswordChange };

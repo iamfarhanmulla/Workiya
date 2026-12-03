@@ -7,24 +7,23 @@ import ListToolbar from "@/components/ListToolbar";
 import PageHeader from "@/components/PageHeader";
 import StatTile from "@/components/StatTile";
 import Paged from "@/components/Paged";
+import InviteModal from "@/components/invites/InviteModal";
+import { PEOPLE_STATUS_OPTIONS } from "@/components/invites/inviteStatus";
 import EmployeeFormModal from "./_components/EmployeeFormModal";
 import EmployeeViewModal from "./_components/EmployeeViewModal";
 import EmployeesTable from "./_components/EmployeesTable";
 import useEmployeesPage from "./_components/useEmployeesPage";
 import { employeeCounts } from "./_components/employeeForm";
 
-const STATUS_OPTIONS = [
-  { value: "Active", label: "Active" },
-  { value: "Inactive", label: "Inactive" },
-];
+const ADMIN_ROLES = ["SUPER_ADMIN", "ADMIN"];
 
 function EmployeeStats({ employees }) {
   const c = employeeCounts(employees);
   const tiles = [
     ["group", "Total employees", c.total, "All employees"],
-    ["check_circle", "Active", c.active, "Currently active"],
+    ["check_circle", "Active", c.active, "Signed in and working"],
+    ["mark_email_unread", "Invited", c.invited, "Waiting to accept"],
     ["cancel", "Inactive", c.inactive, "Deactivated"],
-    ["task_alt", "Total tasks", c.tasks, "Assigned across all"],
   ];
   return (
     <div className="wk-kpis">
@@ -39,35 +38,58 @@ function EmployeeStats({ employees }) {
 
 function EmployeeFilters({ page }) {
   const { filters, setFilter } = page;
+  const companyFilter = {
+    key: "company",
+    label: "Company filter",
+    allLabel: "All companies",
+    value: filters.company,
+    onChange: setFilter("company"),
+    options: page.companies.map((c) => ({ value: String(c.Id), label: c.Name })),
+  };
+  const statusFilter = {
+    key: "status",
+    label: "Status filter",
+    allLabel: "All statuses",
+    value: filters.status,
+    onChange: setFilter("status"),
+    options: PEOPLE_STATUS_OPTIONS,
+  };
   return (
     <ListToolbar
       search={filters.search}
       onSearch={setFilter("search")}
       searchLabel="Search employees"
       placeholder="Name or email…"
-      filters={[
-        {
-          key: "company",
-          label: "Company filter",
-          allLabel: "All companies",
-          value: filters.company,
-          onChange: setFilter("company"),
-          options: page.companies.map((c) => ({ value: String(c.Id), label: c.Name })),
-        },
-        {
-          key: "status",
-          label: "Status filter",
-          allLabel: "All statuses",
-          value: filters.status,
-          onChange: setFilter("status"),
-          options: STATUS_OPTIONS,
-        },
-      ]}
+      filters={[companyFilter, statusFilter]}
     />
   );
 }
 
+// Admins add with a temporary password (backup) or invite; managers invite into their team.
+function HeaderActions({ page }) {
+  const isAdmin = ADMIN_ROLES.includes(page.user?.roleCode);
+  return (
+    <>
+      <button type="button" className="wk-btn wk-btn--secondary" onClick={page.employees.reload}>
+        <span className="material-symbols-outlined" aria-hidden="true">refresh</span>
+        Refresh
+      </button>
+      {isAdmin && (
+        <button type="button" className="wk-btn wk-btn--secondary" onClick={page.openAdd}>
+          <span className="material-symbols-outlined" aria-hidden="true">key</span>
+          Add with password
+        </button>
+      )}
+      <button type="button" className="wk-btn wk-btn--primary" onClick={page.invites.openInvite}>
+        <span className="material-symbols-outlined" aria-hidden="true">forward_to_inbox</span>
+        Invite employee
+      </button>
+    </>
+  );
+}
+
 function EmployeeDialogs({ page }) {
+  const { invites } = page;
   return (
     <>
       {page.dialog && (
@@ -77,6 +99,17 @@ function EmployeeDialogs({ page }) {
           managers={page.managers}
           onClose={page.closeDialog}
           onSaved={page.saved}
+          showToast={page.showToast}
+        />
+      )}
+      {invites.inviting && (
+        <InviteModal
+          inviteRole="EMPLOYEE"
+          user={page.user}
+          managers={page.managers}
+          companies={page.companies}
+          onClose={invites.closeInvite}
+          onSent={invites.sent}
           showToast={page.showToast}
         />
       )}
@@ -94,6 +127,15 @@ function EmployeeDialogs({ page }) {
         onConfirm={page.confirmDelete}
         onCancel={page.cancelDelete}
       />
+      <ConfirmModal
+        open={!!invites.cancelTarget}
+        title="Cancel this invite?"
+        message="The link in their email will stop working. You can invite them again later."
+        onConfirm={invites.confirmCancel}
+        onCancel={invites.dismissCancel}
+        confirmLabel="Yes, cancel invite"
+        confirmIcon="cancel_schedule_send"
+      />
     </>
   );
 }
@@ -101,28 +143,20 @@ function EmployeeDialogs({ page }) {
 export default function EmployeesPage() {
   const page = useEmployeesPage();
   const actions = {
+    user: page.user,
     onView: page.openView,
     onEdit: page.openEdit,
     onToggle: page.toggleActive,
     onDelete: page.askDelete,
+    onResend: page.invites.resend,
+    onCancelInvite: page.invites.askCancel,
   };
   return (
     <div className="wk-app">
       <div className="wk-main">
         <ToastContainer toasts={page.toasts} />
         <PageHeader title="Employees" sub="Manage field employees and their assignments">
-          <button
-            type="button"
-            className="wk-btn wk-btn--secondary"
-            onClick={page.employees.reload}
-          >
-            <span className="material-symbols-outlined" aria-hidden="true">refresh</span>
-            Refresh
-          </button>
-          <button type="button" className="wk-btn wk-btn--primary" onClick={page.openAdd}>
-            <span className="material-symbols-outlined" aria-hidden="true">person_add</span>
-            Add employee
-          </button>
+          <HeaderActions page={page} />
         </PageHeader>
         <EmployeeStats employees={page.employees.items} />
         <section className="wk-card wk-results" aria-label="Employees">
@@ -132,7 +166,7 @@ export default function EmployeesPage() {
             plural="employees"
             shown={page.shown.length}
             emptyTitle="No employees match your search"
-            emptyText="Try another name, email, company or status."
+            emptyText="Try another name, email or status."
           >
             <Paged items={page.shown}>
               {(rows) => <EmployeesTable employees={rows} actions={actions} />}

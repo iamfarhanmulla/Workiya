@@ -1,0 +1,37 @@
+const express = require("express");
+const { z } = require("zod");
+const controller = require("../controllers/invite.controller");
+const { authorize } = require("../middleware/authorize");
+const { validate } = require("../middleware/validate");
+const { ROLES } = require("../constants/roles");
+
+const optionalText = (max) => z.string().trim().max(max).optional()
+  .transform((value) => value || undefined);
+
+const inviteSchema = z.object({
+  role: z.enum([ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE]),
+  email: z.string().trim().max(320).pipe(z.email()),
+  firstName: z.string().trim().min(1, "First name is required.").max(100),
+  lastName: optionalText(100),
+  phoneNumber: optionalText(30),
+  // Empty or missing: an employee who reports directly to the admin.
+  managerId: z.coerce.number().int().positive().nullable()
+    .optional()
+    .or(z.literal("").transform(() => null)),
+  // Only a SUPER_ADMIN picks the company; everyone else invites into their own.
+  companyId: z.coerce.number().int().positive().optional()
+    .or(z.literal("").transform(() => undefined)),
+});
+
+const idParams = validate(z.object({ id: z.coerce.number().int().positive() }), "params");
+
+const router = express.Router();
+
+// Admins invite managers and employees; managers invite employees into their own team.
+router.use(authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER));
+
+router.post("/", validate(inviteSchema), controller.create);
+router.post("/:id/resend", idParams, controller.resend);
+router.delete("/:id", idParams, controller.cancel);
+
+module.exports = router;

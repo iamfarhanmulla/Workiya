@@ -2,6 +2,8 @@ const db = require("../config/db");
 
 const REVOKE_REASON = "PASSWORD_RESET";
 
+// mustChangePassword: true when an admin set the password (the user must replace it at the
+// next sign-in); false when the user chose it.
 async function updatePassword(tx, entry) {
   const { rowCount } = await tx.query(`
     UPDATE users SET
@@ -9,6 +11,7 @@ async function updatePassword(tx, entry) {
       password_salt = @passwordSalt,
       password_iterations = @passwordIterations,
       last_password_changed_at = now(),
+      must_change_password = @mustChangePassword,
       failed_login_count = 0,
       lockout_end_at = NULL,
       updated_at = now(),
@@ -19,6 +22,7 @@ async function updatePassword(tx, entry) {
     passwordHash: entry.passwordHash,
     passwordSalt: entry.passwordSalt,
     passwordIterations: entry.passwordIterations,
+    mustChangePassword: entry.mustChangePassword === true,
     updatedBy: entry.updatedBy,
   });
   return rowCount > 0;
