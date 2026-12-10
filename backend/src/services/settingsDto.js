@@ -9,6 +9,10 @@ const TERM_DEFAULTS = Object.freeze({
   "submission.plural": "Submissions",
   "rep.singular": "Rep",
   "rep.plural": "Reps",
+  "branch.singular": "Branch",
+  "branch.plural": "Branches",
+  "area.singular": "Area",
+  "area.plural": "Areas",
 });
 
 const TERM_KEYS = Object.freeze(Object.keys(TERM_DEFAULTS));
@@ -34,6 +38,7 @@ function toCustomFieldDto(row) {
     options: row.options_json ? toOptionList(row.options_json) : null,
     sortOrder: row.sort_order,
     isActive: Boolean(row.is_active),
+    clientTypeIds: Array.isArray(row.client_type_ids) ? row.client_type_ids : null,
   };
 }
 

@@ -3,7 +3,7 @@ const { TERM_KEYS } = require("../services/settingsDto");
 
 const ENTITY_TYPES = ["ACCOUNT", "SUBMISSION"];
 const DATA_TYPES = [
-  "TEXT", "NUMBER", "DATE", "BOOLEAN", "SELECT", "MULTI_SELECT", "PHONE", "EMAIL",
+  "TEXT", "NUMBER", "DATE", "BOOLEAN", "SELECT", "MULTI_SELECT", "PHONE", "EMAIL", "DAY_MONTH",
 ];
 const OPTION_TYPES = new Set(["SELECT", "MULTI_SELECT"]);
 const MAX_OPTIONS = 100;
@@ -38,6 +38,12 @@ const options = z.array(z.string().trim().min(1).max(100))
   .min(1, "At least one option is required.")
   .max(MAX_OPTIONS)
   .refine((list) => new Set(list).size === list.length, "Options must be unique.");
+
+// Client types a field is limited to; null or empty = every type.
+const clientTypeIds = z.array(z.number().int().positive()).max(50)
+  .refine((list) => new Set(list).size === list.length, "Client types must be unique.")
+  .nullable()
+  .optional();
 
 const idParamsSchema = z.object({ id: positiveId });
 
@@ -88,6 +94,7 @@ const customFieldCreateSchema = z.object({
   options: options.nullable().optional(),
   sortOrder: intFrom(0, MAX_SORT_ORDER).default(0),
   isActive: z.boolean().default(true),
+  clientTypeIds,
 }).superRefine(checkOptions);
 
 // fieldKey, entityType and dataType may be echoed back but cannot change (checked in the service).
@@ -101,6 +108,7 @@ const customFieldUpdateSchema = z.object({
   options: options.nullable().optional(),
   sortOrder: intFrom(0, MAX_SORT_ORDER).optional(),
   isActive: z.boolean().optional(),
+  clientTypeIds,
 });
 
 const activityTypeSchema = z.object({

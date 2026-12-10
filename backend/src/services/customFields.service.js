@@ -4,6 +4,8 @@ const MAX_TEXT_LENGTH = 1000;
 const PHONE_PATTERN = /^[+0-9 ()-]{6,20}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MONTH_PATTERN = /^(\d{2})-(\d{2})$/;
+const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const MAX_EMAIL_LENGTH = 320;
 
 // options_json is jsonb (pg returns it parsed); anything but an array reads as no options.
@@ -29,11 +31,23 @@ function isValidDate(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+// "MM-DD": a birthday or anniversary without a year (29 Feb allowed).
+function isValidDayMonth(value) {
+  const match = typeof value === "string" ? DAY_MONTH_PATTERN.exec(value) : null;
+  if (!match) {
+    return false;
+  }
+  const month = Number(match[1]);
+  const day = Number(match[2]);
+  return month >= 1 && month <= 12 && day >= 1 && day <= DAYS_IN_MONTH[month - 1];
+}
+
 // Each checker returns the stored value, or undefined when the value does not fit the type.
 const CHECKERS = {
   TEXT: (v) => (typeof v === "string" && v.length <= MAX_TEXT_LENGTH ? v : undefined),
   NUMBER: (v) => (typeof v === "number" && Number.isFinite(v) ? v : undefined),
   DATE: (v) => (isValidDate(v) ? v : undefined),
+  DAY_MONTH: (v) => (isValidDayMonth(v) ? v : undefined),
   BOOLEAN: (v) => (typeof v === "boolean" ? v : undefined),
   SELECT: (v, options) => (typeof v === "string" && options.includes(v) ? v : undefined),
   MULTI_SELECT: (v, options) => (Array.isArray(v) && v.every((item) => options.includes(item))
@@ -47,6 +61,7 @@ const TYPE_HINTS = {
   TEXT: `text of at most ${MAX_TEXT_LENGTH} characters`,
   NUMBER: "a number",
   DATE: "a date in YYYY-MM-DD format",
+  DAY_MONTH: "a day and month in MM-DD format",
   BOOLEAN: "true or false",
   SELECT: "one of the listed options",
   MULTI_SELECT: "a list of the listed options",
@@ -99,14 +114,24 @@ function pickEntries(values, keep) {
 // options.existing (the stored values, on an update) are kept for fields that are inactive or
 // deleted now, so switching a field off does not wipe its data; when `values` is undefined the
 // stored values of the active fields are kept too.
-async function validateValues(companyId, entityType, values, { existing } = {}) {
+// A field limited to some client types applies only to clients of those types; values of the
+// other types' fields are ignored on input and kept as stored.
+function appliesTo(definition, clientTypeId) {
+  const ids = definition.client_type_ids;
+  return !Array.isArray(ids) || ids.length === 0
+    || (clientTypeId !== undefined && clientTypeId !== null && ids.includes(clientTypeId));
+}
+
+async function validateValues(companyId, entityType, values, { existing, clientTypeId } = {}) {
   if (values !== undefined && values !== null && !isPlainObject(values)) {
     return { ok: false, message: "Custom field values must be an object." };
   }
   const stored = isPlainObject(existing) ? existing : {};
-  const definitions = await customFieldRepository.list(companyId, { entityType });
+  const all = await customFieldRepository.list(companyId, { entityType });
+  const definitions = all.filter((definition) => appliesTo(definition, clientTypeId));
   const known = new Set(definitions.map((definition) => definition.field_key));
-  let input = values ?? {};
+  const otherTypes = new Set(all.map((d) => d.field_key).filter((key) => !known.has(key)));
+  let input = Object.fromEntries(pickEntries(values ?? {}, (key) => !otherTypes.has(key)));
   if (values === undefined) {
     input = Object.fromEntries(pickEntries(stored, (key) => known.has(key)));
   }

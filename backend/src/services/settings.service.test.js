@@ -63,6 +63,10 @@ describe("settings.service terminology", () => {
       "submission.plural": "Submissions",
       "rep.singular": "Rep",
       "rep.plural": "Reps",
+      "branch.singular": "Branch",
+      "branch.plural": "Branches",
+      "area.singular": "Area",
+      "area.plural": "Areas",
     });
   });
 
@@ -113,6 +117,7 @@ describe("settings.service custom fields", () => {
         options: ["Cardio", "Neuro"],
         sortOrder: 1,
         isActive: true,
+        clientTypeIds: null,
       },
       expect.objectContaining({ id: 6, options: null }),
     ]);
@@ -173,6 +178,7 @@ describe("settings.service custom fields", () => {
       options: ["Cardio", "Neuro"],
       sortOrder: 1,
       isActive: true,
+      clientTypeIds: null,
     }, 10);
     expect(dto.label).toBe("Specialty");
     expect(auditService.log).toHaveBeenCalledWith(expect.objectContaining({

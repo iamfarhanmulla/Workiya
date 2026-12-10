@@ -1,5 +1,6 @@
 const terminologyRepository = require("../repositories/terminology.repository");
 const customFieldRepository = require("../repositories/customField.repository");
+const clientTypeRepository = require("../repositories/clientType.repository");
 const { isUniqueViolation } = require("../repositories/sqlErrors");
 const auditService = require("./audit.service");
 const AppError = require("../utils/AppError");
@@ -24,6 +25,17 @@ function audit(ctx, eventType, entityType, entityId, oldValue, newValue) {
     ipAddress: ctx.ip,
     userAgent: ctx.userAgent,
   });
+}
+
+// Fields can be limited to some client types; every id must be one of the company's types.
+async function assertClientTypes(companyId, ids) {
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return;
+  }
+  const known = new Set((await clientTypeRepository.listTypes(companyId)).map((t) => t.id));
+  if (ids.some((id) => !known.has(id))) {
+    throw new AppError(400, ERROR_CODES.VALIDATION_FAILED, "Unknown client type.");
+  }
 }
 
 function notFound() {
@@ -67,6 +79,7 @@ async function withConflictCheck(work, fieldKey) {
 }
 
 async function createCustomField(ctx, field) {
+  await assertClientTypes(ctx.companyId, field.clientTypeIds);
   const row = await withConflictCheck(
     () => customFieldRepository.insert(ctx.companyId, field, ctx.userId),
     field.fieldKey,
@@ -97,6 +110,8 @@ function mergeField(existing, changes) {
     options: changes.options === undefined ? existing.options : changes.options,
     sortOrder: changes.sortOrder ?? existing.sortOrder,
     isActive: changes.isActive ?? existing.isActive,
+    clientTypeIds: changes.clientTypeIds === undefined
+      ? existing.clientTypeIds : changes.clientTypeIds,
   };
   const hasOptions = Array.isArray(merged.options) && merged.options.length > 0;
   if (usesOptions(existing.dataType) && !hasOptions) {
@@ -113,6 +128,7 @@ async function updateCustomField(ctx, id, changes) {
   }
   const existing = toCustomFieldDto(row);
   assertImmutable(existing, changes);
+  await assertClientTypes(ctx.companyId, changes.clientTypeIds);
   const updatedRow = await customFieldRepository.update(
     ctx.companyId,
     id,
