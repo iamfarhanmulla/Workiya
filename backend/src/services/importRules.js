@@ -89,6 +89,23 @@ function managerProblem(r, rows, problems, dbManagers) {
   return problems[index] ? `Its manager (row ${rows[index].row}) has a problem.` : null;
 }
 
+const LOOP = "Managers in this file report to each other in a loop.";
+
+// Follows "Manager email" from row to row inside the file; true when the chain goes round.
+function inLoop(index, rows) {
+  const seen = new Set([index]);
+  let current = rows[index];
+  while (current.managerEmail) {
+    const { managerEmail } = current;
+    const next = rows.findIndex((m) => m.email === managerEmail && m.role === "MANAGER");
+    if (next < 0) return false;
+    if (seen.has(next)) return true;
+    seen.add(next);
+    current = rows[next];
+  }
+  return false;
+}
+
 // rows: normalized rows. existing: Set of emails already used. dbManagers: Map email -> id.
 // designations / branches: see placeProblem (optional).
 // Returns [{ row, status: "ready" | "problem", problem, role }] in the same order.
@@ -96,13 +113,24 @@ function checkRows(rows, {
   existing, dbManagers, designations = new Map(), branches = new Map(),
 }) {
   const problems = firstPass(rows, existing)
-    .map((p, i) => p || placeProblem(rows[i], designations, branches));
-  return rows.map((r, i) => {
-    const problem = problems[i] || managerProblem(r, rows, problems, dbManagers);
-    return {
-      row: r.row, status: problem ? "problem" : "ready", problem, role: r.role,
-    };
-  });
+    .map((p, i) => p || placeProblem(rows[i], designations, branches))
+    .map((p, i) => p || (inLoop(i, rows) ? LOOP : null));
+  // A row whose manager row has a problem gets one too, down the whole chain: repeat until
+  // a pass finds nothing new (at most one pass per row).
+  const newProblem = (r, i) => !problems[i] && managerProblem(r, rows, problems, dbManagers);
+  let found = rows.map(newProblem);
+  while (found.some(Boolean)) {
+    found.forEach((p, i) => {
+      if (p) problems[i] = p;
+    });
+    found = rows.map(newProblem);
+  }
+  return rows.map((r, i) => ({
+    row: r.row,
+    status: problems[i] ? "problem" : "ready",
+    problem: problems[i] || null,
+    role: r.role,
+  }));
 }
 
 function summarize(results) {

@@ -145,6 +145,9 @@ async function takeOver(ctx, { fromUserId, toUserId }) {
       toUserId,
       ctx.userId,
       tx,
+      // Only a manager can have people reporting to them; an employee taking over leaves the
+      // leaving person's reports for the admin to place.
+      { moveReports: to.role_code === ROLES.MANAGER },
     );
     if (territory) {
       await territoryRepository.syncAreaAssignments(ctx.companyId, {}, ctx.userId, tx);

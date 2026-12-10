@@ -29,6 +29,7 @@ describe("user.repository", () => {
   it.each([
     ["findActiveByEmail", "x@y.z"],
     ["findActiveById", 9],
+    ["findActiveWithPasswordById", 9],
   ])("%s returns null when nothing matches", async (method, arg) => {
     // Arrange
     db.reset([rows()]);
@@ -51,6 +52,20 @@ describe("user.repository", () => {
     expect(row).toEqual({ id: 9 });
     expect(db.calls[0].params).toEqual({ id: 9 });
     expect(db.calls[0].text).toContain("r.code AS role_code");
+  });
+
+  it("finds an active user by id with the password columns for a password change", async () => {
+    // Arrange
+    db.reset([rows({ id: 9, password_hash: "$argon2id$x" })]);
+
+    // Act
+    const row = await userRepository.findActiveWithPasswordById(9);
+
+    // Assert
+    expect(row).toEqual({ id: 9, password_hash: "$argon2id$x" });
+    expect(db.calls[0].params).toEqual({ id: 9 });
+    expect(db.calls[0].text).toContain("u.password_hash, u.password_salt, u.password_iterations");
+    expect(db.calls[0].text).toContain("WHERE u.id = @id AND");
   });
 
   it("decides the failure count and lockout in one UPDATE and returns what it wrote", async () => {

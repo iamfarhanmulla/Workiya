@@ -101,9 +101,10 @@ async function listTeam(companyId) {
   return rows;
 }
 
-// Moves a leaving person's work to their replacement: areas, hand-made client assignments
-// and open visits. Rows already held by `toId` are kept once.
-async function takeOver(companyId, fromId, toId, actorId, tx) {
+// Moves a leaving person's work to their replacement: areas, hand-made client assignments,
+// open visits and (moveReports: only to a manager) their direct reports. Rows already held by
+// `toId` are kept once.
+async function takeOver(companyId, fromId, toId, actorId, tx, { moveReports = true } = {}) {
   const params = {
     companyId, fromId, toId, actorId,
   };
@@ -137,7 +138,7 @@ async function takeOver(companyId, fromId, toId, actorId, tx) {
        AND status IN ('Pending', 'InProgress')`,
     params,
   );
-  const reports = await tx.query(
+  const reports = !moveReports ? { rowCount: 0 } : await tx.query(
     `UPDATE users SET manager_id = @toId, updated_at = now(), updated_by = @actorId
      WHERE company_id = @companyId AND manager_id = @fromId AND NOT is_deleted
        AND id <> @toId`,

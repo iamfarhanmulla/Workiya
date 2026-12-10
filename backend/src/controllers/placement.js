@@ -4,6 +4,7 @@ const teamService = require("../services/team.service");
 const adminUsers = require("../repositories/adminUser.repository");
 const { toId } = require("../services/tenantScope");
 const AppError = require("../utils/AppError");
+const { fail } = require("../utils/apiResponse");
 
 function idList(value) {
   if (!Array.isArray(value)) {
@@ -38,7 +39,7 @@ async function checkOrReject(res, companyId, kind, personId, placement) {
     return true;
   } catch (err) {
     if (err instanceof AppError && err.status === 400) {
-      res.status(400).json({ success: false, message: err.message });
+      fail(res, 400, err.errorCode, err.message);
       return false;
     }
     throw err;
