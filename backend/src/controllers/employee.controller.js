@@ -4,6 +4,7 @@ const passwordService = require("../services/password.service");
 const passwordReset = require("../services/passwordReset.service");
 const { resolveCompanyId, toId } = require("../services/tenantScope");
 const logger = require("../utils/logger");
+const placement = require("./placement");
 
 const { EMPLOYEE } = adminUsers.KINDS;
 const ASSIGN_FORBIDDEN = {
@@ -59,6 +60,8 @@ async function insertEmployee(body, companyId, actor) {
     lastName: body.lastName,
     displayName: body.displayName,
     phoneNumber: body.phoneNumber,
+    designationId: body.designationId,
+    branchId: body.branchId,
     createdBy: actor.id,
   });
 }
@@ -78,7 +81,12 @@ async function create(req, res) {
     if (await adminUsers.emailInUse(email)) {
       return res.status(409).json({ success: false, message: "Email already in use." });
     }
+    const place = placement.placementOf(req.body);
+    if (!(await placement.checkOrReject(res, company.companyId, "employee", null, place))) {
+      return res;
+    }
     const id = await insertEmployee(req.body, company.companyId, req.user);
+    await placement.saveAreas(req, company.companyId, id, place.areaIds);
     return res.status(201).json({ success: true, message: "Employee created.", id });
   } catch (err) {
     logger.error({ err }, "employees create error");
@@ -96,6 +104,8 @@ function updateValues(body, companyId) {
     phoneNumber: body.phoneNumber,
     companyId,
     managerId: toId(body.managerId),
+    designationId: toId(body.designationId),
+    branchId: toId(body.branchId),
     isActive: body.isActive,
   };
 }
@@ -110,10 +120,16 @@ async function update(req, res) {
   }
   const { id } = req.params;
   try {
+    const place = placement.placementOf(req.body);
+    const companyId = await placement.companyOfPerson(EMPLOYEE, req.user, company.companyId, id);
+    if (!(await placement.checkOrReject(res, companyId, "employee", id, place))) {
+      return res;
+    }
     const values = updateValues(req.body, company.companyId);
     if (!(await adminUsers.update(EMPLOYEE, req.user, id, values))) {
       return res.status(404).json(NOT_FOUND);
     }
+    await placement.saveAreas(req, companyId, id, place.areaIds);
     if (newPassword.password) {
       await passwordReset.resetPassword(req.user, id, newPassword.password, req);
     }

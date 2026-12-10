@@ -116,7 +116,8 @@ describe("manager.controller update", () => {
     expect(res.status).toBe(404);
     expect(db.calls[0].text)
       .toContain(`WHERE id = @id AND NOT is_deleted AND ${MANAGER_AND_COMPANY}`);
-    expect(db.calls[0].text).not.toContain("manager_id");
+    // Managers can report to a manager above them (team levels).
+    expect(db.calls[0].text).toContain("manager_id = @managerId");
   });
 
   it("resets the manager's password and signs out their sessions", async () => {
