@@ -21,6 +21,7 @@ export default function AccountModals({
           singular={terms.singular}
           companies={companies}
           isSuperAdmin={callerRole === "SUPER_ADMIN"}
+          defaultTypeId={modal.typeId}
           onClose={close}
           onSaved={completions.onFormSaved}
         />

@@ -7,8 +7,14 @@ import { EmptyState } from "@/components/DataStates";
 import { SETTINGS_ROLES } from "@/components/navConfig";
 import FieldsAndLabels from "./_components/FieldsAndLabels";
 
-function SettingsNav({ activity }) {
+function SettingsNav({ activity, ownCompany }) {
+  const setupLinks = ownCompany ? [
+    ["#industry", "Industry & features", "factory"],
+    ["#designations", "Designations", "badge"],
+    ["#client-types", "Client types", "category"],
+  ] : [];
   const links = [
+    ...setupLinks,
     ["#labels", "Labels", "translate"],
     ["#custom-fields", "Custom fields", "dynamic_form"],
     ["#visit-types", `${activity} types`, "fact_check"],
@@ -41,7 +47,7 @@ export default function SettingsPage() {
         />
         {canEdit && (
           <div className="wk-settings">
-            <SettingsNav activity={activity} />
+            <SettingsNav activity={activity} ownCompany={user?.roleCode !== "SUPER_ADMIN"} />
             <div className="wk-settings-body"><FieldsAndLabels /></div>
           </div>
         )}

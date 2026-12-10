@@ -7,6 +7,7 @@ import FormError from "@/components/FormError";
 import { SelectField, TextField } from "@/components/FormFields";
 import { suggestPassword } from "@/components/invites/TempPasswordField";
 import AdminPasswordInput, { TempPasswordNotice } from "@/components/invites/AdminPasswordInput";
+import PlacementFields from "@/components/people/PlacementFields";
 import {
   EMPTY_FORM, formProblem, managerLabel, toBody, toForm,
 } from "./employeeForm";
@@ -102,6 +103,7 @@ function EmployeeFields({
         showToast={showToast}
       />
       <AssignmentFields form={form} set={set} companies={companies} managers={managers} />
+      <PlacementFields kind="employee" form={form} set={set} idPrefix="employee" />
       <div className="wk-form-row">
         {text("displayName", "employee-display-name", "Display name", { placeholder: "John Doe" })}
         <SelectField

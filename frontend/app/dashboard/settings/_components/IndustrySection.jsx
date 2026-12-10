@@ -1,0 +1,161 @@
+"use client";
+
+import { useState } from "react";
+import { getErrorMessage } from "@/lib/apiClient";
+import { applyIndustry, saveFeatures } from "@/lib/companySetup";
+import { useCompanySetup } from "@/hooks/useCompanySetup";
+import { useTerminology } from "@/hooks/useTerminology";
+import { SettingsCard } from "./FormBits";
+
+const FEATURES = [
+  { key: "territory", label: "Territory", hint: "Branches and areas; reps get clients by area" },
+  { key: "teamLevels", label: "Team levels", hint: "Managers above managers" },
+  { key: "categories", label: "Categories", hint: "Visits a month set by category" },
+];
+
+function IndustryCards({ industries, chosen, onChoose }) {
+  return (
+    <div className="wk-industries" role="radiogroup" aria-label="Industry">
+      {industries.map((ind) => (
+        <button
+          key={ind.code}
+          type="button"
+          role="radio"
+          aria-checked={chosen === ind.code}
+          className={`wk-industry${chosen === ind.code ? " is-selected" : ""}`}
+          onClick={() => onChoose(ind.code)}
+        >
+          <span className="material-symbols-outlined" aria-hidden="true">{ind.icon}</span>
+          <b>{ind.label}</b>
+          <span>{ind.description}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Preview({ industry }) {
+  if (!industry) return null;
+  const firstType = industry.clientTypes[0];
+  const rows = [
+    ["Client types",
+      industry.clientTypes.map((c) => c.singular).join(" · ") || "One kind of client"],
+    ["Territory", industry.terms["branch.singular"]
+      ? `${industry.terms["branch.singular"]} → ${industry.terms["area.singular"]}` : "Off"],
+    [firstType ? `${firstType.singular} fields` : "Fields", firstType?.fields.join(", ") || "—"],
+    ["Designations", industry.designations.join(" → ") || "—"],
+    [firstType ? `${firstType.singular} categories · visits a month` : "Categories",
+      firstType?.categories.map((c) => `${c.name} ${c.visitsPerMonth ?? "–"}`).join(" · ") || "—"],
+    ["Words used", industry.terms["account.plural"] || "Accounts"],
+  ];
+  return (
+    <dl className="wk-industry-preview">
+      {rows.map(([k, v]) => (
+        <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+      ))}
+    </dl>
+  );
+}
+
+function FeatureSwitches({ features, onToggle }) {
+  return (
+    <div className="wk-feature-grid">
+      {FEATURES.map((f) => (
+        <label key={f.key} className="wk-feature" htmlFor={`feat-${f.key}`}>
+          <input
+            id={`feat-${f.key}`}
+            type="checkbox"
+            role="switch"
+            checked={Boolean(features[f.key])}
+            onChange={(e) => onToggle(f.key, e.target.checked)}
+          />
+          <span><b>{f.label}</b><small>{f.hint}</small></span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function useIndustryForm(notify) {
+  const setup = useCompanySetup();
+  const { reload: reloadLabels } = useTerminology();
+  const [chosen, setChosen] = useState(null);
+  const [features, setFeatures] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const industry = chosen ?? setup.industry ?? "GENERAL";
+  const current = features ?? setup.features;
+
+  const run = async (work, message) => {
+    setBusy(true);
+    try {
+      await work();
+      await Promise.all([setup.reload(), reloadLabels()]);
+      setChosen(null);
+      setFeatures(null);
+      notify(message, "success");
+    } catch (err) {
+      notify(getErrorMessage(err, "Could not save the setup."), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const choose = (code) => {
+    setChosen(code);
+    setFeatures(setup.industries.find((i) => i.code === code)?.features ?? current);
+  };
+  return {
+    setup,
+    industry,
+    features: current,
+    busy,
+    choose,
+    toggle: (key, on) => setFeatures({ ...current, [key]: on }),
+    apply: () => run(() => applyIndustry(industry, current), "Industry setup applied."),
+    saveOnly: () => run(() => saveFeatures(current), "Features saved."),
+  };
+}
+
+// Settings → Industry & features: pick a ready-made setup and switch optional features.
+export default function IndustrySection({ notify }) {
+  const form = useIndustryForm(notify);
+  const chosen = form.setup.industries.find((i) => i.code === form.industry);
+  const changedIndustry = form.industry !== form.setup.industry;
+  return (
+    <SettingsCard
+      id="industry"
+      title="Industry & features"
+      desc={"A ready-made setup in your industry's words. "
+        + "Applying adds what is missing and never deletes."}
+    >
+      <div className="wk-card-bd">
+        <IndustryCards
+          industries={form.setup.industries}
+          chosen={form.industry}
+          onChoose={form.choose}
+        />
+        <Preview industry={chosen} />
+        <h3 className="wk-subhead">Features</h3>
+        <FeatureSwitches features={form.features} onToggle={form.toggle} />
+        <div className="wk-actions" style={{ marginTop: 16 }}>
+          <button
+            type="button"
+            className="wk-btn wk-btn--secondary"
+            disabled={form.busy}
+            onClick={form.saveOnly}
+          >
+            Save features only
+          </button>
+          <button
+            type="button"
+            className="wk-btn wk-btn--primary"
+            disabled={form.busy}
+            onClick={form.apply}
+          >
+            <span className="material-symbols-outlined" aria-hidden="true">check</span>
+            {changedIndustry ? `Use ${chosen?.label ?? ""} setup` : "Apply setup again"}
+          </button>
+        </div>
+      </div>
+    </SettingsCard>
+  );
+}

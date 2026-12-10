@@ -11,6 +11,10 @@ export const DEFAULT_TERMINOLOGY = Object.freeze({
   "submission.plural": "Submissions",
   "rep.singular": "Rep",
   "rep.plural": "Reps",
+  "branch.singular": "Branch",
+  "branch.plural": "Branches",
+  "area.singular": "Area",
+  "area.plural": "Areas",
 });
 
 const EMPTY_LIST = Object.freeze([]);

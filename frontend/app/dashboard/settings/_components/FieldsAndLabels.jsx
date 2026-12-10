@@ -10,6 +10,9 @@ import LabelsSection from "./LabelsSection";
 import CustomFieldsSection from "./CustomFieldsSection";
 import VisitTypesSection from "./VisitTypesSection";
 import { SettingsCard } from "./FormBits";
+import IndustrySection from "./IndustrySection";
+import DesignationsSection from "./DesignationsSection";
+import ClientTypesSection from "./ClientTypesSection";
 
 const EDITOR_ROLES = ["SUPER_ADMIN", "ADMIN"];
 
@@ -71,6 +74,14 @@ export default function FieldsAndLabels() {
       <ToastContainer toasts={toasts} />
       {isSuperAdmin && (
         <CompanyPicker companyId={companyId} onChange={setCompanyId} notify={notify} />
+      )}
+      {/* Company setup is edited by the company's own admins. */}
+      {!isSuperAdmin && (
+        <>
+          <IndustrySection notify={notify} />
+          <DesignationsSection notify={notify} />
+          <ClientTypesSection notify={notify} />
+        </>
       )}
       {ready && (
         <Fragment key={companyId || "own"}>

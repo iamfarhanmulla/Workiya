@@ -53,6 +53,7 @@ function ManagerFormDialog({ page }) {
     <ManagerFormModal
       manager={dialog.manager}
       companies={page.companies}
+      managers={page.managers.items}
       onClose={page.closeDialog}
       onSaved={page.saved}
       showToast={page.showToast}

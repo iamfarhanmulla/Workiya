@@ -5,10 +5,12 @@ import { api, getErrorMessage } from "@/lib/apiClient";
 import Modal, { ModalFooter } from "@/components/Modal";
 import FormError from "@/components/FormError";
 import { SelectField, TextField } from "@/components/FormFields";
+import PlacementFields from "@/components/people/PlacementFields";
+import { useCompanySetup } from "@/hooks/useCompanySetup";
 import { suggestPassword } from "@/components/invites/TempPasswordField";
 import AdminPasswordInput, { TempPasswordNotice } from "@/components/invites/AdminPasswordInput";
 import {
-  EMPTY_FORM, formProblem, toBody, toForm,
+  EMPTY_FORM, formProblem, managerName, toBody, toForm,
 } from "./managerForm";
 
 const STATUS_OPTIONS = [{ value: 1, label: "Active" }, { value: 0, label: "Inactive" }];
@@ -51,8 +53,28 @@ function useManagerForm({ manager, onSaved, showToast }) {
   };
 }
 
+// Managers can report to another manager when the company uses team levels.
+function ReportsTo({
+  form, set, managers, selfId,
+}) {
+  const { features } = useCompanySetup();
+  if (!features.teamLevels) return null;
+  const options = managers.filter((m) => m.Id !== selfId && m.IsActive)
+    .map((m) => ({ value: m.Id, label: managerName(m) }));
+  return (
+    <SelectField
+      id="manager-reports-to"
+      label="Reports to"
+      placeholder="Directly under admin"
+      options={options}
+      value={form.managerId}
+      onChange={set("managerId")}
+    />
+  );
+}
+
 function ManagerFields({
-  form, set, isEdit, companies, showToast,
+  form, set, isEdit, companies, showToast, managers, selfId,
 }) {
   const text = (key, id, label, extra = {}) => (
     <TextField id={id} label={label} value={form[key]} onChange={set(key)} {...extra} />
@@ -91,13 +113,15 @@ function ManagerFields({
           onChange={(v) => set("isActive")(Number(v))}
         />
       </div>
+      <ReportsTo form={form} set={set} managers={managers} selfId={selfId} />
+      <PlacementFields kind="manager" form={form} set={set} idPrefix="manager" />
     </>
   );
 }
 
 // Add (manager = null) or edit a manager. Saving reloads the list through onSaved(message).
 export default function ManagerFormModal({
-  manager, companies, onClose, onSaved, showToast,
+  manager, companies, managers = [], onClose, onSaved, showToast,
 }) {
   const managerForm = useManagerForm({ manager, onSaved, showToast });
   const { isEdit } = managerForm;
@@ -125,6 +149,8 @@ export default function ManagerFormModal({
         isEdit={isEdit}
         companies={companies}
         showToast={showToast}
+        managers={managers}
+        selfId={manager?.Id}
       />
       {!isEdit && <TempPasswordNotice />}
     </Modal>

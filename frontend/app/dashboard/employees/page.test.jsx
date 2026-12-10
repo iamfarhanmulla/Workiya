@@ -6,6 +6,15 @@ import { api } from "@/lib/apiClient";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import EmployeesPage from "./page";
 
+// Designation / HQ / areas and "Reports to" have their own tests; here they stay hidden.
+jest.mock("@/components/people/PlacementFields", () => ({
+  ...jest.requireActual("@/components/people/PlacementFields"),
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock("@/hooks/useCompanySetup", () => ({
+  useCompanySetup: () => ({ features: {}, designations: [], clientTypes: [] }),
+}));
 jest.mock("@/lib/apiClient", () => ({
   ...jest.requireActual("@/lib/apiClient"),
   api: {

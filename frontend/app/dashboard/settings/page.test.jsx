@@ -30,11 +30,27 @@ const LABELS = {
   "submission.plural": "Reports",
   "rep.singular": "MR",
   "rep.plural": "MRs",
+  "branch.singular": "HQ",
+  "branch.plural": "HQs",
+  "area.singular": "Area",
+  "area.plural": "Areas",
 };
 
 jest.mock("@/hooks/useTerminology", () => ({
   useTerminology: () => ({
     t: (key) => LABELS[key], loading: false, reload: mockReloadTerms,
+  }),
+}));
+// The company setup sections have their own tests; here they see an empty setup.
+jest.mock("@/hooks/useCompanySetup", () => ({
+  useCompanySetup: () => ({
+    industry: null,
+    features: { territory: false, teamLevels: false, categories: false },
+    industries: [],
+    clientTypes: [],
+    designations: [],
+    loading: false,
+    reload: jest.fn(),
   }),
 }));
 jest.mock("@/hooks/useCustomFields", () => ({
@@ -122,7 +138,7 @@ describe("SettingsPage — Fields & Labels", () => {
     expect(api.get).not.toHaveBeenCalled();
   });
 
-  it("saves all eight labels with PUT and reloads the terminology", async () => {
+  it("saves every label with PUT and reloads the terminology", async () => {
     // Arrange
     const user = userEvent.setup();
     renderAs("ADMIN");
@@ -210,6 +226,7 @@ describe("SettingsPage — Fields & Labels", () => {
       options: ["Cardio", "Neuro"],
       sortOrder: 1,
       isActive: true,
+      clientTypeIds: null,
     });
   });
 
