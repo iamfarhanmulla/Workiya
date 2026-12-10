@@ -112,6 +112,7 @@ function useCompletions(terms, finish) {
       `${terms.singular} ${edited ? "updated" : "created"} successfully.`,
     ),
     onAssigned: () => finish(`${terms.reps} assigned.`),
+    onImported: () => finish("Import finished."),
     onTransferred: (moved) => finish(
       `${moved} ${moved === 1 ? terms.singular : terms.plural} transferred.`,
     ),

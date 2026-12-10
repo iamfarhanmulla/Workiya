@@ -36,6 +36,8 @@ const importRow = z.object({
   phone: cell,
   role: cell,
   managerEmail: cell,
+  designation: cell,
+  hq: cell,
 });
 const companyField = z.coerce.number().int().positive().optional()
   .or(z.literal("").transform(() => undefined));

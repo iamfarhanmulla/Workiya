@@ -1,5 +1,6 @@
 "use client";
 
+import ClientImportModal from "@/components/import/ClientImportModal";
 import AccountFormModal from "./AccountFormModal";
 import AccountViewPanel from "./AccountViewPanel";
 import AssignRepsModal from "./AssignRepsModal";
@@ -54,6 +55,8 @@ export default function AccountModals({
           onDone={completions.onTransferred}
         />
       );
+    case "import":
+      return <ClientImportModal onClose={close} onDone={completions.onImported} />;
     default:
       return null;
   }

@@ -80,3 +80,7 @@
   .wk-import-access { grid-template-columns: 1fr; }
   .wk-import-file { flex-wrap: wrap; }
 }
+.wk-import-done { text-align: center; padding: 8px 0 18px; }
+.wk-import-done > .material-symbols-outlined { font-size: 52px; color: var(--color-success); }
+.wk-import-done h3 { margin: 6px 0 4px; font-size: 20px; }
+.wk-import-done p { margin: 0 0 12px; color: var(--color-text-muted); }
