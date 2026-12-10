@@ -6,26 +6,31 @@ import {
   deleteArea, deleteBranch, getTeam, getTerritorySummary, listAreas, listBranches,
 } from "@/lib/companySetup";
 
-// Runs load() whenever its inputs change and keeps the latest result; stale answers from an
-// earlier run are dropped.
-function useLoaded(load, notify, message, initial) {
-  const [value, setValue] = useState(initial);
-  const [loading, setLoading] = useState(true);
+// Runs load() whenever its inputs change; stale answers from an earlier run are dropped.
+// scope: what the data belongs to (company, HQ). After a reload in the same scope (a save) the
+// old data stays until the new answer arrives; in a new scope it is never shown.
+function useLoaded(load, notify, message, initial, scope) {
+  const [result, setResult] = useState({ scope: null, value: initial, done: false });
   useEffect(() => {
     let active = true;
     load()
-      .then((result) => active && setValue(result))
-      .catch((err) => active && notify(getErrorMessage(err, message), "error"))
-      .finally(() => active && setLoading(false));
+      .then((value) => active && setResult({ scope, value, done: true }))
+      .catch((err) => {
+        if (!active) return;
+        notify(getErrorMessage(err, message), "error");
+        setResult({ scope, value: initial, done: true });
+      });
     return () => {
       active = false;
     };
-  }, [load, notify, message]);
-  return { value, loading };
+  }, [load, notify, message, initial, scope]);
+  const current = result.scope === scope;
+  return { value: current ? result.value : initial, loading: !current || !result.done };
 }
 
 const EMPTY = Object.freeze({ summary: null, branches: [], people: [] });
 const noAreas = () => Promise.resolve([]);
+const NO_AREAS = Object.freeze([]);
 
 // Territory page data: summary, HQs, the chosen HQ's areas and the people who can cover them.
 // companyId: the company a SUPER_ADMIN chose; enabled = false loads nothing (none chosen yet).
@@ -42,7 +47,7 @@ export default function useTerritory(notify, { companyId = null, enabled = true 
       summary, branches, people, version,
     };
   }, [version, companyId, enabled]);
-  const base = useLoaded(loadBase, notify, "Could not load the territory.", EMPTY);
+  const base = useLoaded(loadBase, notify, "Could not load the territory.", EMPTY, `${companyId}`);
   const { branches } = base.value;
   const selectedId = branches.some((b) => b.id === chosenId) ? chosenId : branches[0]?.id;
   const loadAreas = useCallback(
@@ -51,7 +56,13 @@ export default function useTerritory(notify, { companyId = null, enabled = true 
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [selectedId, version, companyId],
   );
-  const areas = useLoaded(loadAreas, notify, "Could not load the areas.", []);
+  const areas = useLoaded(
+    loadAreas,
+    notify,
+    "Could not load the areas.",
+    NO_AREAS,
+    `${companyId}|${selectedId}`,
+  );
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
   const remove = useCallback(async (kind, item) => {
     try {

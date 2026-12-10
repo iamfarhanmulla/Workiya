@@ -36,7 +36,11 @@ function useTeam(notify, companyId, enabled) {
     };
   }, [notify, version, companyId, enabled]);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
-  const clear = useCallback(() => setPeople([]), []);
+  // Another company was chosen: forget this one's people and show loading again.
+  const clear = useCallback(() => {
+    setPeople([]);
+    setLoading(true);
+  }, []);
   return {
     people, loading, reload, clear,
   };
@@ -151,6 +155,7 @@ export default function TeamPage() {
             value={companyId}
             onChange={(id) => {
               setCompanyId(id);
+              setFilters({ search: "", branchId: "", designationId: "" });
               team.clear();
             }}
           />
