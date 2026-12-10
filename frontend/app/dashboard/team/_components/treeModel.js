@@ -25,7 +25,17 @@ export function buildTree(people) {
     const below = children.reduce((sum, c) => sum + 1 + c.below, 0);
     return { ...node, children, below };
   };
-  return roots.sort(byRank).map((root) => finish(root, new Set([root.id])));
+  // People in a reporting loop have no root above them: show each loop from its first member.
+  const seen = new Set();
+  const out = [];
+  const take = (root) => {
+    if (seen.has(root.id)) return;
+    seen.add(root.id);
+    out.push(finish(root, seen));
+  };
+  roots.sort(byRank).forEach(take);
+  [...nodes.values()].sort(byRank).forEach(take);
+  return out;
 }
 
 // The ids of nodes that match the filters, and every manager above them, so the tree stays

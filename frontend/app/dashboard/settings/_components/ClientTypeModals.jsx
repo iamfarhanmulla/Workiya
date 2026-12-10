@@ -8,7 +8,7 @@ import { TextField } from "./FormBits";
 
 // Add / rename a client type: singular, plural and a Material icon name.
 export function ClientTypeModal({
-  type, notify, onClose, onSaved,
+  type, notify, onClose, onSaved, companyId,
 }) {
   const [form, setForm] = useState({
     singular: type?.singular ?? "", plural: type?.plural ?? "", icon: type?.icon ?? "",
@@ -26,7 +26,7 @@ export function ClientTypeModal({
         singular: form.singular.trim(),
         plural: form.plural.trim(),
         icon: form.icon.trim() || null,
-      });
+      }, companyId);
       onSaved(type ? "Client type saved." : "Client type added.");
     } catch (err) {
       notify(getErrorMessage(err, "Could not save the client type."), "error");
@@ -88,7 +88,7 @@ function ColourSelect({ value, onChange }) {
 
 // Add / edit a category of a client type, with its visits a month.
 export function CategoryModal({
-  typeId, category, notify, onClose, onSaved,
+  typeId, category, notify, onClose, onSaved, companyId,
 }) {
   const [form, setForm] = useState({
     name: category?.name ?? "",
@@ -108,7 +108,7 @@ export function CategoryModal({
         name: form.name.trim(),
         visitsPerMonth: form.visitsPerMonth === "" ? null : Number(form.visitsPerMonth),
         color: form.color || null,
-      });
+      }, companyId);
       onSaved(category ? "Category saved." : "Category added.");
     } catch (err) {
       notify(getErrorMessage(err, "Could not save the category."), "error");

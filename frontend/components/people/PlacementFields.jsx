@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { SelectField } from "@/components/FormFields";
 import { useCompanySetup } from "@/hooks/useCompanySetup";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTerminology } from "@/hooks/useTerminology";
 import { listAreas, listBranches } from "@/lib/companySetup";
 
@@ -19,18 +20,19 @@ export function placementOf(row) {
 
 export const EMPTY_PLACEMENT = Object.freeze({ designationId: "", branchId: "", areaIds: [] });
 
-// HQs and areas, loaded when a person form opens.
-function usePlaces() {
+// HQs and areas, loaded when a person form opens (companyId: a SUPER_ADMIN's chosen company).
+function usePlaces(companyId, enabled) {
   const [places, setPlaces] = useState({ branches: [], areas: [] });
   useEffect(() => {
+    if (!enabled) return undefined;
     let active = true;
-    Promise.all([listBranches(), listAreas()])
+    Promise.all([listBranches(companyId), listAreas(null, companyId)])
       .then(([branches, areas]) => active && setPlaces({ branches, areas }))
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, []);
+  }, [companyId, enabled]);
   return places;
 }
 
@@ -67,9 +69,12 @@ function AreaChecks({
 export default function PlacementFields({
   kind, form, set, idPrefix,
 }) {
-  const { designations, features } = useCompanySetup();
+  const user = useCurrentUser();
+  const companyId = Number(form.companyId) || null;
+  const ready = user?.roleCode !== "SUPER_ADMIN" || Boolean(companyId);
+  const { designations, features } = useCompanySetup(companyId);
   const { t } = useTerminology();
-  const { branches, areas } = usePlaces();
+  const { branches, areas } = usePlaces(companyId, ready);
   const titles = designations.filter((d) => d.accessRole === ACCESS_OF_KIND[kind]);
   const shownAreas = useMemo(() => (form.branchId
     ? areas.filter((a) => a.branchId === Number(form.branchId) || form.areaIds.includes(a.id))

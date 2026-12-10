@@ -12,28 +12,34 @@ import { useCompanySetup } from "@/hooks/useCompanySetup";
 import useStableNotify from "@/hooks/useStableNotify";
 import { getErrorMessage } from "@/lib/apiClient";
 import { getTeam } from "@/lib/companySetup";
+import CompanyChooser from "@/components/CompanyChooser";
 import TeamTree from "./_components/TeamTree";
 import TakeOverModal from "./_components/TakeOverModal";
 import { buildTree, visibleIds } from "./_components/treeModel";
 
 const ADMINS = ["SUPER_ADMIN", "ADMIN"];
 
-function useTeam(notify) {
+// companyId: the company a SUPER_ADMIN chose; enabled = false loads nothing yet.
+function useTeam(notify, companyId, enabled) {
   const [people, setPeople] = useState([]);
   const [loading, setLoading] = useState(true);
   const [version, setVersion] = useState(0);
   useEffect(() => {
+    if (!enabled) return undefined;
     let active = true;
-    getTeam()
+    getTeam(companyId)
       .then((list) => active && setPeople(list))
       .catch((err) => active && notify(getErrorMessage(err, "Could not load the team."), "error"))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
-  }, [notify, version]);
+  }, [notify, version, companyId, enabled]);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
-  return { people, loading, reload };
+  const clear = useCallback(() => setPeople([]), []);
+  return {
+    people, loading, reload, clear,
+  };
 }
 
 function Filters({
@@ -95,9 +101,12 @@ function TreeCard({
 export default function TeamPage() {
   const user = useCurrentUser();
   const { t } = useTerminology();
-  const { designations } = useCompanySetup();
+  const isSuper = user?.roleCode === "SUPER_ADMIN";
+  const [companyId, setCompanyId] = useState(null);
+  const ready = !isSuper || Boolean(companyId);
+  const { designations } = useCompanySetup(companyId);
   const { toasts, notify } = useStableNotify(useToast());
-  const team = useTeam(notify);
+  const team = useTeam(notify, companyId, ready);
   const [filters, setFilters] = useState({ search: "", branchId: "", designationId: "" });
   const [treeKey, setTreeKey] = useState(0);
   const [handing, setHanding] = useState(false);
@@ -129,6 +138,7 @@ export default function TeamPage() {
             <button
               type="button"
               className="wk-btn wk-btn--primary"
+              disabled={!ready}
               onClick={() => setHanding(true)}
             >
               <span className="material-symbols-outlined" aria-hidden="true">swap_horiz</span>
@@ -136,6 +146,15 @@ export default function TeamPage() {
             </button>
           )}
         </PageHeader>
+        {isSuper && (
+          <CompanyChooser
+            value={companyId}
+            onChange={(id) => {
+              setCompanyId(id);
+              team.clear();
+            }}
+          />
+        )}
         <Filters
           filters={filters}
           setFilters={setFilters}
@@ -143,9 +162,16 @@ export default function TeamPage() {
           designations={designations}
           t={t}
         />
-        <TreeCard team={team} roots={roots} shown={shown} treeKey={treeKey} t={t} />
+        {ready ? (
+          <TreeCard team={team} roots={roots} shown={shown} treeKey={treeKey} t={t} />
+        ) : <EmptyState icon="domain" title="Choose a company to see its team" />}
         {handing && (
-          <TakeOverModal people={team.people} onClose={() => setHanding(false)} onDone={done} />
+          <TakeOverModal
+            people={team.people}
+            companyId={companyId}
+            onClose={() => setHanding(false)}
+            onDone={done}
+          />
         )}
       </div>
     </div>

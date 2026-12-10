@@ -24,14 +24,21 @@ export function toDayMonth(raw) {
   return m ? dayMonth(Number(m[2]), Number(m[1])) : null;
 }
 
+// "2026-07-14" when the year, month and day make a real date (no 13th month, no 31 Feb).
+function realDate(year, month, day) {
+  const iso = `${year}-${pad(month)}-${pad(day)}`;
+  const date = new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === iso ? iso : null;
+}
+
 // "14/07/2026", "2026-07-14" or an Excel date -> "2026-07-14".
 export function toIsoDate(raw) {
   if (raw instanceof Date) return raw.toISOString().slice(0, 10);
   const text = String(raw).trim();
   let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
-  if (m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+  if (m) return realDate(m[1], m[2], m[3]);
   m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(text);
-  return m ? `${m[3]}-${pad(m[2])}-${pad(m[1])}` : null;
+  return m ? realDate(m[3], m[2], m[1]) : null;
 }
 
 const YES = new Set(["yes", "y", "true", "1"]);
@@ -82,14 +89,21 @@ function categoryOf(type, raw, matchOf) {
 }
 
 // The area of a row: an existing one, a new one to create, or a problem.
-function areaOf(values, areas, territory) {
+// labels: the company's words for area and branch (HQ), for the messages.
+function areaOf(values, areas, territory, labels = { area: "Area", branch: "HQ" }) {
   const area = String(values.area || "").trim();
   const branch = String(values.branch || "").trim();
-  if (!area) return territory ? { problem: "Area is missing." } : { areaId: null };
+  if (!area) return territory ? { problem: `${labels.area} is missing.` } : { areaId: null };
   const same = areas.filter((a) => norm(a.name) === norm(area));
   const exact = same.find((a) => !branch || norm(a.branchName) === norm(branch));
   if (exact && (branch || same.length === 1)) return { areaId: exact.id };
-  if (!branch) return { problem: `New area "${area}" needs an HQ.` };
+  const where = labels.branch;
+  if (!branch && same.length > 1) {
+    return { problem: `"${area}" is in more than one ${where}: fill the ${where}.` };
+  }
+  if (!branch) {
+    return { problem: `New ${labels.area.toLowerCase()} "${area}" needs a ${where}.` };
+  }
   return { newArea: { name: area, branchName: branch } };
 }
 

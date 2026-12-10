@@ -28,38 +28,40 @@ const EMPTY = Object.freeze({ summary: null, branches: [], people: [] });
 const noAreas = () => Promise.resolve([]);
 
 // Territory page data: summary, HQs, the chosen HQ's areas and the people who can cover them.
-export default function useTerritory(notify) {
+// companyId: the company a SUPER_ADMIN chose; enabled = false loads nothing (none chosen yet).
+export default function useTerritory(notify, { companyId = null, enabled = true } = {}) {
   const [version, setVersion] = useState(0);
   const [chosenId, setChosenId] = useState(null);
   const loadBase = useCallback(async () => {
+    if (!enabled) return EMPTY;
     const [summary, branches, team] = await Promise.all([
-      getTerritorySummary(), listBranches(), getTeam(),
+      getTerritorySummary(companyId), listBranches(companyId), getTeam(companyId),
     ]);
     const people = team.filter((p) => p.isActive && p.roleCode !== "ADMIN");
     return {
       summary, branches, people, version,
     };
-  }, [version]);
+  }, [version, companyId, enabled]);
   const base = useLoaded(loadBase, notify, "Could not load the territory.", EMPTY);
   const { branches } = base.value;
   const selectedId = branches.some((b) => b.id === chosenId) ? chosenId : branches[0]?.id;
   const loadAreas = useCallback(
-    () => (selectedId ? listAreas(selectedId) : noAreas()),
+    () => (selectedId ? listAreas(selectedId, companyId) : noAreas()),
     // version: reload the areas after a save as well.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectedId, version],
+    [selectedId, version, companyId],
   );
   const areas = useLoaded(loadAreas, notify, "Could not load the areas.", []);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
   const remove = useCallback(async (kind, item) => {
     try {
-      await (kind === "branch" ? deleteBranch(item.id) : deleteArea(item.id));
+      await (kind === "branch" ? deleteBranch(item.id, companyId) : deleteArea(item.id, companyId));
       notify(`${item.name} deleted.`, "success");
       refresh();
     } catch (err) {
       notify(getErrorMessage(err, `Could not delete ${item.name}.`), "error");
     }
-  }, [notify, refresh]);
+  }, [notify, refresh, companyId]);
   return {
     ...base.value,
     areas: areas.value,
@@ -70,5 +72,6 @@ export default function useTerritory(notify) {
     areasLoading: areas.loading,
     refresh,
     remove,
+    companyId,
   };
 }

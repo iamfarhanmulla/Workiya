@@ -47,7 +47,7 @@ export default function SettingsPage() {
         />
         {canEdit && (
           <div className="wk-settings">
-            <SettingsNav activity={activity} ownCompany={user?.roleCode !== "SUPER_ADMIN"} />
+            <SettingsNav activity={activity} ownCompany />
             <div className="wk-settings-body"><FieldsAndLabels /></div>
           </div>
         )}

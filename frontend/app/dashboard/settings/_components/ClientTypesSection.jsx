@@ -19,9 +19,9 @@ const REMOVERS = {
   deleteType: deleteClientType, deleteCategory, deleteField: deleteCustomField,
 };
 
-function useClientTypes(notify) {
-  const setup = useCompanySetup();
-  const fetchFields = useCallback(() => listCustomFields("ACCOUNT"), []);
+function useClientTypes(notify, companyId) {
+  const setup = useCompanySetup(companyId);
+  const fetchFields = useCallback(() => listCustomFields("ACCOUNT", companyId), [companyId]);
   const fields = useSettingsList(fetchFields, notify, "Could not load the fields.");
   const [selectedId, setSelectedId] = useState(null);
   const [dialog, setDialog] = useState(null);
@@ -34,7 +34,7 @@ function useClientTypes(notify) {
   };
   const remove = async () => {
     try {
-      await REMOVERS[dialog.kind](dialog.item.id);
+      await REMOVERS[dialog.kind](dialog.item.id, companyId);
       await done("Deleted.");
     } catch (err) {
       setDialog(null);
@@ -43,7 +43,7 @@ function useClientTypes(notify) {
   };
   const open = (kind, item = null) => setDialog({ kind, item });
   return {
-    setup, fields, type, setSelectedId, dialog, setDialog, done, remove, open,
+    setup, fields, type, setSelectedId, dialog, setDialog, done, remove, open, companyId,
   };
 }
 
@@ -105,8 +105,8 @@ function TypeDetail({ c }) {
 }
 
 // Settings → Client types: each type's own fields and its categories with visits a month.
-export default function ClientTypesSection({ notify }) {
-  const c = useClientTypes(notify);
+export default function ClientTypesSection({ notify, companyId }) {
+  const c = useClientTypes(notify, companyId);
   return (
     <SettingsCard
       id="client-types"

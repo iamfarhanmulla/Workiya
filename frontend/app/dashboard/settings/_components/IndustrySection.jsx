@@ -76,8 +76,8 @@ function FeatureSwitches({ features, onToggle }) {
   );
 }
 
-function useIndustryForm(notify) {
-  const setup = useCompanySetup();
+function useIndustryForm(notify, companyId) {
+  const setup = useCompanySetup(companyId);
   const { reload: reloadLabels } = useTerminology();
   const [chosen, setChosen] = useState(null);
   const [features, setFeatures] = useState(null);
@@ -110,14 +110,14 @@ function useIndustryForm(notify) {
     busy,
     choose,
     toggle: (key, on) => setFeatures({ ...current, [key]: on }),
-    apply: () => run(() => applyIndustry(industry, current), "Industry setup applied."),
-    saveOnly: () => run(() => saveFeatures(current), "Features saved."),
+    apply: () => run(() => applyIndustry(industry, current, companyId), "Industry setup applied."),
+    saveOnly: () => run(() => saveFeatures(current, companyId), "Features saved."),
   };
 }
 
 // Settings → Industry & features: pick a ready-made setup and switch optional features.
-export default function IndustrySection({ notify }) {
-  const form = useIndustryForm(notify);
+export default function IndustrySection({ notify, companyId }) {
+  const form = useIndustryForm(notify, companyId);
   const chosen = form.setup.industries.find((i) => i.code === form.industry);
   const changedIndustry = form.industry !== form.setup.industry;
   return (

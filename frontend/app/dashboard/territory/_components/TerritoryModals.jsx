@@ -26,7 +26,7 @@ function TextInput({
 }
 
 export function BranchModal({
-  branch, t, notify, onClose, onSaved,
+  branch, t, notify, onClose, onSaved, companyId,
 }) {
   const [name, setName] = useState(branch?.name ?? "");
   const [state, setState] = useState(branch?.state ?? "");
@@ -39,7 +39,8 @@ export function BranchModal({
     }
     setBusy(true);
     try {
-      await saveBranch(branch?.id, { name: name.trim(), state: state.trim() || null });
+      const body = { name: name.trim(), state: state.trim() || null };
+      await saveBranch(branch?.id, body, companyId);
       onSaved(`${label} saved.`);
     } catch (err) {
       notify(getErrorMessage(err, `Could not save the ${label}.`), "error");
@@ -168,7 +169,7 @@ function AreaFields({
 }
 
 export function AreaModal({
-  area, branchId, branches, people, t, notify, onClose, onSaved,
+  area, branchId, branches, people, t, notify, onClose, onSaved, companyId,
 }) {
   const [form, setForm] = useState(() => initialArea(area, branchId));
   const [busy, setBusy] = useState(false);
@@ -184,7 +185,7 @@ export function AreaModal({
         ...form,
         name: form.name.trim(),
         distanceKm: form.distanceKm === "" ? null : Number(form.distanceKm),
-      });
+      }, companyId);
       onSaved(`${t("area.singular")} saved.`);
     } catch (err) {
       notify(getErrorMessage(err, "Could not save the area."), "error");

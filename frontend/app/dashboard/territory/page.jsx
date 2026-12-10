@@ -10,6 +10,7 @@ import { useTerminology } from "@/hooks/useTerminology";
 import { useCompanySetup } from "@/hooks/useCompanySetup";
 import useStableNotify from "@/hooks/useStableNotify";
 import { SETTINGS_ROLES } from "@/components/navConfig";
+import CompanyChooser from "@/components/CompanyChooser";
 import { BranchTable } from "./_components/TerritoryTables";
 import { AreaModal, BranchModal } from "./_components/TerritoryModals";
 import { AreasCard, TerritorySummary } from "./_components/TerritoryCards";
@@ -21,7 +22,14 @@ function TerritoryDialogs({
   if (!dialog) return null;
   if (dialog.kind === "branch") {
     return (
-      <BranchModal branch={dialog.item} t={t} notify={notify} onClose={close} onSaved={saved} />
+      <BranchModal
+        branch={dialog.item}
+        companyId={data.companyId}
+        t={t}
+        notify={notify}
+        onClose={close}
+        onSaved={saved}
+      />
     );
   }
   if (dialog.kind === "area") {
@@ -31,6 +39,7 @@ function TerritoryDialogs({
         branchId={data.selectedId}
         branches={data.branches}
         people={data.people}
+        companyId={data.companyId}
         t={t}
         notify={notify}
         onClose={close}
@@ -94,9 +103,14 @@ function OffBanner() {
 export default function TerritoryPage() {
   const user = useCurrentUser();
   const { t } = useTerminology();
-  const { features, loading } = useCompanySetup();
+  const isSuper = user?.roleCode === "SUPER_ADMIN";
+  const [companyId, setCompanyId] = useState(null);
+  const { features, loading } = useCompanySetup(companyId);
   const { toasts, notify } = useStableNotify(useToast());
-  const data = useTerritory(notify);
+  const allowed = Boolean(user) && SETTINGS_ROLES.includes(user.roleCode);
+  const data = useTerritory(notify, {
+    companyId, enabled: allowed && (!isSuper || Boolean(companyId)),
+  });
   const [dialog, setDialog] = useState(null);
   const close = () => setDialog(null);
   const saved = (message) => {
@@ -118,15 +132,23 @@ export default function TerritoryPage() {
           <button
             type="button"
             className="wk-btn wk-btn--primary"
+            disabled={isSuper && !companyId}
             onClick={() => setDialog({ kind: "branch", item: null })}
           >
             <span className="material-symbols-outlined" aria-hidden="true">add</span>
             {`Add ${t("branch.singular")}`}
           </button>
         </PageHeader>
-        {!loading && !features.territory && <OffBanner />}
-        <TerritorySummary summary={data.summary} t={t} />
-        <TerritoryBody data={data} t={t} setDialog={setDialog} />
+        {isSuper && <CompanyChooser value={companyId} onChange={setCompanyId} />}
+        {isSuper && !companyId ? (
+          <EmptyState icon="domain" title="Choose a company to see its territory" />
+        ) : (
+          <>
+            {!loading && !features.territory && <OffBanner />}
+            <TerritorySummary summary={data.summary} t={t} />
+            <TerritoryBody data={data} t={t} setDialog={setDialog} />
+          </>
+        )}
         <TerritoryDialogs
           dialog={dialog}
           data={data}

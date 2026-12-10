@@ -51,8 +51,10 @@ export function buildNav(t, roleCode, features = {}) {
 
   switch (roleCode) {
     case "SUPER_ADMIN":
+      // The WorKiya admin works on any company, so the company pages are always there.
       return [dashboard, { label: "Companies", href: "/dashboard/companies" },
-        people(features), accounts, activities, ATTENDANCE, reports];
+        people({ teamLevels: true }), accounts,
+        { label: "Territory", href: "/dashboard/territory" }, activities, ATTENDANCE, reports];
     case "ADMIN":
       return [dashboard, people(features), accounts, ...territory, activities, ATTENDANCE,
         reports];

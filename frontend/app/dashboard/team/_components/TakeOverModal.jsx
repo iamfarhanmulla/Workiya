@@ -11,7 +11,9 @@ const label = (p) => [p.name, p.designationName, p.branchName].filter(Boolean).j
 
 // Hands a leaving person's areas, clients, open visits and (to a manager) their team over to
 // someone else in one step.
-export default function TakeOverModal({ people, onClose, onDone }) {
+export default function TakeOverModal({
+  people, onClose, onDone, companyId,
+}) {
   const field = people.filter((p) => p.roleCode !== "ADMIN");
   const [fromId, setFromId] = useState("");
   const [toId, setToId] = useState("");
@@ -24,7 +26,7 @@ export default function TakeOverModal({ people, onClose, onDone }) {
     }
     setBusy(true);
     try {
-      const moved = await takeOver(Number(fromId), Number(toId));
+      const moved = await takeOver(Number(fromId), Number(toId), companyId);
       onDone(`Handed over: ${moved.areas} areas, ${moved.clients} clients, `
         + `${moved.visits} open visits, ${moved.reports} people.`);
     } catch (err) {

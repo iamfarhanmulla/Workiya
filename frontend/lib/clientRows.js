@@ -61,7 +61,7 @@ function checkRow(r, ref, matchOf) {
   if (!type) return { status: "problem", problem: "Unknown client type: use the sheet names." };
   const base = baseOf(r.values);
   if (base.problem) return { status: "problem", problem: base.problem };
-  const area = areaOf(r.values, ref.areas, ref.territory);
+  const area = areaOf(r.values, ref.areas, ref.territory, ref.labels);
   if (area.problem) return { status: "problem", problem: area.problem };
   const fields = fieldsOfRow(r.values, ref.fieldsOf(type.id), matchOf);
   if (fields.problem) return { status: "problem", problem: fields.problem };
@@ -99,8 +99,8 @@ function noteUnknowns(list, unknown) {
       count: 0,
       label: u.field ? u.field.label : `Category (${u.type.singular})`,
       choices: u.field
-        ? u.field.options.map((o) => ({ value: o, label: o }))
-        : u.type.categories.map((c) => ({ value: c.id, label: c.name })),
+        ? (u.field.options || []).map((o) => ({ value: o, label: o }))
+        : (u.type.categories || []).map((c) => ({ value: c.id, label: c.name })),
     };
     entry.count += 1;
     unknown.set(key, entry);

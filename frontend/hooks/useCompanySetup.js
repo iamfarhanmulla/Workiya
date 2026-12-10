@@ -4,11 +4,12 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getSetup, listClientTypes, listDesignations } from "@/lib/companySetup";
 
-// The signed-in user's company setup: industry, features, client types and designations.
-// Loaded once per user and shared by every component; reload() after a settings change.
+// A company's setup: industry, features, client types and designations. Loaded once and
+// shared by every component; reload() after a settings change. Everyone reads their own
+// company; a SUPER_ADMIN reads the company they chose (companyId), and nothing without one.
 const EMPTY = Object.freeze({
   status: "idle",
-  ownerId: null,
+  ownerKey: null,
   industry: null,
   features: Object.freeze({ territory: false, teamLevels: false, categories: false }),
   industries: Object.freeze([]),
@@ -31,16 +32,20 @@ function subscribe(listener) {
 
 const snapshot = () => state;
 
-export async function loadCompanySetup(ownerId) {
-  setState({ ...state, status: "loading", ownerId });
+// ownerKey: whose setup this is ("user:<id>" or "company:<id>"); companyId: sent for a
+// SUPER_ADMIN only.
+export async function loadCompanySetup(ownerKey, companyId = null) {
+  // Another owner's setup must never show under this one, even while loading.
+  const base = state.ownerKey === ownerKey ? state : EMPTY;
+  setState({ ...base, status: "loading", ownerKey });
   try {
     const [setup, clientTypes, designations] = await Promise.all([
-      getSetup(), listClientTypes(), listDesignations(),
+      getSetup(companyId), listClientTypes(companyId), listDesignations(companyId),
     ]);
-    if (state.ownerId !== ownerId) return;
+    if (state.ownerKey !== ownerKey) return;
     setState({
       status: "ready",
-      ownerId,
+      ownerKey,
       industry: setup.industry,
       features: setup.features,
       industries: setup.industries,
@@ -48,7 +53,7 @@ export async function loadCompanySetup(ownerId) {
       designations,
     });
   } catch {
-    if (state.ownerId === ownerId) setState({ ...EMPTY, status: "error", ownerId });
+    if (state.ownerKey === ownerKey) setState({ ...EMPTY, status: "error", ownerKey });
   }
 }
 
@@ -57,17 +62,26 @@ export function resetCompanySetup() {
   setState(EMPTY);
 }
 
-// A SUPER_ADMIN has no company of their own, so nothing is loaded for them.
-export function useCompanySetup() {
+function ownerOf(user, companyId) {
+  if (!user) return { key: null, companyId: null };
+  if (user.roleCode !== "SUPER_ADMIN") return { key: `user:${user.id}`, companyId: null };
+  const id = Number(companyId) || null;
+  return { key: id ? `company:${id}` : null, companyId: id };
+}
+
+export function useCompanySetup(companyId = null) {
   const user = useCurrentUser();
   const current = useSyncExternalStore(subscribe, snapshot, snapshot);
-  const ownerId = user && user.roleCode !== "SUPER_ADMIN" ? user.id : null;
+  const owner = ownerOf(user, companyId);
+  const { key } = owner;
+  const sendId = owner.companyId;
   useEffect(() => {
-    if (ownerId && (current.ownerId !== ownerId || current.status === "idle")) {
-      loadCompanySetup(ownerId);
+    if (key && (current.ownerKey !== key || current.status === "idle")) {
+      loadCompanySetup(key, sendId);
     }
-  }, [ownerId, current.ownerId, current.status]);
-  const reload = useCallback(() => (ownerId ? loadCompanySetup(ownerId) : null), [ownerId]);
-  const mine = current.ownerId === ownerId ? current : EMPTY;
-  return { ...mine, loading: mine.status !== "ready" && Boolean(ownerId), reload };
+  }, [key, sendId, current.ownerKey, current.status]);
+  const reload = useCallback(() => (key ? loadCompanySetup(key, sendId) : null), [key, sendId]);
+  const mine = current.ownerKey === key ? current : EMPTY;
+  const loading = Boolean(key) && (mine.status === "idle" || mine.status === "loading");
+  return { ...mine, loading, reload };
 }

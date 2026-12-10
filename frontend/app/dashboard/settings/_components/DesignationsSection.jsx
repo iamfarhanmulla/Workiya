@@ -15,7 +15,7 @@ import { AddButton, SettingsCard, TextField } from "./FormBits";
 const ACCESS = { MANAGER: "Manager", EMPLOYEE: "Employee" };
 
 function DesignationModal({
-  designation, notify, onClose, onSaved,
+  designation, notify, onClose, onSaved, companyId,
 }) {
   const [name, setName] = useState(designation?.name ?? "");
   const [accessRole, setAccessRole] = useState(designation?.accessRole ?? "EMPLOYEE");
@@ -27,7 +27,7 @@ function DesignationModal({
     }
     setSaving(true);
     try {
-      await saveDesignation(designation?.id, { name: name.trim(), accessRole });
+      await saveDesignation(designation?.id, { name: name.trim(), accessRole }, companyId);
       onSaved(designation ? "Designation saved." : "Designation added.");
     } catch (err) {
       notify(getErrorMessage(err, "Could not save the designation."), "error");
@@ -91,8 +91,8 @@ function DesignationRow({
   );
 }
 
-function useDesignationActions(notify) {
-  const setup = useCompanySetup();
+function useDesignationActions(notify, companyId) {
+  const setup = useCompanySetup(companyId);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const done = async (message) => {
@@ -106,7 +106,7 @@ function useDesignationActions(notify) {
     const ids = setup.designations.map((d) => d.id);
     [ids[index], ids[index + step]] = [ids[index + step], ids[index]];
     try {
-      await reorderDesignations(ids);
+      await reorderDesignations(ids, companyId);
       await done("Order saved.");
     } catch (err) {
       fail(err, "Could not save the order.");
@@ -114,7 +114,7 @@ function useDesignationActions(notify) {
   };
   const remove = async () => {
     try {
-      await deleteDesignation(deleting.id);
+      await deleteDesignation(deleting.id, companyId);
       await done("Designation deleted.");
     } catch (err) {
       setDeleting(null);
@@ -127,8 +127,8 @@ function useDesignationActions(notify) {
 }
 
 // Settings → Designations: the company's titles, top to bottom.
-export default function DesignationsSection({ notify }) {
-  const a = useDesignationActions(notify);
+export default function DesignationsSection({ notify, companyId }) {
+  const a = useDesignationActions(notify, companyId);
   const list = a.setup.designations;
   return (
     <SettingsCard
@@ -171,6 +171,7 @@ export default function DesignationsSection({ notify }) {
       {a.editing && (
         <DesignationModal
           designation={a.editing.id ? a.editing : null}
+          companyId={companyId}
           notify={notify}
           onClose={() => a.setEditing(null)}
           onSaved={a.done}

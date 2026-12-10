@@ -78,12 +78,17 @@ export default function useClientImport({ setup, fields, t }) {
   const [matches, setMatches] = useState({});
   const [progress, setProgress] = useState(null);
   const [result, setResult] = useState(null);
+  const { clientTypes } = setup;
+  const { territory } = setup.features;
+  const areaWord = t("area.singular");
+  const branchWord = t("branch.singular");
   const ref = useMemo(() => ({
-    types: setup.clientTypes,
+    types: clientTypes,
     areas,
-    territory: setup.features.territory,
+    territory,
+    labels: { area: areaWord, branch: branchWord },
     fieldsOf: (typeId) => fieldsForType(fields, typeId),
-  }), [setup, areas, fields]);
+  }), [clientTypes, areas, territory, fields, areaWord, branchWord]);
   const check = useMemo(() => checkClientRows(rows, ref, matches), [rows, ref, matches]);
 
   const columnsOf = (type) => [

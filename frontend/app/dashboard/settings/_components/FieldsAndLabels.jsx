@@ -75,16 +75,11 @@ export default function FieldsAndLabels() {
       {isSuperAdmin && (
         <CompanyPicker companyId={companyId} onChange={setCompanyId} notify={notify} />
       )}
-      {/* Company setup is edited by the company's own admins. */}
-      {!isSuperAdmin && (
-        <>
-          <IndustrySection notify={notify} />
-          <DesignationsSection notify={notify} />
-          <ClientTypesSection notify={notify} />
-        </>
-      )}
       {ready && (
         <Fragment key={companyId || "own"}>
+          <IndustrySection companyId={companyId} notify={notify} />
+          <DesignationsSection companyId={companyId} notify={notify} />
+          <ClientTypesSection companyId={companyId} notify={notify} />
           <LabelsSection companyId={companyId} notify={notify} />
           <CustomFieldsSection companyId={companyId} notify={notify} />
           <VisitTypesSection companyId={companyId} notify={notify} />

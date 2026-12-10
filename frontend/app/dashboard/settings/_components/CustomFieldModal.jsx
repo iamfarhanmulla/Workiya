@@ -88,8 +88,8 @@ function FieldFlags({ form, set }) {
 }
 
 // Which client types a client field shows on; none ticked = every type.
-function ClientTypeChecks({ form, set }) {
-  const { clientTypes } = useCompanySetup();
+function ClientTypeChecks({ form, set, companyId }) {
+  const { clientTypes } = useCompanySetup(companyId);
   if (clientTypes.length === 0) return null;
   const toggle = (id, on) => set("clientTypeIds")(on
     ? [...form.clientTypeIds, id] : form.clientTypeIds.filter((x) => x !== id));
@@ -113,7 +113,7 @@ function ClientTypeChecks({ form, set }) {
 }
 
 function FieldForm({
-  form, isEdit, set, entityType,
+  form, isEdit, set, entityType, companyId,
 }) {
   return (
     <>
@@ -154,7 +154,9 @@ function FieldForm({
           onChange={set("optionsText")}
         />
       )}
-      {entityType === "ACCOUNT" && <ClientTypeChecks form={form} set={set} />}
+      {entityType === "ACCOUNT" && (
+        <ClientTypeChecks form={form} set={set} companyId={companyId} />
+      )}
       <FieldFlags form={form} set={set} />
     </>
   );
@@ -203,7 +205,13 @@ export default function CustomFieldModal({
       onClose={onClose}
       onSave={handleSave}
     >
-      <FieldForm form={form} isEdit={isEdit} set={set} entityType={entityType} />
+      <FieldForm
+        form={form}
+        isEdit={isEdit}
+        set={set}
+        entityType={entityType}
+        companyId={companyId}
+      />
     </SettingsModal>
   );
 }

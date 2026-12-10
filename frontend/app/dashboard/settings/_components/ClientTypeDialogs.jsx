@@ -13,13 +13,22 @@ export default function ClientTypeDialogs({ c, notify }) {
   if (!dialog) return null;
   const close = () => c.setDialog(null);
   if (dialog.kind === "editType") {
-    return <ClientTypeModal type={dialog.item} notify={notify} onClose={close} onSaved={c.done} />;
+    return (
+      <ClientTypeModal
+        type={dialog.item}
+        companyId={c.companyId}
+        notify={notify}
+        onClose={close}
+        onSaved={c.done}
+      />
+    );
   }
   if (dialog.kind === "editCategory") {
     return (
       <CategoryModal
         typeId={type.id}
         category={dialog.item}
+        companyId={c.companyId}
         notify={notify}
         onClose={close}
         onSaved={c.done}
@@ -32,6 +41,7 @@ export default function ClientTypeDialogs({ c, notify }) {
         entityType="ACCOUNT"
         field={dialog.item}
         clientTypeIds={[type.id]}
+        companyId={c.companyId}
         title="field"
         notify={notify}
         onClose={close}

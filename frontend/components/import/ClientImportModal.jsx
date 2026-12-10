@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import Modal from "@/components/Modal";
 import FormError from "@/components/FormError";
 import { useCompanySetup } from "@/hooks/useCompanySetup";
@@ -155,7 +156,7 @@ export default function ClientImportModal({ onClose, onDone }) {
   const setup = useCompanySetup();
   const { t } = useTerminology();
   const { fields } = useCustomFields("ACCOUNT", null);
-  const all = fields || [];
+  const all = useMemo(() => fields || [], [fields]);
   const flow = useClientImport({ setup, fields: all, t });
   const [icon, title] = TITLES[flow.step];
   const sub = flow.file

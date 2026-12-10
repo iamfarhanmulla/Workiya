@@ -94,7 +94,10 @@ export async function readClientWorkbook(file) {
 // type holds that type; another sheet needs a "Type" column. columnsOf(type) -> its columns.
 export function collectRows(sheets, types, columnsOf) {
   const all = [];
-  const anyColumns = types.length ? columnsOf(null) : [];
+  if (types.length === 0) {
+    return { rows: [], error: "Add client types first (Settings → Client types)." };
+  }
+  const anyColumns = columnsOf(null);
   sheets.forEach((s) => {
     if (norm(s.name) === "instructions") return;
     const type = typeOfSheet(s.name, types);
