@@ -17,6 +17,10 @@ delete process.env.UPSTASH_REDIS_REST_URL;
 delete process.env.UPSTASH_REDIS_REST_TOKEN;
 delete process.env.KV_REST_API_URL;
 delete process.env.KV_REST_API_TOKEN;
+// Unit tests never reach a real database: a query a test forgot to mock fails on this
+// unreachable address instead of reading the database named in .env.
+process.env.DATABASE_URL = "postgres://unit-tests-mock-the-db@127.0.0.1:9/none";
+process.env.DATABASE_URL_DIRECT = process.env.DATABASE_URL;
 // No real email leaves a test run.
 delete process.env.SMTP_HOST;
 delete process.env.SMTP_USER;

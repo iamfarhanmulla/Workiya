@@ -25,6 +25,8 @@ function normalizeRow(raw) {
     role: ROLE_CODES[roleText.toLowerCase()] || null,
     roleText,
     managerEmail: text(raw.managerEmail).toLowerCase(),
+    designation: text(raw.designation),
+    hq: text(raw.hq),
   };
 }
 
@@ -42,8 +44,11 @@ function rowProblem(r) {
   if (r.email.length > LIMITS.email || !EMAIL.test(r.email)) return "Email is not valid.";
   if (EXAMPLE_EMAIL.test(r.email)) return "Example row from the template: delete it.";
   if (!r.role) return 'Role must be "Manager" or "Employee".';
-  if (r.role === "EMPLOYEE" && r.managerEmail && !EMAIL.test(r.managerEmail)) {
+  if (r.managerEmail && !EMAIL.test(r.managerEmail)) {
     return "Manager email is not valid.";
+  }
+  if (r.managerEmail && r.managerEmail === r.email) {
+    return "Someone cannot be their own manager.";
   }
   return tooLong(r);
 }
@@ -60,19 +65,38 @@ function firstPass(rows, existing) {
   });
 }
 
-// An employee's "Manager email" must be a manager already in the company, or a manager row of
-// this file that can be imported.
+// Designation and HQ, when given, must be the company's; the designation must suit the role.
+// designations: Map lower name -> { id, access }. branches: Map lower name -> id.
+function placeProblem(r, designations, branches) {
+  if (r.designation) {
+    const d = designations.get(r.designation.toLowerCase());
+    if (!d) return "Designation not found. Add it in Settings first.";
+    if (r.role && d.access !== r.role) {
+      const kind = d.access === "MANAGER" ? "a manager" : "an employee";
+      return `${r.designation} is ${kind} designation.`;
+    }
+  }
+  if (r.hq && !branches.has(r.hq.toLowerCase())) return "HQ not found. Add it in Territory first.";
+  return null;
+}
+
+// "Manager email" must be a manager already in the company, or a manager row of this file
+// that can be imported (managers can report to managers).
 function managerProblem(r, rows, problems, dbManagers) {
-  if (r.role !== "EMPLOYEE" || !r.managerEmail || dbManagers.has(r.managerEmail)) return null;
+  if (!r.managerEmail || dbManagers.has(r.managerEmail)) return null;
   const index = rows.findIndex((m) => m.email === r.managerEmail && m.role === "MANAGER");
   if (index < 0) return "Manager email not found.";
   return problems[index] ? `Its manager (row ${rows[index].row}) has a problem.` : null;
 }
 
 // rows: normalized rows. existing: Set of emails already used. dbManagers: Map email -> id.
+// designations / branches: see placeProblem (optional).
 // Returns [{ row, status: "ready" | "problem", problem, role }] in the same order.
-function checkRows(rows, { existing, dbManagers }) {
-  const problems = firstPass(rows, existing);
+function checkRows(rows, {
+  existing, dbManagers, designations = new Map(), branches = new Map(),
+}) {
+  const problems = firstPass(rows, existing)
+    .map((p, i) => p || placeProblem(rows[i], designations, branches));
   return rows.map((r, i) => {
     const problem = problems[i] || managerProblem(r, rows, problems, dbManagers);
     return {

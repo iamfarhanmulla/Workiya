@@ -5,6 +5,7 @@ const territory = require("../../src/services/territory.service");
 const team = require("../../src/services/team.service");
 const adminUsers = require("../../src/repositories/adminUser.repository");
 const { USERS } = require("../helpers/apiHarness");
+const peopleImport = require("../../src/services/peopleImport.service");
 
 const CTX = Object.freeze({
   companyId: 2, userId: 10, ip: "10.0.0.9", userAgent: "team-test",
@@ -79,6 +80,38 @@ describe("team structure against PostgreSQL", () => {
     // Act / Assert
     await expect(team.checkPlacement(2, kind, personId, placement))
       .rejects.toThrow(message);
+  });
+
+  it("imports people with designation, HQ and managers above managers", async () => {
+    // Arrange
+    await territory.createBranch(CTX, { name: "Nashik 1" });
+    const person = (row, email, role, designation, managerEmail, hq = "Nashik 1") => ({
+      row, firstName: "P", lastName: String(row), email, role, designation, managerEmail, hq,
+    });
+    const rows = [
+      person(2, "tbm@globex.test", "Employee", "TBM", "asm@globex.test"),
+      person(3, "asm@globex.test", "Manager", "ASM", "rsm@globex.test"),
+      person(4, "rsm@globex.test", "Manager", "RSM", ""),
+      person(5, "bad@globex.test", "Employee", "RSM", ""),
+      person(6, "nohq@globex.test", "Employee", "TBM", "", "Pune"),
+    ];
+
+    // Act
+    const { results } = await peopleImport.importBatch(USERS.admin, {
+      rows, access: "INVITE",
+    }, { ip: CTX.ip, userAgent: CTX.userAgent });
+    const tree = await team.tree(2);
+    const byEmail = (email) => tree.find((p) => p.email === email);
+
+    // Assert
+    expect(results.filter((r) => r.problem)).toEqual([
+      { row: 5, problem: "RSM is a manager designation." },
+      { row: 6, problem: "HQ not found. Add it in Territory first." },
+    ]);
+    expect(byEmail("asm@globex.test").managerId).toBe(byEmail("rsm@globex.test").id);
+    expect(byEmail("tbm@globex.test")).toMatchObject({
+      managerId: byEmail("asm@globex.test").id, designationName: "TBM", branchName: "Nashik 1",
+    });
   });
 
   it("gives a person their areas' clients and hands everything to a replacement", async () => {

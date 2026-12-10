@@ -3,12 +3,16 @@ jest.mock("../repositories/accountAssignment.repository");
 jest.mock("./audit.service");
 jest.mock("./customFields.service");
 jest.mock("./companyContext");
+jest.mock("./companySetup.service");
+jest.mock("../repositories/clientType.repository");
+jest.mock("../repositories/territory.repository");
 
 const accountRepository = require("../repositories/account.repository");
 const assignmentRepository = require("../repositories/accountAssignment.repository");
 const auditService = require("./audit.service");
 const customFieldsService = require("./customFields.service");
 const { requireCompanyId } = require("./companyContext");
+const companySetup = require("./companySetup.service");
 const accountService = require("./account.service");
 const { USERS } = require("../../test/helpers/apiHarness");
 
@@ -26,6 +30,9 @@ beforeEach(() => {
   assignmentRepository.listByAccountIds.mockResolvedValue([]);
   customFieldsService.validateValues.mockResolvedValue({ ok: true, value: { tier: "A" } });
   requireCompanyId.mockReturnValue(2);
+  companySetup.getFeatures.mockResolvedValue({
+    territory: false, teamLevels: false, categories: false,
+  });
 });
 
 describe("account.service read scoping", () => {
@@ -116,7 +123,9 @@ describe("account.service writes", () => {
     // Assert
     expect(requireCompanyId).toHaveBeenCalledWith(USERS.manager, 2);
     expect(customFieldsService.validateValues)
-      .toHaveBeenCalledWith(2, "ACCOUNT", { tier: "A" }, { existing: undefined });
+      .toHaveBeenCalledWith(2, "ACCOUNT", { tier: "A" }, {
+        existing: undefined, clientTypeId: null,
+      });
     expect(accountRepository.insert).toHaveBeenCalledWith(2, expect.objectContaining({
       name: "City Clinic", city: "Pune", email: null, extraFields: { tier: "A" },
     }), 20);
@@ -175,7 +184,9 @@ describe("account.service writes", () => {
 
     // Assert
     expect(customFieldsService.validateValues)
-      .toHaveBeenCalledWith(2, "ACCOUNT", { tier: "A" }, { existing: { tier: "A" } });
+      .toHaveBeenCalledWith(2, "ACCOUNT", { tier: "A" }, {
+        existing: { tier: "A" }, clientTypeId: null,
+      });
   });
 
   it.each([

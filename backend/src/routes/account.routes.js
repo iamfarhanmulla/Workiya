@@ -11,6 +11,20 @@ const staff = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER);
 const idParams = validate(schemas.idParamsSchema, "params");
 
 router.get("/", validate(schemas.accountListQuerySchema, "query"), controller.list);
+// Client import (admins): missing HQs / areas first, then rows in batches.
+const admins = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN);
+router.post(
+  "/import/areas",
+  admins,
+  validate(schemas.importAreasSchema),
+  controller.importAreas,
+);
+router.post("/import", admins, validate(schemas.clientImportSchema), controller.importClients);
+router.get(
+  "/type-counts",
+  validate(schemas.accountListQuerySchema, "query"),
+  controller.typeCounts,
+);
 router.post("/", staff, validate(schemas.accountCreateSchema), controller.create);
 
 // Static path first, so "assignments" is never read as an account id.

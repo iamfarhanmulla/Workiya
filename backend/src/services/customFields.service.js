@@ -122,12 +122,13 @@ function appliesTo(definition, clientTypeId) {
     || (clientTypeId !== undefined && clientTypeId !== null && ids.includes(clientTypeId));
 }
 
-async function validateValues(companyId, entityType, values, { existing, clientTypeId } = {}) {
+// checkValues without the database: `all` is the company's active definitions of the
+// entity type (customFieldRepository.list), loaded once for many rows (imports).
+function checkValues(all, values, { existing, clientTypeId } = {}) {
   if (values !== undefined && values !== null && !isPlainObject(values)) {
     return { ok: false, message: "Custom field values must be an object." };
   }
   const stored = isPlainObject(existing) ? existing : {};
-  const all = await customFieldRepository.list(companyId, { entityType });
   const definitions = all.filter((definition) => appliesTo(definition, clientTypeId));
   const known = new Set(definitions.map((definition) => definition.field_key));
   const otherTypes = new Set(all.map((d) => d.field_key).filter((key) => !known.has(key)));
@@ -147,4 +148,12 @@ async function validateValues(companyId, entityType, values, { existing, clientT
   return { ok: true, value: Object.fromEntries([...carried, ...entries]) };
 }
 
-module.exports = { validateValues, toOptionList };
+async function validateValues(companyId, entityType, values, options = {}) {
+  if (values !== undefined && values !== null && !isPlainObject(values)) {
+    return checkValues([], values, options);
+  }
+  const all = await customFieldRepository.list(companyId, { entityType });
+  return checkValues(all, values, options);
+}
+
+module.exports = { validateValues, checkValues, toOptionList };

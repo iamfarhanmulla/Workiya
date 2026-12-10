@@ -31,6 +31,11 @@ const coordinate = (limit) => z.preprocess(
 );
 const positiveId = z.coerce.number().int().positive();
 const optionalId = z.preprocess(toOptionalNumber, z.number().int().positive().optional());
+const nullableId = z.preprocess(
+  (v) => (v === undefined ? undefined : toNullableNumber(v)),
+  z.number().int().positive().nullable()
+    .optional(),
+);
 
 const accountUpdateSchema = z.object({
   name: z.string().trim().min(1, "Name is required.").max(200),
@@ -46,6 +51,10 @@ const accountUpdateSchema = z.object({
   photoUrl: safeUrl(500),
   notes: text(1000),
   extraFields: z.unknown().optional(),
+  // Classification; left out = unchanged on an update, null = cleared.
+  clientTypeId: nullableId,
+  categoryId: nullableId,
+  areaId: nullableId,
 });
 
 const accountCreateSchema = accountUpdateSchema.extend({ companyId: optionalId });
@@ -62,6 +71,11 @@ const accountListQuerySchema = z.object({
   isActive: z.enum(["true", "false"]).optional()
     .transform((v) => (v === undefined ? null : v === "true")),
   companyId: optionalId,
+  clientTypeId: optionalId,
+  categoryId: optionalId,
+  areaId: optionalId,
+  branchId: optionalId,
+  location: z.enum(["tagged", "untagged"]).optional(),
 });
 
 const assignmentSchema = z.object({
@@ -88,7 +102,44 @@ const assignmentTransferSchema = z.object({
   path: ["toUserId"],
 });
 
+// Client import. Format problems in one row are reported for that row by the service, so
+// the batch schema only bounds sizes and types.
+const importRowSchema = z.object({
+  row: z.number().int().positive(),
+  name: z.string().max(200),
+  clientTypeId: z.number().int().positive().nullable()
+    .optional(),
+  categoryId: z.number().int().positive().nullable()
+    .optional(),
+  areaId: z.number().int().positive().nullable()
+    .optional(),
+  phoneNumber: text(30).optional(),
+  email: text(255).optional(),
+  address: text(500).optional(),
+  city: text(100).optional(),
+  state: text(100).optional(),
+  latitude: coordinate(90).optional(),
+  longitude: coordinate(180).optional(),
+  notes: text(1000).optional(),
+  extraFields: z.record(z.string(), z.unknown()).optional(),
+});
+
+const clientImportSchema = z.object({
+  companyId: optionalId,
+  rows: z.array(importRowSchema).min(1).max(500),
+});
+
+const importAreasSchema = z.object({
+  companyId: optionalId,
+  areas: z.array(z.object({
+    name: z.string().trim().min(1).max(100),
+    branchName: z.string().trim().min(1).max(100),
+  })).min(1).max(500),
+});
+
 module.exports = {
+  clientImportSchema,
+  importAreasSchema,
   accountCreateSchema,
   accountUpdateSchema,
   accountStatusSchema,

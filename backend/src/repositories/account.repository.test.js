@@ -38,7 +38,8 @@ describe("account.repository list", () => {
     // Assert
     expect(result).toEqual({ total: 1, rows: [{ id: 5 }] });
     const [count, page] = db.calls;
-    expect(count.text).toMatch(/^SELECT COUNT\(\*\) AS total FROM accounts a WHERE/);
+    expect(count.text).toMatch(/^SELECT COUNT\(\*\) AS total FROM accounts a\s/);
+    expect(count.text).toContain("LEFT JOIN areas ar ON ar.company_id = a.company_id");
     expect(page.text).toContain("NOT a.is_deleted");
     expect(page.text).toContain("a.company_id = @scopeCompanyId");
     expect(page.text).toContain("aa.account_id = a.id AND NOT aa.is_deleted AND aa.user_id = @me");
@@ -119,7 +120,7 @@ describe("account.repository writes", () => {
     expect(id).toBe(9);
     const { text, params } = db.calls[0];
     expect(text).toContain("RETURNING id");
-    expect(text).toContain("@extraFields, @userId, @userId");
+    expect(text).toContain("@extraFields, @clientTypeId, @categoryId,");
     expect(params).toMatchObject({
       companyId: 2,
       userId: 20,

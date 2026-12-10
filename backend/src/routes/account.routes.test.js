@@ -123,7 +123,12 @@ describe("account routes validation and writes", () => {
 
   it("creates an account for a MANAGER and returns 201", async () => {
     // Arrange
-    db.reset([rows({ id: 9 }), rows({ id: 9, company_id: 2, name: "A" })]);
+    // insert, company features (territory off), then the new row.
+    db.reset([
+      rows({ id: 9 }),
+      rows({ feature_territory: false }),
+      rows({ id: 9, company_id: 2, name: "A" }),
+    ]);
 
     // Act
     const res = await call("post", "/", USERS.manager).send({ name: " A ", latitude: "12.5" });

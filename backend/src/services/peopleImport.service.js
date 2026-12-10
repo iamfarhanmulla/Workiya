@@ -36,19 +36,35 @@ function companyFor(actor, requested) {
   return company.companyId;
 }
 
-// Managers first, so employees in the same batch can report to them.
+// Managers first, each after the manager they report to, so everyone in the batch can point
+// at a manager inserted before them. A loop is left in file order (its rows fail the check).
 function managersFirst(rows) {
-  return [...rows].sort((a, b) => Number(b.role === "MANAGER") - Number(a.role === "MANAGER"));
+  const managers = rows.filter((r) => r.role === "MANAGER");
+  const ordered = [];
+  const placed = new Set();
+  let pending = managers;
+  while (pending.length > 0) {
+    const inFile = new Set(pending.map((m) => m.email));
+    const ready = pending.filter((m) => !inFile.has(m.managerEmail) || placed.has(m.managerEmail));
+    const next = ready.length > 0 ? ready : pending;
+    next.forEach((m) => {
+      ordered.push(m);
+      placed.add(m.email);
+    });
+    pending = pending.filter((m) => !next.includes(m));
+  }
+  return [...ordered, ...rows.filter((r) => r.role !== "MANAGER")];
 }
 
 async function lookups(companyId, rows) {
   const emails = rows.map((r) => r.email).filter(Boolean);
   const managerEmails = rows.map((r) => r.managerEmail).filter(Boolean);
-  const [existing, dbManagers] = await Promise.all([
+  const [existing, dbManagers, place] = await Promise.all([
     importRepository.existingEmails(emails),
     importRepository.managersByEmail(companyId, managerEmails),
+    importRepository.placeLookups(companyId),
   ]);
-  return { existing, dbManagers };
+  return { existing, dbManagers, ...place };
 }
 
 // body: { companyId?, rows: [{ row, firstName, lastName, email, phone, role, managerEmail }] }.
@@ -80,9 +96,8 @@ async function passwordsFor(access, readyCount) {
 }
 
 async function insertRow(r, ctx) {
-  const managerId = r.role === "EMPLOYEE" && r.managerEmail
-    ? ctx.dbManagers.get(r.managerEmail) ?? null
-    : null;
+  const managerId = r.managerEmail ? ctx.dbManagers.get(r.managerEmail) ?? null : null;
+  const designation = r.designation ? ctx.designations.get(r.designation.toLowerCase()) : null;
   const user = {
     companyId: ctx.companyId,
     roleId: ctx.roleIds[r.role],
@@ -91,6 +106,8 @@ async function insertRow(r, ctx) {
     firstName: r.firstName,
     lastName: r.lastName,
     phoneNumber: r.phone,
+    designationId: designation ? designation.id : null,
+    branchId: r.hq ? ctx.branches.get(r.hq.toLowerCase()) ?? null : null,
     passwordHash: r.secret.hash,
     createdBy: ctx.actor.id,
   };

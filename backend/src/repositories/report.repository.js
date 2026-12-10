@@ -32,11 +32,13 @@ async function statusByRep(params) {
 async function targetsByRep(params) {
   const { rows } = await db.query(`
     SELECT aa.user_id, ${USER_NAME} AS user_name,
-           COALESCE(sum(aa.visits_per_month), 0)::int AS target,
+           COALESCE(sum(COALESCE(aa.visits_per_month, cat.visits_per_month)), 0)::int AS target,
            count(*)::int AS accounts
     FROM account_assignments aa
     JOIN accounts a ON a.company_id = aa.company_id AND a.id = aa.account_id
       AND a.is_active AND NOT a.is_deleted
+    LEFT JOIN client_categories cat ON cat.company_id = a.company_id AND cat.id = a.category_id
+      AND NOT cat.is_deleted
     JOIN users u ON u.company_id = aa.company_id AND u.id = aa.user_id AND NOT u.is_deleted
     WHERE aa.company_id = @companyId AND NOT aa.is_deleted
       AND (@userId::int IS NULL OR aa.user_id = @userId::int)
@@ -49,7 +51,7 @@ async function targetsByRep(params) {
 async function notVisited(params) {
   const { rows } = await db.query(`
     SELECT aa.account_id, a.name AS account_name, aa.user_id, ${USER_NAME} AS user_name,
-           aa.visits_per_month,
+           COALESCE(aa.visits_per_month, cat.visits_per_month) AS visits_per_month,
            (SELECT max(x.completed_at) FROM activities x
              WHERE x.company_id = aa.company_id AND x.account_id = aa.account_id
                AND x.assigned_to = aa.user_id AND x.status = 'Completed' AND NOT x.is_deleted
@@ -57,6 +59,8 @@ async function notVisited(params) {
     FROM account_assignments aa
     JOIN accounts a ON a.company_id = aa.company_id AND a.id = aa.account_id
       AND a.is_active AND NOT a.is_deleted
+    LEFT JOIN client_categories cat ON cat.company_id = a.company_id AND cat.id = a.category_id
+      AND NOT cat.is_deleted
     JOIN users u ON u.company_id = aa.company_id AND u.id = aa.user_id
       AND u.is_active AND NOT u.is_deleted
     WHERE aa.company_id = @companyId AND NOT aa.is_deleted
