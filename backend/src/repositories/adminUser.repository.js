@@ -226,12 +226,16 @@ async function insert(fields) {
 
 // Only the columns of `kind` are written; missing values become NULL, as before, except
 // isActive, which defaults to active, and company_id, which is kept.
+// values.clearPlacement: the person moved company, so the old designation and HQ go.
 async function update(kind, actor, id, values) {
   const params = { id, updatedBy: actor.id };
   const sets = UPDATE_COLUMNS[kind].map(([column, name]) => {
     params[name] = name === "isActive" ? toFlag(values.isActive) : values[name] ?? null;
     return setClause(column, name);
   });
+  if (values.clearPlacement && kind === KINDS.USER) {
+    sets.push("designation_id = NULL", "branch_id = NULL");
+  }
   const scope = scopeFor(kind, actor, params);
   const { rowCount } = await db.query(`
     UPDATE users SET ${sets.join(", ")}, updated_at = now(), updated_by = @updatedBy

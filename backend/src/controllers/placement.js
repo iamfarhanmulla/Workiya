@@ -1,6 +1,7 @@
 // Shared by the employee and manager controllers: where a person sits in the organisation
 // (reports to, designation, HQ, areas), checked before saving and areas saved after.
 const teamService = require("../services/team.service");
+const companyMove = require("../services/companyMove.service");
 const adminUsers = require("../repositories/adminUser.repository");
 const { toId } = require("../services/tenantScope");
 const AppError = require("../utils/AppError");
@@ -32,18 +33,32 @@ async function companyOfPerson(kind, actor, companyId, personId) {
   return row ? row.CompanyId : null;
 }
 
-// Sends 400 with the reason and returns false when the placement does not fit.
-async function checkOrReject(res, companyId, kind, personId, placement) {
+// Runs check(); a 400 AppError is sent as the response and null returned instead.
+async function orReject(res, check) {
   try {
-    await teamService.checkPlacement(companyId, kind, personId, placement);
-    return true;
+    return await check();
   } catch (err) {
     if (err instanceof AppError && err.status === 400) {
       fail(res, 400, err.errorCode, err.message);
-      return false;
+      return null;
     }
     throw err;
   }
+}
+
+// Sends 400 with the reason and returns false when the placement does not fit.
+async function checkOrReject(res, companyId, kind, personId, placement) {
+  const done = await orReject(res, async () => {
+    await teamService.checkPlacement(companyId, kind, personId, placement);
+    return true;
+  });
+  return Boolean(done);
+}
+
+// A change of company: { moving } when allowed; null after sending 400 when the person
+// has saved work in their current company.
+function checkMoveOrReject(res, personId, toCompanyId) {
+  return orReject(res, () => companyMove.checkMove(personId, toCompanyId));
 }
 
 function saveAreas(req, companyId, personId, areaIds) {
@@ -56,5 +71,5 @@ function saveAreas(req, companyId, personId, areaIds) {
 }
 
 module.exports = {
-  placementOf, companyOfPerson, checkOrReject, saveAreas,
+  placementOf, companyOfPerson, checkOrReject, checkMoveOrReject, saveAreas,
 };

@@ -1,6 +1,11 @@
 const request = require("supertest");
 
 jest.mock("../config/db", () => jest.requireActual("../../test/helpers/mockDb").mockDb());
+// No change of company in these tests (the move rule has its own tests).
+jest.mock("../services/companyMove.service", () => ({
+  checkMove: async () => ({ moving: false }),
+  managerAfterMove: async (managerId) => managerId,
+}));
 jest.mock("../services/team.service");
 
 const db = require("../config/db");

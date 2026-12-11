@@ -121,6 +121,7 @@ async function update(req, res) {
   const { id } = req.params;
   try {
     const place = placement.placementOf(req.body);
+    if (!(await placement.checkMoveOrReject(res, id, company.companyId))) return res;
     const companyId = await placement.companyOfPerson(EMPLOYEE, req.user, company.companyId, id);
     if (!(await placement.checkOrReject(res, companyId, "employee", id, place))) {
       return res;

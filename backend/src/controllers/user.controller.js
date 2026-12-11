@@ -5,6 +5,8 @@ const passwordService = require("../services/password.service");
 const passwordReset = require("../services/passwordReset.service");
 const { toId, isSuperAdmin, resolveCompanyId } = require("../services/tenantScope");
 const logger = require("../utils/logger");
+const companyMove = require("../services/companyMove.service");
+const placement = require("./placement");
 
 const { USER } = adminUsers.KINDS;
 const ASSIGN_FORBIDDEN = {
@@ -128,7 +130,14 @@ async function update(req, res) {
     if (!(await canAssignRole(req.user, req.body.roleId))) {
       return res.status(403).json(ASSIGN_FORBIDDEN);
     }
+    const move = await placement.checkMoveOrReject(res, id, company.companyId);
+    if (!move) return res;
     const values = updateValues(req.body, company.companyId);
+    if (move.moving) {
+      // The old company's manager, designation and HQ do not exist in the new one.
+      values.managerId = await companyMove.managerAfterMove(values.managerId, company.companyId);
+      values.clearPlacement = true;
+    }
     if (!(await adminUsers.update(USER, req.user, id, values))) {
       return res.status(404).json(NOT_FOUND);
     }
