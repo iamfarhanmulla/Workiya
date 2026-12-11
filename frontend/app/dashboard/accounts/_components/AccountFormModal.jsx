@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, getErrorMessage } from "@/lib/apiClient";
 import CustomFieldInputs from "@/components/CustomFieldInputs";
 import { useCustomFields } from "@/hooks/useCustomFields";
+import { useCompanyScope } from "@/hooks/companyScope";
 import Modal, { ModalFooter } from "@/components/Modal";
 import ErrorText from "@/components/FormError";
 import AccountFormFields from "./AccountFormFields";
@@ -33,11 +34,14 @@ function CompanySelect({ companies, value, onChange }) {
   );
 }
 
+// scopeId: the company a SUPER_ADMIN is working in; a new client goes there.
 function useAccountForm({
-  account, isSuperAdmin, onSaved, defaultTypeId,
+  account, isSuperAdmin, onSaved, defaultTypeId, scopeId,
 }) {
   const [form, setForm] = useState(account ? toForm(account) : {
-    ...BLANK_FORM, clientTypeId: defaultTypeId ? String(defaultTypeId) : "",
+    ...BLANK_FORM,
+    clientTypeId: defaultTypeId ? String(defaultTypeId) : "",
+    companyId: scopeId ? String(scopeId) : "",
   });
   // A SUPER_ADMIN sees the custom fields of the account's (or the chosen) company.
   const { fields } = useCustomFields("ACCOUNT", form.companyId || null);
@@ -71,10 +75,11 @@ function useAccountForm({
 export default function AccountFormModal({
   account, singular, companies, isSuperAdmin, onClose, onSaved, defaultTypeId,
 }) {
+  const scopeId = useCompanyScope();
   const {
     form, fields, setField, save, saving, error,
   } = useAccountForm({
-    account, isSuperAdmin, onSaved, defaultTypeId,
+    account, isSuperAdmin, onSaved, defaultTypeId, scopeId,
   });
   const footer = (
     <ModalFooter onCancel={onClose} onSubmit={save} busy={saving} label={`Save ${singular}`} />
@@ -91,7 +96,7 @@ export default function AccountFormModal({
     >
       <ClientClassFields form={form} onChange={setField} />
       <AccountFormFields form={form} onChange={setField} singular={singular} idPrefix={ID_PREFIX} />
-      {isSuperAdmin && !account && (
+      {isSuperAdmin && !account && !scopeId && (
         <CompanySelect companies={companies} value={form.companyId} onChange={setField} />
       )}
       <CustomFieldInputs

@@ -60,14 +60,15 @@ function useAccountsQuery(query, version, onError) {
 
 // GET /accounts with search, status filter and paging. A new search or status goes to page 1.
 // clientTypeId: the chosen client type tab (null when the company has no types).
-export default function useAccounts(onError, clientTypeId = null) {
+// companyId: the company a SUPER_ADMIN chose (null: all companies, or not a SUPER_ADMIN).
+export default function useAccounts(onError, clientTypeId = null, companyId = null) {
   const [query, setQuery] = useState({
     page: 1, search: "", status: "all", filters: {},
   });
   const [version, setVersion] = useState(0);
   const typed = useMemo(() => ({
-    ...query, filters: { ...query.filters, clientTypeId },
-  }), [query, clientTypeId]);
+    ...query, filters: { ...query.filters, clientTypeId, companyId },
+  }), [query, clientTypeId, companyId]);
   const { items, total, loading } = useAccountsQuery(typed, version, onError);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);

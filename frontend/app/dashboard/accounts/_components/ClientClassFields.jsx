@@ -2,22 +2,22 @@
 
 import { useEffect, useState } from "react";
 import { useCompanySetup } from "@/hooks/useCompanySetup";
-import { useTerminology } from "@/hooks/useTerminology";
+import { useSettingsCompany, useTerminology } from "@/hooks/useTerminology";
 import { listAreas } from "@/lib/companySetup";
 
 const ID_PREFIX = "client-class";
 
-// Areas for the area drop-down, loaded when the form opens.
-function useAreaOptions(enabled) {
+// Areas for the area drop-down, loaded when the form opens. companyId: SUPER_ADMIN only.
+function useAreaOptions(enabled, companyId) {
   const [areas, setAreas] = useState([]);
   useEffect(() => {
     if (!enabled) return undefined;
     let active = true;
-    listAreas().then((list) => active && setAreas(list)).catch(() => {});
+    listAreas(null, companyId).then((list) => active && setAreas(list)).catch(() => {});
     return () => {
       active = false;
     };
-  }, [enabled]);
+  }, [enabled, companyId]);
   return areas;
 }
 
@@ -61,10 +61,12 @@ function Select({
 
 // Client type, category and area of a client, shown only when the company uses them.
 // onChange(key, value) updates the form; a new type clears a category of another type.
+// A SUPER_ADMIN sees the setup of the client's company (or the page's chosen company).
 export default function ClientClassFields({ form, onChange }) {
-  const { clientTypes, features } = useCompanySetup();
-  const { t } = useTerminology();
-  const areas = useAreaOptions(features.territory);
+  const { companyId } = useSettingsCompany(form.companyId);
+  const { clientTypes, features } = useCompanySetup(companyId);
+  const { t } = useTerminology(companyId);
+  const areas = useAreaOptions(features.territory, companyId);
   const type = clientTypes.find((c) => c.id === Number(form.clientTypeId));
   const categories = type?.categories ?? [];
   if (clientTypes.length === 0 && !features.territory) return null;

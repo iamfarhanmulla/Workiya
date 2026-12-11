@@ -21,15 +21,16 @@ const chunk = (list, size) => Array.from(
 const areaKey = (a) => `${norm(a.branchName)}|${norm(a.name)}`;
 
 // Creates the missing HQs and areas, then imports the ready rows batch by batch.
-// onProgress({ label, done, total }).
+// onProgress({ label, done, total }); companyId: the company a SUPER_ADMIN imports into.
 // Returns { imported, skipped: [{ sheet, row, name, problem }] }.
-export async function runClientImport(ready, newAreas, onProgress) {
+export async function runClientImport(ready, newAreas, onProgress, companyId = null) {
+  const into = companyId ? { companyId } : {};
   const areaIds = new Map();
   const areaBatches = chunk(newAreas, CLIENT_BATCH);
   for (let i = 0; i < areaBatches.length; i += 1) {
     onProgress({ label: "Creating areas…", done: i * CLIENT_BATCH, total: newAreas.length });
     // eslint-disable-next-line no-await-in-loop -- one batch at a time
-    const res = await api.post("/accounts/import/areas", { areas: areaBatches[i] });
+    const res = await api.post("/accounts/import/areas", { ...into, areas: areaBatches[i] });
     res.data.data.forEach((a) => areaIds.set(areaKey(a), a.id));
   }
   const rows = ready.map((r, i) => ({
@@ -43,7 +44,7 @@ export async function runClientImport(ready, newAreas, onProgress) {
   for (let i = 0; i < batches.length; i += 1) {
     onProgress({ label: "Importing clients…", done: i * CLIENT_BATCH, total: rows.length });
     // eslint-disable-next-line no-await-in-loop -- one batch at a time
-    const res = await api.post("/accounts/import", { rows: batches[i] });
+    const res = await api.post("/accounts/import", { ...into, rows: batches[i] });
     imported += res.data.data.imported;
     res.data.data.skipped.forEach((s) => {
       const source = ready[s.row - 1];
@@ -56,21 +57,24 @@ export async function runClientImport(ready, newAreas, onProgress) {
   return { imported, skipped };
 }
 
-function useAreas() {
+function useAreas(companyId) {
   const [areas, setAreas] = useState([]);
   useEffect(() => {
     let active = true;
-    listAreas().then((list) => active && setAreas(list)).catch(() => {});
+    listAreas(null, companyId).then((list) => active && setAreas(list)).catch(() => {});
     return () => {
       active = false;
     };
-  }, []);
+  }, [companyId]);
   return areas;
 }
 
-// The import dialog's state. setup: useCompanySetup(); fields: ACCOUNT custom fields.
-export default function useClientImport({ setup, fields, t }) {
-  const areas = useAreas();
+// The import dialog's state. setup: useCompanySetup(); fields: ACCOUNT custom fields;
+// companyId: the company a SUPER_ADMIN imports into (null for other roles).
+export default function useClientImport({
+  setup, fields, t, companyId = null,
+}) {
+  const areas = useAreas(companyId);
   const [step, setStep] = useState("upload");
   const [file, setFile] = useState(null);
   const [rows, setRows] = useState([]);
@@ -110,7 +114,7 @@ export default function useClientImport({ setup, fields, t }) {
     setStep("working");
     const ready = check.rows.filter((r) => r.status === "ready" || r.status === "new");
     try {
-      const done = await runClientImport(ready, check.newAreas, setProgress);
+      const done = await runClientImport(ready, check.newAreas, setProgress, companyId);
       const notImported = check.rows.filter((r) => r.status === "problem" || r.status === "match");
       setResult({ ...done, notImported });
       setStep("done");

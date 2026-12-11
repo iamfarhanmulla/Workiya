@@ -2,20 +2,22 @@
 
 import { useEffect, useState } from "react";
 import { useTerminology } from "@/hooks/useTerminology";
+import { useCompanyScope } from "@/hooks/companyScope";
 import { listAreas, listBranches } from "@/lib/companySetup";
 
-function usePlaces(enabled) {
+// companyId: the company a SUPER_ADMIN chose (null for other roles).
+function usePlaces(enabled, companyId) {
   const [places, setPlaces] = useState({ branches: [], areas: [] });
   useEffect(() => {
     if (!enabled) return undefined;
     let active = true;
-    Promise.all([listBranches(), listAreas()])
+    Promise.all([listBranches(companyId), listAreas(null, companyId)])
       .then(([branches, areas]) => active && setPlaces({ branches, areas }))
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [enabled]);
+  }, [enabled, companyId]);
   return places;
 }
 
@@ -40,7 +42,7 @@ export default function ClientFilters({
   list, categories, territory,
 }) {
   const { t } = useTerminology();
-  const { branches, areas } = usePlaces(territory);
+  const { branches, areas } = usePlaces(territory, useCompanyScope());
   const { filters, setFilter } = list;
   const shownAreas = filters.branchId
     ? areas.filter((a) => a.branchId === filters.branchId) : areas;

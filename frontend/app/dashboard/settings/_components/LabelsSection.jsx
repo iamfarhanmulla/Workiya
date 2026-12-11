@@ -65,7 +65,7 @@ function LabelInputs({ labels, disabled, onChange }) {
 }
 
 export default function LabelsSection({ companyId, notify }) {
-  const { reload } = useTerminology();
+  const { reload } = useTerminology(companyId);
   const { labels, setLabels, loading } = useCompanyLabels(companyId, notify);
   const [saving, setSaving] = useState(false);
 

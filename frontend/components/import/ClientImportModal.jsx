@@ -6,6 +6,7 @@ import FormError from "@/components/FormError";
 import { useCompanySetup } from "@/hooks/useCompanySetup";
 import { useCustomFields } from "@/hooks/useCustomFields";
 import { useTerminology } from "@/hooks/useTerminology";
+import { useCompanyScope } from "@/hooks/companyScope";
 import {
   downloadClientProblems, downloadClientTemplate, MAX_CLIENT_ROWS,
 } from "@/lib/clientSheet";
@@ -157,7 +158,10 @@ export default function ClientImportModal({ onClose, onDone }) {
   const { t } = useTerminology();
   const { fields } = useCustomFields("ACCOUNT", null);
   const all = useMemo(() => fields || [], [fields]);
-  const flow = useClientImport({ setup, fields: all, t });
+  const companyId = useCompanyScope();
+  const flow = useClientImport({
+    setup, fields: all, t, companyId,
+  });
   const [icon, title] = TITLES[flow.step];
   const sub = flow.file
     ? `${flow.file.name} · ${num(flow.check.summary.total)} rows`

@@ -56,7 +56,7 @@ describe("useTypeCounts", () => {
     rerender({ version: 1 });
 
     // Assert
-    expect(api.get).toHaveBeenCalledWith("/accounts/type-counts");
+    expect(api.get).toHaveBeenCalledWith("/accounts/type-counts", { params: {} });
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
   });
 

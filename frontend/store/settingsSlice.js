@@ -29,6 +29,7 @@ function idleEntry() {
 function initialState() {
   return {
     terminology: { ...idleEntry(), labels: { ...DEFAULT_TERMINOLOGY } },
+    terminologyByCompany: {},
     customFields: {},
     activityTypes: idleEntry(),
     activityTypesByCompany: {},
@@ -47,6 +48,12 @@ const customFieldKey = (entityType, companyId) => (
 const customFieldEntry = (state, entityType, companyId) => (
   settingsOf(state).customFields[customFieldKey(entityType, companyId)] ?? IDLE_ENTRY
 );
+const IDLE_TERMS = Object.freeze({ ...IDLE_ENTRY, labels: DEFAULT_TERMINOLOGY });
+const terminologyEntry = (state, companyId) => {
+  const settings = settingsOf(state);
+  if (!companyId) return settings.terminology;
+  return settings.terminologyByCompany?.[companyId] ?? IDLE_TERMS;
+};
 const activityTypesEntry = (state, companyId) => {
   const settings = settingsOf(state);
   if (!companyId) return settings.activityTypes;
@@ -63,13 +70,18 @@ function getWithCompany(url, params, companyId) {
 // already in flight is reused instead of firing a duplicate.
 const notLoading = (entry, options) => Boolean(options?.force) || entry.status !== "loading";
 
+// options: { force, companyId } (companyId only for a SUPER_ADMIN).
 export const fetchTerminology = createAsyncThunk(
   "settings/fetchTerminology",
-  async () => {
-    const res = await api.get("/settings/terminology");
+  async (options) => {
+    const res = await getWithCompany("/settings/terminology", undefined, options?.companyId);
     return res.data.data;
   },
-  { condition: (options, { getState }) => notLoading(settingsOf(getState()).terminology, options) },
+  {
+    condition: (options, { getState }) => (
+      notLoading(terminologyEntry(getState(), options?.companyId), options)
+    ),
+  },
 );
 
 const fetchCustomFieldsThunk = createAsyncThunk(
@@ -147,6 +159,15 @@ function customFieldsDraft(state, action) {
   return state.customFields[key];
 }
 
+function terminologyDraft(state, action) {
+  const companyId = action.meta.arg?.companyId;
+  if (!companyId) return state.terminology;
+  if (!state.terminologyByCompany[companyId]) {
+    state.terminologyByCompany[companyId] = { ...idleEntry(), labels: { ...DEFAULT_TERMINOLOGY } };
+  }
+  return state.terminologyByCompany[companyId];
+}
+
 function activityTypesDraft(state, action) {
   const companyId = action.meta.arg?.companyId;
   if (!companyId) return state.activityTypes;
@@ -165,9 +186,11 @@ const settingsSlice = createSlice({
   reducers: { resetSettings: resetState },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchTerminology.pending, (s, a) => markPending(s.terminology, a))
-      .addCase(fetchTerminology.fulfilled, (s, a) => markFulfilled(s.terminology, a, applyLabels))
-      .addCase(fetchTerminology.rejected, (s, a) => markRejected(s.terminology, a))
+      .addCase(fetchTerminology.pending, (s, a) => markPending(terminologyDraft(s, a), a))
+      .addCase(fetchTerminology.fulfilled, (s, a) => (
+        markFulfilled(terminologyDraft(s, a), a, applyLabels)
+      ))
+      .addCase(fetchTerminology.rejected, (s, a) => markRejected(terminologyDraft(s, a), a))
       .addCase(fetchCustomFieldsThunk.pending, (s, a) => markPending(customFieldsDraft(s, a), a))
       .addCase(fetchCustomFieldsThunk.fulfilled, (s, a) => (
         markFulfilled(customFieldsDraft(s, a), a, applyItems)
@@ -207,6 +230,15 @@ export const selectCustomFields = (entityType, companyId) => cachedSelector(
 export const selectCustomFieldsStatus = (entityType, companyId) => cachedSelector(
   `fieldsStatus:${customFieldKey(entityType, companyId)}`,
   () => (state) => customFieldEntry(state, entityType, companyId).status,
+);
+
+export const selectCompanyTerminology = (companyId) => cachedSelector(
+  `terms:${companyId ?? ""}`,
+  () => (state) => terminologyEntry(state, companyId).labels,
+);
+export const selectCompanyTerminologyStatus = (companyId) => cachedSelector(
+  `termsStatus:${companyId ?? ""}`,
+  () => (state) => terminologyEntry(state, companyId).status,
 );
 
 export const selectActivityTypes = (state) => activityTypesEntry(state, null).items;

@@ -102,9 +102,9 @@ function OffBanner() {
 // Territory (admins): head-office cities (HQs) on the left, the chosen one's areas on the right.
 export default function TerritoryPage() {
   const user = useCurrentUser();
-  const { t } = useTerminology();
   const isSuper = user?.roleCode === "SUPER_ADMIN";
   const [companyId, setCompanyId] = useState(null);
+  const { t } = useTerminology(companyId);
   const { features, loading } = useCompanySetup(companyId);
   const { toasts, notify } = useStableNotify(useToast());
   const allowed = Boolean(user) && SETTINGS_ROLES.includes(user.roleCode);

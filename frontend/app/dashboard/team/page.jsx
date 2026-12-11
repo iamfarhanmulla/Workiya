@@ -104,9 +104,9 @@ function TreeCard({
 // Team structure: who reports to whom, any number of levels. Admins can hand work over.
 export default function TeamPage() {
   const user = useCurrentUser();
-  const { t } = useTerminology();
   const isSuper = user?.roleCode === "SUPER_ADMIN";
   const [companyId, setCompanyId] = useState(null);
+  const { t } = useTerminology(companyId);
   const ready = !isSuper || Boolean(companyId);
   const { designations } = useCompanySetup(companyId);
   const { toasts, notify } = useStableNotify(useToast());

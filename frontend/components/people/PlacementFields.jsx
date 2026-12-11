@@ -73,7 +73,7 @@ export default function PlacementFields({
   const companyId = Number(form.companyId) || null;
   const ready = user?.roleCode !== "SUPER_ADMIN" || Boolean(companyId);
   const { designations, features } = useCompanySetup(companyId);
-  const { t } = useTerminology();
+  const { t } = useTerminology(companyId);
   const { branches, areas } = usePlaces(companyId, ready);
   const titles = designations.filter((d) => d.accessRole === ACCESS_OF_KIND[kind]);
   const shownAreas = useMemo(() => (form.branchId

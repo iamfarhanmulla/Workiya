@@ -85,6 +85,27 @@ describe("runClientImport", () => {
     });
   });
 
+  it("imports into the company a SUPER_ADMIN chose", async () => {
+    // Arrange
+    const kothrud = { branchName: "Pune", name: "Kothrud" };
+    api.post.mockImplementation((url) => (url === "/accounts/import/areas"
+      ? ok([{ ...kothrud, id: 31 }])
+      : ok({ imported: 1, skipped: [] })));
+
+    // Act
+    await runClientImport([readyRow(0)], [kothrud], jest.fn(), 5);
+
+    // Assert
+    expect(api.post).toHaveBeenCalledWith(
+      "/accounts/import/areas",
+      { companyId: 5, areas: [kothrud] },
+    );
+    expect(api.post).toHaveBeenCalledWith(
+      "/accounts/import",
+      expect.objectContaining({ companyId: 5 }),
+    );
+  });
+
   it("skips the area step when there is nothing to create", async () => {
     // Arrange
     api.post.mockImplementation(() => ok({ imported: 1, skipped: [] }));

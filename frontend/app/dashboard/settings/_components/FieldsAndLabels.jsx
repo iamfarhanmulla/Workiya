@@ -6,6 +6,7 @@ import {
 import { api } from "@/lib/apiClient";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useToast, ToastContainer } from "@/components/Toast";
+import { CompanyScopeProvider } from "@/hooks/companyScope";
 import LabelsSection from "./LabelsSection";
 import CustomFieldsSection from "./CustomFieldsSection";
 import VisitTypesSection from "./VisitTypesSection";
@@ -64,6 +65,8 @@ export default function FieldsAndLabels() {
   const user = useCurrentUser();
   const { toasts, notify } = useStableNotify();
   const [companyId, setCompanyId] = useState(null);
+  // Bumped when an industry setup is applied: the Labels box reloads its (new) words.
+  const [labelsVersion, setLabelsVersion] = useState(0);
   const isSuperAdmin = user?.roleCode === "SUPER_ADMIN";
 
   if (!EDITOR_ROLES.includes(user?.roleCode)) return null;
@@ -76,14 +79,20 @@ export default function FieldsAndLabels() {
         <CompanyPicker companyId={companyId} onChange={setCompanyId} notify={notify} />
       )}
       {ready && (
-        <Fragment key={companyId || "own"}>
-          <IndustrySection companyId={companyId} notify={notify} />
-          <DesignationsSection companyId={companyId} notify={notify} />
-          <ClientTypesSection companyId={companyId} notify={notify} />
-          <LabelsSection companyId={companyId} notify={notify} />
-          <CustomFieldsSection companyId={companyId} notify={notify} />
-          <VisitTypesSection companyId={companyId} notify={notify} />
-        </Fragment>
+        <CompanyScopeProvider value={companyId}>
+          <Fragment key={companyId || "own"}>
+            <IndustrySection
+              companyId={companyId}
+              notify={notify}
+              onApplied={() => setLabelsVersion((v) => v + 1)}
+            />
+            <DesignationsSection companyId={companyId} notify={notify} />
+            <ClientTypesSection companyId={companyId} notify={notify} />
+            <LabelsSection key={labelsVersion} companyId={companyId} notify={notify} />
+            <CustomFieldsSection companyId={companyId} notify={notify} />
+            <VisitTypesSection companyId={companyId} notify={notify} />
+          </Fragment>
+        </CompanyScopeProvider>
       )}
     </>
   );

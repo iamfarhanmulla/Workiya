@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/apiClient";
 
 // Clients per type for the tab counts; reloads with the list (version).
-export function useTypeCounts(version, enabled) {
+// companyId: the company a SUPER_ADMIN chose (null for other roles).
+export function useTypeCounts(version, enabled, companyId = null) {
   const [counts, setCounts] = useState({});
   useEffect(() => {
     if (!enabled) return undefined;
     let active = true;
-    api.get("/accounts/type-counts")
+    api.get("/accounts/type-counts", { params: companyId ? { companyId } : {} })
       .then((res) => {
         const rows = res.data?.data?.byType || [];
         if (active) setCounts(Object.fromEntries(rows.map((r) => [r.clientTypeId, r.total])));
@@ -18,7 +19,7 @@ export function useTypeCounts(version, enabled) {
     return () => {
       active = false;
     };
-  }, [version, enabled]);
+  }, [version, enabled, companyId]);
   return counts;
 }
 

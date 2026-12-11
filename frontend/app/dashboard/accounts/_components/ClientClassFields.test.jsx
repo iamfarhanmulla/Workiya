@@ -11,6 +11,7 @@ jest.mock("@/lib/apiClient", () => ({
 
 jest.mock("@/hooks/useTerminology", () => ({
   useTerminology: () => ({ t: (key) => ({ "area.singular": "Area" })[key] }),
+  useSettingsCompany: (id) => ({ companyId: Number(id) || null, enabled: true }),
 }));
 
 const TYPES = [

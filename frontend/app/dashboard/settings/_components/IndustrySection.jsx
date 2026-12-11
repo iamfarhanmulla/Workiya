@@ -76,9 +76,10 @@ function FeatureSwitches({ features, onToggle }) {
   );
 }
 
-function useIndustryForm(notify, companyId) {
+// onApplied(): called after a save, so other sections can show the new labels.
+function useIndustryForm(notify, companyId, onApplied) {
   const setup = useCompanySetup(companyId);
-  const { reload: reloadLabels } = useTerminology();
+  const { reload: reloadLabels } = useTerminology(companyId);
   const [chosen, setChosen] = useState(null);
   const [features, setFeatures] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -92,6 +93,7 @@ function useIndustryForm(notify, companyId) {
       await Promise.all([setup.reload(), reloadLabels()]);
       setChosen(null);
       setFeatures(null);
+      onApplied?.();
       notify(message, "success");
     } catch (err) {
       notify(getErrorMessage(err, "Could not save the setup."), "error");
@@ -116,8 +118,8 @@ function useIndustryForm(notify, companyId) {
 }
 
 // Settings → Industry & features: pick a ready-made setup and switch optional features.
-export default function IndustrySection({ notify, companyId }) {
-  const form = useIndustryForm(notify, companyId);
+export default function IndustrySection({ notify, companyId, onApplied }) {
+  const form = useIndustryForm(notify, companyId, onApplied);
   const chosen = form.setup.industries.find((i) => i.code === form.industry);
   const changedIndustry = form.industry !== form.setup.industry;
   return (

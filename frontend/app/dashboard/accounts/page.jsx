@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useToast, ToastContainer } from "@/components/Toast";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { SkeletonRows } from "@/components/DataStates";
-import { api } from "@/lib/apiClient";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTerminology } from "@/hooks/useTerminology";
 import { useCompanySetup } from "@/hooks/useCompanySetup";
+import { CompanyScopeProvider } from "@/hooks/companyScope";
+import CompanyChooser from "@/components/CompanyChooser";
 import { useCustomFields } from "@/hooks/useCustomFields";
 import Pagination from "@/components/Pagination";
 import AccountGrid from "./_components/AccountGrid";
@@ -19,27 +20,10 @@ import AccountsToolbar from "./_components/AccountsToolbar";
 import { fieldsForType, isStaff } from "./_components/accountForm";
 import useAccountMutations from "./_components/useAccountMutations";
 import useAccounts from "./_components/useAccounts";
+import useCompanies from "./_components/useCompanies";
 import ClientTabs, { useTypeCounts } from "./_components/ClientTabs";
 import ClientFilters from "./_components/ClientFilters";
 import ClientTable from "./_components/ClientTable";
-
-// Only SUPER_ADMIN may list companies; other roles file accounts under their own company.
-function useCompanies(enabled) {
-  const [companies, setCompanies] = useState([]);
-  useEffect(() => {
-    if (!enabled) return undefined;
-    let cancelled = false;
-    api.get("/companies")
-      .then((res) => {
-        if (!cancelled && res.data?.success) setCompanies(res.data.data || []);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled]);
-  return companies;
-}
 
 function EmptyResults({ plural, filtered }) {
   const lower = plural.toLowerCase();
@@ -130,7 +114,8 @@ function useClientType() {
   };
 }
 
-function useAccountsPage() {
+// companyId: the company a SUPER_ADMIN chose (null: all companies, or not a SUPER_ADMIN).
+function useAccountsPage(companyId) {
   const { toasts, showToast } = useToast();
   const { t } = useTerminology();
   const user = useCurrentUser();
@@ -141,7 +126,11 @@ function useAccountsPage() {
     plural: type?.plural ?? t("account.plural"),
     reps: t("rep.plural"),
   };
-  const list = useAccounts(() => showToast("Failed to load data.", "error"), type?.id ?? null);
+  const list = useAccounts(
+    () => showToast("Failed to load data.", "error"),
+    type?.id ?? null,
+    companyId,
+  );
   const { reload } = list;
   const mutations = useAccountMutations({ singular: terms.singular, showToast, reload });
   const companies = useCompanies(user?.roleCode === "SUPER_ADMIN");
@@ -218,8 +207,10 @@ function ResultsCard({
   );
 }
 
-export default function AccountsPage() {
-  const page = useAccountsPage();
+// The Clients page for one company (or, for a SUPER_ADMIN, all companies when companyId is
+// null). chooser: the SUPER_ADMIN's company picker, shown under the header.
+function ClientsWorkspace({ companyId, chooser }) {
+  const page = useAccountsPage(companyId);
   const { terms, list, clientType } = page;
   const canManage = isStaff(page.user);
   const hasTypes = clientType.types.length > 0;
@@ -227,7 +218,7 @@ export default function AccountsPage() {
   const view = chosenView ?? (hasTypes ? "list" : "grid");
   const { fields } = useCustomFields("ACCOUNT", null);
   const typeFields = hasTypes ? fieldsForType(fields || [], clientType.type?.id) : null;
-  const counts = useTypeCounts(list.version, hasTypes);
+  const counts = useTypeCounts(list.version, hasTypes, companyId);
   return (
     <div className="wk-app">
       <div className="wk-main">
@@ -250,6 +241,7 @@ export default function AccountsPage() {
           onAdd={() => page.setModal({ type: "form", account: null, typeId: clientType.type?.id })}
           onTransfer={() => page.setModal({ type: "transfer" })}
         />
+        {chooser}
         <ClientsBar page={page} counts={counts} />
         {!hasTypes && <AccountStats items={list.items} total={list.total} plural={terms.plural} />}
         <ResultsCard
@@ -271,5 +263,22 @@ export default function AccountsPage() {
         />
       </div>
     </div>
+  );
+}
+
+// A SUPER_ADMIN picks a company to work in exactly as its admin does (types, import, filters);
+// "All companies" lists every company's clients. Other roles always see their own company.
+export default function AccountsPage() {
+  const user = useCurrentUser();
+  const isSuper = user?.roleCode === "SUPER_ADMIN";
+  const [chosen, setChosen] = useState(null);
+  const companyId = isSuper ? chosen : null;
+  const chooser = isSuper && (
+    <CompanyChooser value={chosen} onChange={setChosen} blankLabel="All companies" />
+  );
+  return (
+    <CompanyScopeProvider value={companyId}>
+      <ClientsWorkspace key={companyId ?? "all"} companyId={companyId} chooser={chooser} />
+    </CompanyScopeProvider>
   );
 }

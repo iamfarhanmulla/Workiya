@@ -9,6 +9,8 @@ import reducer, {
   resetSettings,
   selectActivityTypes,
   selectActivityTypesStatus,
+  selectCompanyTerminology,
+  selectCompanyTerminologyStatus,
   selectCustomFields,
   selectCustomFieldsStatus,
   selectTerminology,
@@ -259,5 +261,21 @@ describe("settingsSlice", () => {
     // Assert
     expect(selectTerminology(store.getState())).toEqual(DEFAULT_TERMINOLOGY);
     expect(selectTerminologyStatus(store.getState())).toBe("idle");
+  });
+
+  it("fetchTerminology keeps a chosen company's labels apart from the user's own", async () => {
+    // Arrange
+    api.get.mockResolvedValue(wrap({ "branch.plural": "HQs" }));
+    const store = makeStore();
+
+    // Act
+    await store.dispatch(fetchTerminology({ companyId: 5 }));
+
+    // Assert
+    expect(api.get).toHaveBeenCalledWith("/settings/terminology", { params: { companyId: 5 } });
+    expect(selectCompanyTerminology(5)(store.getState())["branch.plural"]).toBe("HQs");
+    expect(selectCompanyTerminologyStatus(5)(store.getState())).toBe("succeeded");
+    expect(selectTerminology(store.getState())["branch.plural"]).toBe("Branches");
+    expect(selectCompanyTerminology(6)(store.getState())).toEqual(DEFAULT_TERMINOLOGY);
   });
 });

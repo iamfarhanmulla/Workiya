@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { api } from "@/lib/apiClient";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { CompanyScopeProvider } from "@/hooks/companyScope";
 import { loadCompanySetup, resetCompanySetup, useCompanySetup } from "./useCompanySetup";
 
 jest.mock("@/lib/apiClient", () => ({ api: { get: jest.fn() } }));
@@ -151,5 +152,21 @@ describe("useCompanySetup", () => {
     // Assert
     expect(result.current).toMatchObject({ loading: false, clientTypes: [], industry: null });
     expect(api.get).toHaveBeenCalledTimes(3);
+  });
+
+  it("follows the page's company scope for a SUPER_ADMIN", async () => {
+    // Arrange
+    useCurrentUser.mockReturnValue({ id: 1, roleCode: "SUPER_ADMIN" });
+    const wrapper = ({ children }) => (
+      <CompanyScopeProvider value={7}>{children}</CompanyScopeProvider>
+    );
+
+    // Act
+    const { result } = renderHook(() => useCompanySetup(), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+
+    // Assert
+    expect(result.current.ownerKey).toBe("company:7");
+    expect(api.get).toHaveBeenCalledWith("/setup", { params: { companyId: 7 } });
   });
 });

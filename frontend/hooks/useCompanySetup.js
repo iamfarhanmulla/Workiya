@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useCompanyScope } from "@/hooks/companyScope";
 import { getSetup, listClientTypes, listDesignations } from "@/lib/companySetup";
 
 // A company's setup: industry, features, client types and designations. Loaded once and
 // shared by every component; reload() after a settings change. Everyone reads their own
-// company; a SUPER_ADMIN reads the company they chose (companyId), and nothing without one.
+// company; a SUPER_ADMIN reads the company they chose (companyId, else the page's company
+// scope), and nothing without one.
 const EMPTY = Object.freeze({
   status: "idle",
   ownerKey: null,
@@ -71,8 +73,9 @@ function ownerOf(user, companyId) {
 
 export function useCompanySetup(companyId = null) {
   const user = useCurrentUser();
+  const scope = useCompanyScope();
   const current = useSyncExternalStore(subscribe, snapshot, snapshot);
-  const owner = ownerOf(user, companyId);
+  const owner = ownerOf(user, companyId || scope);
   const { key } = owner;
   const sendId = owner.companyId;
   useEffect(() => {

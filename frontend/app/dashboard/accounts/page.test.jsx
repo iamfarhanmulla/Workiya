@@ -1,9 +1,10 @@
 import {
-  render, screen, waitFor,
+  render, screen, waitFor, within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { api } from "@/lib/apiClient";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { resetCompanySetup } from "@/hooks/useCompanySetup";
 import AccountsPage from "./page";
 
 jest.mock("@/lib/apiClient", () => ({
@@ -19,7 +20,10 @@ jest.mock("@/hooks/useTerminology", () => {
   const labels = {
     "account.singular": "Doctor", "account.plural": "Doctors", "rep.plural": "Reps",
   };
-  return { useTerminology: () => ({ t: (key) => labels[key] || key, loading: false }) };
+  return {
+    useTerminology: () => ({ t: (key) => labels[key] || key, loading: false }),
+    useSettingsCompany: (id) => ({ companyId: Number(id) || null, enabled: true }),
+  };
 });
 
 const mockUseCustomFields = jest.fn(() => ({
@@ -81,9 +85,34 @@ function mockGets({ items = [ACCOUNT], total } = {}) {
   });
 }
 
+// Company 5 has one client type (Doctors); its setup answers only when company 5 is named.
+function mockCompanyFive() {
+  const ok = (data) => Promise.resolve({ data: { success: true, data } });
+  const base = api.get.getMockImplementation();
+  api.get.mockImplementation((url, config) => {
+    if (config?.params?.companyId !== 5) return base(url, config);
+    if (url === "/setup") {
+      return ok({
+        industry: "PHARMA",
+        features: { territory: false, teamLevels: false, categories: false },
+        industries: [],
+      });
+    }
+    if (url === "/setup/client-types") {
+      return ok([{
+        id: 1, singular: "Doctor", plural: "Doctors", categories: [],
+      }]);
+    }
+    if (url === "/setup/designations") return ok([]);
+    if (url === "/accounts/type-counts") return ok({ byType: [{ clientTypeId: 1, total: 1 }] });
+    return base(url, config);
+  });
+}
+
 describe("AccountsPage", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    resetCompanySetup();
     useCurrentUser.mockReturnValue({ id: 2, roleCode: "ADMIN" });
   });
 
@@ -164,7 +193,8 @@ describe("AccountsPage", () => {
     // Act
     await user.click(screen.getByRole("button", { name: /Add Doctor/ }));
     await user.type(screen.getByLabelText(/Doctor Name/), "Dr Co");
-    await user.selectOptions(await screen.findByLabelText(/Company/), "5");
+    const dialog = screen.getByRole("dialog");
+    await user.selectOptions(await within(dialog).findByLabelText(/Company/), "5");
     await user.click(screen.getByRole("button", { name: /Save Doctor/ }));
 
     // Assert
@@ -173,6 +203,37 @@ describe("AccountsPage", () => {
       expect.objectContaining({ name: "Dr Co", companyId: 5 }),
     ));
     expect(mockUseCustomFields).toHaveBeenCalledWith("ACCOUNT", "5");
+  });
+
+  it("lets a super admin work inside one chosen company like its admin", async () => {
+    // Arrange
+    useCurrentUser.mockReturnValue({ id: 1, roleCode: "SUPER_ADMIN" });
+    mockGets();
+    mockCompanyFive();
+    api.post.mockResolvedValue({ data: { success: true } });
+    const user = userEvent.setup();
+    render(<AccountsPage />);
+    await screen.findByText("Dr Meera Shah");
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+
+    // Act
+    await user.selectOptions(screen.getByLabelText("Company"), "5");
+    await screen.findByRole("tab", { name: /Doctors/ });
+    await user.click(await screen.findByRole("button", { name: /Add Doctor/ }));
+    const dialog = screen.getByRole("dialog");
+    await user.type(within(dialog).getByLabelText(/Doctor Name/), "Dr Co");
+    await user.click(within(dialog).getByRole("button", { name: /Save Doctor/ }));
+
+    // Assert
+    expect(api.get).toHaveBeenCalledWith("/accounts", {
+      params: expect.objectContaining({ companyId: 5, clientTypeId: 1 }),
+    });
+    expect(api.get).toHaveBeenCalledWith("/accounts/type-counts", { params: { companyId: 5 } });
+    expect(within(dialog).queryByLabelText(/Company/)).not.toBeInTheDocument();
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
+      "/accounts",
+      expect.objectContaining({ name: "Dr Co", companyId: 5 }),
+    ));
   });
 
   it("gives an EMPLOYEE a read-only page", async () => {
