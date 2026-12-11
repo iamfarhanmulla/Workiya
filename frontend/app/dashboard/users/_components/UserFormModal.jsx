@@ -107,6 +107,11 @@ function UserFields({
   );
 }
 
+// Who is being edited: email, else display name, else username (older rows may lack an email).
+function nameOf(user) {
+  return user.Email || user.DisplayName || user.Username || "user";
+}
+
 // Add (user = null) or edit a user. Saving reloads the list through onSaved(message).
 export default function UserFormModal({
   user, roles, companies, onClose, onSaved, showToast,
@@ -125,7 +130,7 @@ export default function UserFormModal({
       icon={userForm.isEdit ? "edit" : "person_add"}
       labelId="user-form-title"
       title={userForm.isEdit ? "Edit user" : "Add new user"}
-      sub={userForm.isEdit ? `Editing ${user.Email}` : "Create a new platform user"}
+      sub={userForm.isEdit ? `Editing ${nameOf(user)}` : "Create a new platform user"}
       onClose={onClose}
       footer={footer}
     >
