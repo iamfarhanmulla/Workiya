@@ -8,8 +8,12 @@ import { SelectField, TextField } from "@/components/FormFields";
 import { suggestPassword } from "@/components/invites/TempPasswordField";
 import AdminPasswordInput, { TempPasswordNotice } from "@/components/invites/AdminPasswordInput";
 import PlacementFields from "@/components/people/PlacementFields";
+import ReportsToField from "@/components/people/ReportsToField";
+import PersonCompanyField, {
+  changeOf, useChoosesCompany,
+} from "@/components/people/PersonCompanyField";
 import {
-  EMPTY_FORM, formProblem, managerLabel, toBody, toForm,
+  EMPTY_FORM, formProblem, toBody, toForm,
 } from "./employeeForm";
 
 const STATUS_OPTIONS = [{ value: 1, label: "Active" }, { value: 0, label: "Inactive" }];
@@ -21,7 +25,7 @@ function useEmployeeForm({ employee, onSaved, showToast }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const isEdit = Boolean(employee);
-  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
+  const set = (key) => (value) => setForm((f) => ({ ...f, ...changeOf(key, value) }));
 
   async function save() {
     const problem = formProblem(form, isEdit);
@@ -52,39 +56,38 @@ function useEmployeeForm({ employee, onSaved, showToast }) {
   };
 }
 
-function AssignmentFields({
-  form, set, companies, managers,
-}) {
+// Company first, then who the employee reports to (a manager of that company, or nobody yet).
+function AssignmentFields({ form, set, companies }) {
+  const chooses = useChoosesCompany();
   return (
     <div className="wk-form-row">
-      <SelectField
+      <PersonCompanyField
         id="employee-company"
-        label="Company"
-        placeholder="Select company…"
-        options={companies.map((c) => ({ value: c.Id, label: c.Name }))}
+        companies={companies}
         value={form.companyId}
         onChange={set("companyId")}
       />
-      <SelectField
+      <ReportsToField
         id="employee-manager"
-        label="Manager"
-        placeholder="Select manager…"
-        options={managers.map((m) => ({ value: m.Id, label: managerLabel(m) }))}
+        forRole="EMPLOYEE"
+        companyId={chooses ? form.companyId : null}
         value={form.managerId}
         onChange={set("managerId")}
+        enabled={!chooses || Boolean(form.companyId)}
       />
     </div>
   );
 }
 
 function EmployeeFields({
-  form, set, isEdit, companies, managers, showToast,
+  form, set, isEdit, companies, showToast,
 }) {
   const text = (key, id, label, extra = {}) => (
     <TextField id={id} label={label} value={form[key]} onChange={set(key)} {...extra} />
   );
   return (
     <>
+      <AssignmentFields form={form} set={set} companies={companies} />
       <div className="wk-form-row">
         {text("firstName", "employee-first-name", "First name", { placeholder: "John" })}
         {text("lastName", "employee-last-name", "Last name", { placeholder: "Doe" })}
@@ -102,7 +105,6 @@ function EmployeeFields({
         onChange={set("password")}
         showToast={showToast}
       />
-      <AssignmentFields form={form} set={set} companies={companies} managers={managers} />
       <PlacementFields kind="employee" form={form} set={set} idPrefix="employee" />
       <div className="wk-form-row">
         {text("displayName", "employee-display-name", "Display name", { placeholder: "John Doe" })}
@@ -120,7 +122,7 @@ function EmployeeFields({
 
 // Add (employee = null) or edit an employee. Saving reloads the list through onSaved(message).
 export default function EmployeeFormModal({
-  employee, companies, managers, onClose, onSaved, showToast,
+  employee, companies, onClose, onSaved, showToast,
 }) {
   const employeeForm = useEmployeeForm({ employee, onSaved, showToast });
   const { isEdit } = employeeForm;
@@ -147,7 +149,6 @@ export default function EmployeeFormModal({
         set={employeeForm.set}
         isEdit={isEdit}
         companies={companies}
-        managers={managers}
         showToast={showToast}
       />
       {!isEdit && <TempPasswordNotice />}

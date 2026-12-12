@@ -1,10 +1,18 @@
 jest.mock("../config/db", () => jest.requireActual("../../test/helpers/mockDb").mockDb());
-jest.mock("../services/companySetup.service");
+const ADMIN = {
+  firstName: "Meera", lastName: "", email: "meera@acme.test", phoneNumber: "",
+};
+jest.mock("../services/newCompany.service", () => ({
+  checkNewCompany: jest.fn(),
+  setUp: jest.fn(),
+  messageFor: jest.fn(() => "All set."),
+}));
 
 const request = require("supertest");
 const db = require("../config/db");
 const app = require("../app");
-const companySetupService = require("../services/companySetup.service");
+const newCompany = require("../services/newCompany.service");
+const AppError = require("../utils/AppError");
 const {
   XHR, USERS, authCookie, rows, affected,
 } = require("../../test/helpers/apiHarness");
@@ -20,6 +28,10 @@ function uniqueViolation() {
 beforeEach(() => {
   db.reset();
   jest.clearAllMocks();
+  newCompany.checkNewCompany.mockResolvedValue(ADMIN);
+  newCompany.setUp.mockResolvedValue({
+    industryApplied: true, invite: { added: true, emailSent: true },
+  });
 });
 
 describe("company.controller reads", () => {
@@ -55,25 +67,60 @@ describe("company.controller reads", () => {
 });
 
 describe("company.controller create", () => {
-  it("derives a URL-safe key and creates the company", async () => {
+  const BODY = {
+    name: "Acme Health, Inc.",
+    industry: "PHARMA",
+    admin: { firstName: "Meera", email: "meera@acme.test" },
+  };
+
+  it(
+    "derives a URL-safe key, creates the company, then sets it up and invites its admin",
+    async () => {
+      // Arrange
+      db.reset([rows(), rows({ id: 5 })]);
+
+      // Act
+      const res = await call("post", "/companies").send(BODY);
+
+      // Assert
+      expect(res.status).toBe(201);
+      expect(res.body).toEqual({
+        success: true, message: "All set.", id: 5, adminInvite: { added: true, emailSent: true },
+      });
+      expect(db.calls[1].params).toMatchObject({
+        name: "Acme Health, Inc.", key: "acme-health-inc", plan: "STARTUP", city: null, actorId: 1,
+      });
+      expect(newCompany.checkNewCompany).toHaveBeenCalledWith(expect.objectContaining(BODY));
+      expect(newCompany.setUp).toHaveBeenCalledWith(
+        expect.objectContaining({ id: USERS.superAdmin.id }),
+        expect.objectContaining({ ip: expect.any(String) }),
+        5,
+        { industry: "PHARMA", admin: ADMIN },
+      );
+    },
+  );
+
+  it("refuses a form the new-company rules reject, before saving anything", async () => {
     // Arrange
-    db.reset([rows(), rows({ id: 5 })]);
+    newCompany.checkNewCompany.mockRejectedValueOnce(
+      new AppError(409, "CONFLICT", "Someone already uses the admin's email."),
+    );
 
     // Act
-    const res = await call("post", "/companies").send({ name: "Acme Health, Inc." });
+    const res = await call("post", "/companies").send(BODY);
 
     // Assert
-    expect(res.status).toBe(201);
-    expect(res.body).toEqual({ success: true, message: "Company created.", id: 5 });
-    expect(db.calls[1].params).toMatchObject({
-      name: "Acme Health, Inc.", key: "acme-health-inc", plan: "STARTUP", city: null, actorId: 1,
-    });
+    expect(res.status).toBe(409);
+    expect(res.body)
+      .toEqual({ success: false, message: "Someone already uses the admin's email." });
+    expect(db.calls).toHaveLength(0);
+    expect(newCompany.setUp).not.toHaveBeenCalled();
   });
 
   it.each([
     [{}, [], 400],
-    [{ name: "Acme" }, [rows({ id: 1 })], 409],
-    [{ name: "Acme" }, [rows(), uniqueViolation()], 409],
+    [BODY, [rows({ id: 1 })], 409],
+    [BODY, [rows(), uniqueViolation()], 409],
   ])("rejects a company create %p", async (body, responses, status) => {
     // Arrange
     db.reset(responses);
@@ -83,58 +130,7 @@ describe("company.controller create", () => {
 
     // Assert
     expect(res.status).toBe(status);
-  });
-
-  it("applies the chosen industry's setup to the new company", async () => {
-    // Arrange
-    db.reset([rows(), rows({ id: 5 })]);
-    companySetupService.applyIndustry.mockResolvedValue({ added: {} });
-
-    // Act
-    const res = await call("post", "/companies").send({ name: "Medilife", industry: "PHARMA" });
-
-    // Assert
-    expect(res.status).toBe(201);
-    expect(res.body.message).toBe("Company created with the industry setup.");
-    expect(companySetupService.applyIndustry).toHaveBeenCalledWith(
-      expect.objectContaining({ companyId: 5, userId: USERS.superAdmin.id }),
-      { industry: "PHARMA" },
-    );
-  });
-
-  it("creates no setup when no industry is chosen", async () => {
-    // Arrange
-    db.reset([rows(), rows({ id: 5 })]);
-
-    // Act
-    await call("post", "/companies").send({ name: "Medilife" });
-
-    // Assert
-    expect(companySetupService.applyIndustry).not.toHaveBeenCalled();
-  });
-
-  it("refuses an unknown industry before creating anything", async () => {
-    // Act
-    const res = await call("post", "/companies").send({ name: "Medilife", industry: "BAKERY" });
-
-    // Assert
-    expect(res.status).toBe(400);
-    expect(res.body.message).toBe("Unknown industry.");
-    expect(db.calls).toHaveLength(0);
-  });
-
-  it("keeps the new company and says so when its industry setup fails", async () => {
-    // Arrange
-    db.reset([rows(), rows({ id: 5 })]);
-    companySetupService.applyIndustry.mockRejectedValue(new Error("boom"));
-
-    // Act
-    const res = await call("post", "/companies").send({ name: "Medilife", industry: "FMCG" });
-
-    // Assert
-    expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ success: true, id: 5 });
-    expect(res.body.message).toMatch(/could not be applied\. Apply it in Settings/);
+    expect(newCompany.setUp).not.toHaveBeenCalled();
   });
 
   it("answers 409 with the duplicate-key message", async () => {
@@ -142,7 +138,7 @@ describe("company.controller create", () => {
     db.reset([rows({ id: 1 })]);
 
     // Act
-    const res = await call("post", "/companies").send({ name: "Acme", key: "acme" });
+    const res = await call("post", "/companies").send({ ...BODY, key: "acme" });
 
     // Assert
     expect(res.body)

@@ -10,6 +10,7 @@ const passwordService = require("./password.service");
 const auditService = require("./audit.service");
 const authService = require("./auth.service");
 const mailService = require("./mail.service");
+const teamService = require("./team.service");
 const { inviteEmail } = require("./inviteEmail");
 const { siteUrl } = require("./emailLayout");
 const { resolveCompanyId, toId } = require("./tenantScope");
@@ -77,6 +78,12 @@ async function placement(actor, body) {
   }
   if (company.companyId === null) {
     throw new AppError(400, ERROR_CODES.COMPANY_REQUIRED, "Choose a company.");
+  }
+  if (body.role === ROLES.MANAGER) {
+    // A manager reports to a company admin or a higher manager (checked like the forms).
+    const managerId = toId(body.managerId);
+    await teamService.checkPlacement(company.companyId, "manager", null, { managerId });
+    return { companyId: company.companyId, managerId };
   }
   if (body.role !== ROLES.EMPLOYEE) return { companyId: company.companyId, managerId: null };
   if (actor.roleCode === ROLES.MANAGER) {

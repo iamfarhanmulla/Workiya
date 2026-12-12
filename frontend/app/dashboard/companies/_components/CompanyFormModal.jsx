@@ -19,7 +19,7 @@ function useCompanyForm({ company, onSaved, showToast }) {
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
 
   async function save() {
-    const problem = formProblem(form);
+    const problem = formProblem(form, isEdit);
     setError(problem);
     if (problem) return;
     setSaving(true);
@@ -32,7 +32,7 @@ function useCompanyForm({ company, onSaved, showToast }) {
         setError(res.data?.message || "Failed to save.");
         return;
       }
-      // A new company: the server says whether the industry setup was applied too.
+      // A new company: the server says how the industry setup and the admin invite went.
       const created = res.data.message || "Company created successfully!";
       onSaved(isEdit ? "Company updated successfully!" : created);
     } catch (err) {
@@ -59,6 +59,34 @@ function IndustryField({ form, set }) {
       onChange={set("industry")}
       hint="Sets up client types, designations, fields and words for this industry."
     />
+  );
+}
+
+// Every company has a company admin. They are added with the company and emailed an invite
+// to set their own password.
+function AdminFields({ form, set }) {
+  const text = (key, id, label, extra = {}) => (
+    <TextField id={id} label={label} value={form[key]} onChange={set(key)} {...extra} />
+  );
+  return (
+    <section className="wk-detail-section" aria-labelledby="company-admin-heading">
+      <h3 className="wk-form-heading" id="company-admin-heading">Company admin</h3>
+      <div className="wk-form-row">
+        {text("adminFirstName", "company-admin-first", "First name", { required: true })}
+        {text("adminLastName", "company-admin-last", "Last name")}
+      </div>
+      <div className="wk-form-row">
+        {text("adminEmail", "company-admin-email", "Email", {
+          type: "email",
+          required: true,
+          placeholder: "admin@company.com",
+          hint: "We email them a link to set their password. It works for 7 days.",
+        })}
+        {text("adminPhone", "company-admin-phone", "Phone", {
+          type: "tel", placeholder: "+91 98765 43210",
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -105,6 +133,7 @@ function CompanyFields({ form, set, isEdit }) {
         />
       </div>
       {!isEdit && <IndustryField form={form} set={set} />}
+      {!isEdit && <AdminFields form={form} set={set} />}
     </>
   );
 }

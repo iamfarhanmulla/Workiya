@@ -1,5 +1,5 @@
 import {
-  EMPTY_FORM, employeeCounts, employeeName, filterEmployees, formProblem, managerLabel,
+  EMPTY_FORM, employeeCounts, employeeName, filterEmployees, formProblem,
   statusChange, taskProgress, toBody, toForm,
 } from "./employeeForm";
 
@@ -102,12 +102,6 @@ describe("display helpers", () => {
     expect(employeeName({})).toBe("—");
     expect(taskProgress(EMPLOYEES[1])).toEqual({ done: 1, total: 3, pct: 33 });
     expect(taskProgress(EMPLOYEES[2])).toEqual({ done: 0, total: 0, pct: 0 });
-  });
-
-  it("labels managers with their company when known", () => {
-    // Arrange / Act / Assert
-    expect(managerLabel({ Name: "Meena", CompanyName: "Moonlight" })).toBe("Meena (Moonlight)");
-    expect(managerLabel({ Name: "Meena" })).toBe("Meena");
   });
 });
 

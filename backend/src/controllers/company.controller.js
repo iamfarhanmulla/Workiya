@@ -1,6 +1,6 @@
 const companies = require("../repositories/company.repository");
-const companySetupService = require("../services/companySetup.service");
-const { INDUSTRY_TEMPLATES } = require("../constants/industryTemplates");
+const newCompany = require("../services/newCompany.service");
+const AppError = require("../utils/AppError");
 const { isUniqueViolation } = require("../config/dbErrors");
 const logger = require("../utils/logger");
 
@@ -52,42 +52,31 @@ function insertFields(body, key, actor) {
   };
 }
 
-// The chosen industry's ready-made setup for a new company. Returns the message to show: the
-// company already exists, so a failed setup is reported, not undone.
-async function setUpIndustry(req, companyId, industry) {
-  if (!industry) return "Company created.";
-  try {
-    await companySetupService.applyIndustry({
-      companyId,
-      userId: req.user.id,
-      ip: req.ip,
-      userAgent: (req.get("user-agent") || "").slice(0, 500),
-    }, { industry });
-    return "Company created with the industry setup.";
-  } catch (err) {
-    logger.error({ err, companyId }, "companies create industry setup error");
-    return "Company created, but the industry setup could not be applied. "
-      + "Apply it in Settings → Industry & features.";
-  }
-}
-
-// POST /api/v1/companies  (industry: optional, one of the ready-made setups)
+// POST /api/v1/companies
+// body: company fields, industry (optional ready-made setup) and admin: { firstName,
+// lastName?, email, phoneNumber? }, the Company Admin who is invited by email.
 async function create(req, res) {
-  const { name, key, industry } = req.body;
+  const { name, key } = req.body;
   if (!name) return res.status(400).json({ success: false, message: "Company name is required." });
-  if (industry && !INDUSTRY_TEMPLATES[industry]) {
-    return res.status(400).json({ success: false, message: "Unknown industry." });
-  }
   const derivedKey = deriveKey(key, name);
+  const ctx = { ip: req.ip, userAgent: (req.get("user-agent") || "").slice(0, 500) };
 
   try {
+    const admin = await newCompany.checkNewCompany(req.body);
     if (await companies.keyInUse(derivedKey)) {
       return res.status(409).json(DUPLICATE_KEY);
     }
     const id = await companies.insert(insertFields(req.body, derivedKey, req.user));
-    const message = await setUpIndustry(req, id, industry);
-    return res.status(201).json({ success: true, message, id });
+    const result = await newCompany.setUp(req.user, ctx, id, {
+      industry: req.body.industry, admin,
+    });
+    return res.status(201).json({
+      success: true, message: newCompany.messageFor(result, admin), id, adminInvite: result.invite,
+    });
   } catch (err) {
+    if (err instanceof AppError) {
+      return res.status(err.status).json({ success: false, message: err.message });
+    }
     // The key is unique across all rows, deleted ones included, and across concurrent creates.
     if (isUniqueViolation(err)) return res.status(409).json(DUPLICATE_KEY);
     logger.error({ err }, "companies create error");

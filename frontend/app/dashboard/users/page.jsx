@@ -71,6 +71,12 @@ function UserFilters({ page }) {
 }
 
 function UserResults({ page }) {
+  const actions = {
+    onEdit: page.openEdit,
+    onDelete: page.askDelete,
+    onResend: page.invites.resend,
+    onCancelInvite: page.invites.askCancel,
+  };
   return (
     <section className="wk-card wk-results" aria-label="Users">
       <UserFilters page={page} />
@@ -82,7 +88,7 @@ function UserResults({ page }) {
         emptyText="Try another name, role, company or manager."
       >
         <Paged items={page.shown}>
-          {(rows) => <UsersTable users={rows} onEdit={page.openEdit} onDelete={page.askDelete} />}
+          {(rows) => <UsersTable users={rows} actions={actions} />}
         </Paged>
       </ListBody>
     </section>
@@ -123,6 +129,15 @@ export default function UsersPage() {
           message="This will permanently remove this user. This action cannot be undone."
           onConfirm={page.confirmDelete}
           onCancel={page.cancelDelete}
+        />
+        <ConfirmModal
+          open={!!page.invites.cancelTarget}
+          title="Cancel this invite?"
+          message="The link in their email will stop working. You can invite them again later."
+          onConfirm={page.invites.confirmCancel}
+          onCancel={page.invites.dismissCancel}
+          confirmLabel="Yes, cancel invite"
+          confirmIcon="cancel_schedule_send"
         />
       </div>
     </div>

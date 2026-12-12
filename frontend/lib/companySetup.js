@@ -88,6 +88,12 @@ export const saveArea = (id, body, companyId) => save(id, "/territory/areas", bo
 export const deleteArea = (id, companyId) => del(`/territory/areas/${id}`, companyId);
 
 export const getTeam = (companyId) => get("/team", companyId);
+// Who a person may report to. role: "EMPLOYEE" | "MANAGER"; personId: the person being edited.
+export const getReportsTo = (role, personId, companyId) => get(
+  "/team/reports-to",
+  companyId,
+  personId ? { role, personId } : { role },
+);
 export const takeOver = (fromUserId, toUserId, companyId) => post(
   "/team/take-over",
   { fromUserId, toUserId },

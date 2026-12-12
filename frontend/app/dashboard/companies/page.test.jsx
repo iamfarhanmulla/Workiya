@@ -70,7 +70,7 @@ describe("CompaniesPage", () => {
     expect(screen.getByText("15")).toBeInTheDocument();
   });
 
-  it("asks for a name when adding, then creates the company", async () => {
+  it("asks for a name and the company admin when adding, then creates the company", async () => {
     // Arrange
     api.post.mockResolvedValue({ data: { success: true } });
     const user = await renderPage();
@@ -80,13 +80,19 @@ describe("CompaniesPage", () => {
 
     // Act
     await user.click(dialog.getByRole("button", { name: /Add company/ }));
-    const firstError = await screen.findByRole("alert");
+    const firstError = (await screen.findByRole("alert")).textContent;
     await user.type(dialog.getByLabelText(/^Company name/), "Acme Corp");
     await user.selectOptions(dialog.getByLabelText(/^Plan/), "PROFESSIONAL");
     await user.click(dialog.getByRole("button", { name: /Add company/ }));
+    const adminError = (await screen.findByText("Enter the company admin's first name."))
+      .textContent;
+    await user.type(dialog.getByLabelText(/^First name/), "Meera");
+    await user.type(dialog.getByLabelText(/^Email/), "meera@acme.test");
+    await user.click(dialog.getByRole("button", { name: /Add company/ }));
 
     // Assert
-    expect(firstError).toHaveTextContent("Company name is required.");
+    expect(firstError).toContain("Company name is required.");
+    expect(adminError).toBe("Enter the company admin's first name.");
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/companies", {
       name: "Acme Corp",
       key: "",
@@ -97,6 +103,9 @@ describe("CompaniesPage", () => {
       country: "",
       plan: "PROFESSIONAL",
       isActive: 1,
+      admin: {
+        firstName: "Meera", lastName: "", email: "meera@acme.test", phoneNumber: "",
+      },
     }));
     expect(await screen.findByText("Company created successfully!")).toBeInTheDocument();
   });
@@ -113,6 +122,8 @@ describe("CompaniesPage", () => {
     // Act
     await user.type(dialog.getByLabelText(/^Company name/), "Medilife");
     await user.selectOptions(dialog.getByLabelText(/^Industry/), "PHARMA");
+    await user.type(dialog.getByLabelText(/^First name/), "Meera");
+    await user.type(dialog.getByLabelText(/^Email/), "meera@medilife.test");
     await user.click(dialog.getByRole("button", { name: /Add company/ }));
 
     // Assert
@@ -134,10 +145,12 @@ describe("CompaniesPage", () => {
     const dialog = within(screen.getByRole("dialog"));
     await user.selectOptions(dialog.getByLabelText(/^Status/), "1");
     const industryField = dialog.queryByLabelText(/^Industry/);
+    const adminField = dialog.queryByLabelText(/^First name/);
     await user.click(dialog.getByRole("button", { name: /Update company/ }));
 
     // Assert
     expect(industryField).not.toBeInTheDocument();
+    expect(adminField).not.toBeInTheDocument();
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     const [path, body] = api.put.mock.calls[0];
     expect(path).toBe("/companies/2");
@@ -145,6 +158,7 @@ describe("CompaniesPage", () => {
       name: "Blue Labs", key: "blue-labs", city: "Berlin", plan: "STARTUP", isActive: 1,
     });
     expect(body).not.toHaveProperty("industry");
+    expect(body).not.toHaveProperty("admin");
     expect(await screen.findByText("Company updated successfully!")).toBeInTheDocument();
   });
 

@@ -318,6 +318,7 @@
 /* Form rows inside modals and pages: 2 or 3 equal columns, one column on phones */
 .wk-form-row { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 16px; }
 .wk-form-row--3 { --cols: 3; }
+.wk-form-heading { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--color-text); }
 @media (max-width: 640px) { .wk-form-row { grid-template-columns: minmax(0, 1fr); } }
 .wk-modal-ft { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--color-divider); background: var(--color-surface-hover); flex-wrap: wrap; }
 

@@ -48,7 +48,6 @@ function useRowActions(employees, showToast) {
 export default function useEmployeesPage() {
   const employees = useRecordList("/employees");
   const companies = useRecordList("/users/companies", { optional: true });
-  const managers = useRecordList("/employees/managers-list", { optional: true });
   const { toasts, showToast } = useToast();
   const [filters, setFilters] = useState(ALL_FILTERS);
   // null = closed; { employee: null } = add; { employee } = edit.
@@ -70,7 +69,6 @@ export default function useEmployeesPage() {
     user,
     employees,
     companies: companies.items,
-    managers: managers.items,
     toasts,
     showToast,
     filters,

@@ -2,6 +2,7 @@
 // (reports to, designation, HQ, areas), checked before saving and areas saved after.
 const teamService = require("../services/team.service");
 const companyMove = require("../services/companyMove.service");
+const reportsTo = require("../services/reportsTo.service");
 const adminUsers = require("../repositories/adminUser.repository");
 const { toId } = require("../services/tenantScope");
 const AppError = require("../utils/AppError");
@@ -70,6 +71,11 @@ function saveAreas(req, companyId, personId, areaIds) {
   }, personId, areaIds);
 }
 
+// The Users page's "Reports to": { managerId } to save, or null after sending 400.
+function reportsToOrReject(res, args) {
+  return orReject(res, async () => ({ managerId: await reportsTo.managerFor(args) }));
+}
+
 module.exports = {
-  placementOf, companyOfPerson, checkOrReject, checkMoveOrReject, saveAreas,
+  placementOf, companyOfPerson, checkOrReject, checkMoveOrReject, reportsToOrReject, saveAreas,
 };

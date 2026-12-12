@@ -6,11 +6,14 @@ import Modal, { ModalFooter } from "@/components/Modal";
 import FormError from "@/components/FormError";
 import { SelectField, TextField } from "@/components/FormFields";
 import PlacementFields from "@/components/people/PlacementFields";
-import { useCompanySetup } from "@/hooks/useCompanySetup";
+import ReportsToField from "@/components/people/ReportsToField";
+import PersonCompanyField, {
+  changeOf, useChoosesCompany,
+} from "@/components/people/PersonCompanyField";
 import { suggestPassword } from "@/components/invites/TempPasswordField";
 import AdminPasswordInput, { TempPasswordNotice } from "@/components/invites/AdminPasswordInput";
 import {
-  EMPTY_FORM, formProblem, managerName, toBody, toForm,
+  EMPTY_FORM, formProblem, toBody, toForm,
 } from "./managerForm";
 
 const STATUS_OPTIONS = [{ value: 1, label: "Active" }, { value: 0, label: "Inactive" }];
@@ -22,7 +25,7 @@ function useManagerForm({ manager, onSaved, showToast }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const isEdit = Boolean(manager);
-  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
+  const set = (key) => (value) => setForm((f) => ({ ...f, ...changeOf(key, value) }));
 
   async function save() {
     const problem = formProblem(form, isEdit);
@@ -53,34 +56,42 @@ function useManagerForm({ manager, onSaved, showToast }) {
   };
 }
 
-// Managers can report to another manager when the company uses team levels.
-function ReportsTo({
-  form, set, managers, selfId,
+// Company first, then who the manager reports to: the company admin (chosen by default and
+// fixed when there is only one), or a higher manager when the company uses team levels.
+function CompanyAndBoss({
+  form, set, companies, selfId,
 }) {
-  const { features } = useCompanySetup();
-  if (!features.teamLevels) return null;
-  const options = managers.filter((m) => m.Id !== selfId && m.IsActive)
-    .map((m) => ({ value: m.Id, label: managerName(m) }));
+  const chooses = useChoosesCompany();
   return (
-    <SelectField
-      id="manager-reports-to"
-      label="Reports to"
-      placeholder="Directly under admin"
-      options={options}
-      value={form.managerId}
-      onChange={set("managerId")}
-    />
+    <div className="wk-form-row">
+      <PersonCompanyField
+        id="manager-company"
+        companies={companies}
+        value={form.companyId}
+        onChange={set("companyId")}
+      />
+      <ReportsToField
+        id="manager-reports-to"
+        forRole="MANAGER"
+        companyId={chooses ? form.companyId : null}
+        personId={selfId ?? null}
+        value={form.managerId}
+        onChange={set("managerId")}
+        enabled={!chooses || Boolean(form.companyId)}
+      />
+    </div>
   );
 }
 
 function ManagerFields({
-  form, set, isEdit, companies, showToast, managers, selfId,
+  form, set, isEdit, companies, showToast, selfId,
 }) {
   const text = (key, id, label, extra = {}) => (
     <TextField id={id} label={label} value={form[key]} onChange={set(key)} {...extra} />
   );
   return (
     <>
+      <CompanyAndBoss form={form} set={set} companies={companies} selfId={selfId} />
       <div className="wk-form-row">
         {text("firstName", "manager-first-name", "First name")}
         {text("lastName", "manager-last-name", "Last name")}
@@ -96,24 +107,13 @@ function ManagerFields({
         onChange={set("password")}
         showToast={showToast}
       />
-      <div className="wk-form-row">
-        <SelectField
-          id="manager-company"
-          label="Company"
-          placeholder="Select company…"
-          options={companies.map((c) => ({ value: c.Id, label: c.Name }))}
-          value={form.companyId}
-          onChange={set("companyId")}
-        />
-        <SelectField
-          id="manager-status"
-          label="Status"
-          options={STATUS_OPTIONS}
-          value={form.isActive}
-          onChange={(v) => set("isActive")(Number(v))}
-        />
-      </div>
-      <ReportsTo form={form} set={set} managers={managers} selfId={selfId} />
+      <SelectField
+        id="manager-status"
+        label="Status"
+        options={STATUS_OPTIONS}
+        value={form.isActive}
+        onChange={(v) => set("isActive")(Number(v))}
+      />
       <PlacementFields kind="manager" form={form} set={set} idPrefix="manager" />
     </>
   );
@@ -121,7 +121,7 @@ function ManagerFields({
 
 // Add (manager = null) or edit a manager. Saving reloads the list through onSaved(message).
 export default function ManagerFormModal({
-  manager, companies, managers = [], onClose, onSaved, showToast,
+  manager, companies, onClose, onSaved, showToast,
 }) {
   const managerForm = useManagerForm({ manager, onSaved, showToast });
   const { isEdit } = managerForm;
@@ -149,7 +149,6 @@ export default function ManagerFormModal({
         isEdit={isEdit}
         companies={companies}
         showToast={showToast}
-        managers={managers}
         selfId={manager?.Id}
       />
       {!isEdit && <TempPasswordNotice />}

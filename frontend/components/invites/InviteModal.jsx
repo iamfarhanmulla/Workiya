@@ -4,7 +4,9 @@ import { useState } from "react";
 import { api, getErrorMessage } from "@/lib/apiClient";
 import Modal, { ModalFooter } from "@/components/Modal";
 import FormError from "@/components/FormError";
-import { SelectField, TextField } from "@/components/FormFields";
+import { TextField } from "@/components/FormFields";
+import ReportsToField from "@/components/people/ReportsToField";
+import PersonCompanyField from "@/components/people/PersonCompanyField";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 export const INVITE_DAYS = 7;
@@ -34,7 +36,10 @@ function useInviteForm({
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
+  // A new company means a new "Reports to".
+  const set = (key) => (value) => setForm((f) => ({
+    ...f, [key]: value, ...(key === "companyId" ? { managerId: "" } : {}),
+  }));
   const needsCompany = user?.roleCode === "SUPER_ADMIN";
 
   async function send() {
@@ -64,10 +69,11 @@ function useInviteForm({
   };
 }
 
-// Where an invited employee goes: a manager's own team (fixed), or a manager the admin picks.
-function TeamField({
-  form, set, user, managers,
-}) {
+// Who the invited person reports to: a manager inviting puts them in their own team (fixed);
+// an admin picks from the company (a manager for an employee, an admin or higher manager for
+// a manager).
+function TeamField({ invite, inviteRole, user }) {
+  const { form, set, needsCompany } = invite;
   if (user?.roleCode === "MANAGER") {
     return (
       <div className="wk-field">
@@ -84,30 +90,26 @@ function TeamField({
       </div>
     );
   }
-  const options = managers
-    .filter((m) => !form.companyId || String(m.CompanyId) === String(form.companyId))
-    .map((m) => ({ value: m.Id, label: `${m.Name} (Manager)` }));
   return (
-    <SelectField
+    <ReportsToField
       id="invite-manager"
-      label="Reports to"
-      options={[{ value: "", label: "Directly under admin" }, ...options]}
+      forRole={inviteRole}
+      companyId={needsCompany ? form.companyId : null}
       value={form.managerId}
       onChange={set("managerId")}
+      enabled={!needsCompany || Boolean(form.companyId)}
     />
   );
 }
 
-// Only a SUPER_ADMIN picks the company; everyone else invites into their own.
-function CompanyField({ invite, companies }) {
-  if (!invite.needsCompany) return null;
+// The company comes first: a SUPER_ADMIN picks it, an admin sees their own (locked). A
+// manager invites into their own team, so no company field.
+function CompanyField({ invite, user, companies }) {
+  if (user?.roleCode === "MANAGER") return null;
   return (
-    <SelectField
+    <PersonCompanyField
       id="invite-company"
-      label="Company"
-      required
-      placeholder="Select company…"
-      options={companies.map((c) => ({ value: c.Id, label: c.Name }))}
+      companies={companies}
       value={invite.form.companyId}
       onChange={invite.set("companyId")}
     />
@@ -115,12 +117,12 @@ function CompanyField({ invite, companies }) {
 }
 
 function InviteFields({
-  invite, inviteRole, user, managers, companies,
+  invite, inviteRole, user, companies,
 }) {
   const { form, set } = invite;
   return (
     <>
-      <CompanyField invite={invite} companies={companies} />
+      <CompanyField invite={invite} user={user} companies={companies} />
       <div className="wk-form-row">
         <TextField
           id="invite-first"
@@ -155,9 +157,7 @@ function InviteFields({
           value={form.phoneNumber}
           onChange={set("phoneNumber")}
         />
-        {inviteRole === "EMPLOYEE" && (
-          <TeamField form={form} set={set} user={user} managers={managers} />
-        )}
+        <TeamField invite={invite} inviteRole={inviteRole} user={user} />
       </div>
     </>
   );
@@ -165,7 +165,7 @@ function InviteFields({
 
 // "Invite employee" / "Invite manager": emails a link; the person sets their own password.
 export default function InviteModal({
-  inviteRole, user, managers = [], companies = [], onClose, onSent, showToast,
+  inviteRole, user, companies = [], onClose, onSent, showToast,
 }) {
   const invite = useInviteForm({
     inviteRole, user, onSent, showToast,
@@ -195,7 +195,6 @@ export default function InviteModal({
         invite={invite}
         inviteRole={inviteRole}
         user={user}
-        managers={managers}
         companies={companies}
       />
       <div className="wk-banner wk-banner--info">

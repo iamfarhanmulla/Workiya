@@ -27,6 +27,14 @@ export const STATUS_FILTER_OPTIONS = [
   { value: "Inactive", label: "Inactive" },
 ];
 
+// The company admin, asked for only when creating: every company has one. They get an
+// invite email to set their own password.
+export const EMPTY_ADMIN = Object.freeze({
+  adminFirstName: "", adminLastName: "", adminEmail: "", adminPhone: "",
+});
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export const EMPTY_FORM = {
   name: "",
   key: "",
@@ -38,6 +46,7 @@ export const EMPTY_FORM = {
   plan: "STARTUP",
   industry: "",
   isActive: 1,
+  ...EMPTY_ADMIN,
 };
 
 export const ALL_FILTERS = { search: "", plan: "All", status: "All" };
@@ -54,18 +63,31 @@ export function toForm(company) {
     plan: company.Plan || "STARTUP",
     industry: "",
     isActive: company.IsActive ? 1 : 0,
+    ...EMPTY_ADMIN,
   };
 }
 
-// POST / PUT body. The industry is sent only when creating, and only when one was chosen.
+// POST / PUT body. Creating also sends the company admin, and the industry when chosen.
 export function toBody(form, isEdit) {
-  const { industry, ...rest } = form;
-  return !isEdit && industry ? { ...rest, industry } : rest;
+  const {
+    industry, adminFirstName, adminLastName, adminEmail, adminPhone, ...rest
+  } = form;
+  if (isEdit) return rest;
+  const admin = {
+    firstName: adminFirstName.trim(),
+    lastName: adminLastName.trim(),
+    email: adminEmail.trim(),
+    phoneNumber: adminPhone.trim(),
+  };
+  return industry ? { ...rest, industry, admin } : { ...rest, admin };
 }
 
 // The first reason the form cannot be saved, or "".
-export function formProblem(form) {
+export function formProblem(form, isEdit = false) {
   if (!form.name) return "Company name is required.";
+  if (isEdit) return "";
+  if (!form.adminFirstName.trim()) return "Enter the company admin's first name.";
+  if (!EMAIL_PATTERN.test(form.adminEmail.trim())) return "Enter the company admin's email.";
   return "";
 }
 

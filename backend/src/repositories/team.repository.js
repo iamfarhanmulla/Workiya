@@ -21,6 +21,15 @@ async function peopleBasics(companyId, ids) {
   return rows;
 }
 
+// Ids of everyone somewhere below managerId.
+async function teamOf(companyId, managerId) {
+  const { rows } = await db.query(
+    "SELECT user_id FROM user_team(@companyId, @managerId)",
+    { companyId, managerId },
+  );
+  return rows.map((r) => r.user_id);
+}
+
 // Whether `userId` is somewhere below `managerId`.
 async function isBelow(companyId, managerId, userId) {
   const { rowCount } = await db.query(
@@ -152,7 +161,26 @@ async function takeOver(companyId, fromId, toId, actorId, tx, { moveReports = tr
   };
 }
 
+// Active people of the company holding one of roleCodes, for a "Reports to" choice: admins
+// first, then by designation level (highest first) and name.
+async function reportsToCandidates(companyId, roleCodes) {
+  const { rows } = await db.query(
+    `SELECT u.id, ${USER_NAME} AS name, r.code AS role_code, d.name AS designation_name
+     FROM users u
+     JOIN roles r ON r.id = u.role_id
+     LEFT JOIN designations d ON d.company_id = u.company_id AND d.id = u.designation_id
+       AND NOT d.is_deleted
+     WHERE u.company_id = @companyId AND NOT u.is_deleted AND u.is_active
+       AND r.code = ANY(@roleCodes::text[])
+     ORDER BY (r.code = @admin) DESC, d.level DESC NULLS LAST, u.first_name, u.id`,
+    { companyId, roleCodes, admin: ROLES.ADMIN },
+  );
+  return rows;
+}
+
 module.exports = {
+  reportsToCandidates,
+  teamOf,
   peopleBasics,
   isBelow,
   countKnown,

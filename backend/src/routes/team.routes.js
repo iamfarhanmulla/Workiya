@@ -25,6 +25,24 @@ router.get(
   async (req, res) => ok(res, await teamService.tree(companyOf(req))),
 );
 
+// GET /team/reports-to?role=EMPLOYEE|MANAGER[&personId][&companyId]: who a person may report
+// to, for the people forms (admins only).
+const reportsToQuery = z.object({
+  companyId: z.coerce.number().int().positive().optional(),
+  role: z.enum([ROLES.EMPLOYEE, ROLES.MANAGER]),
+  personId: z.coerce.number().int().positive().optional(),
+});
+
+router.get(
+  "/reports-to",
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN),
+  validate(reportsToQuery, "query"),
+  async (req, res) => {
+    const { role, personId } = req.validated.query;
+    return ok(res, await teamService.reportsToOptions(companyOf(req), role, personId));
+  },
+);
+
 router.post(
   "/take-over",
   authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN),

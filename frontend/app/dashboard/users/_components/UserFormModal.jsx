@@ -5,21 +5,30 @@ import { api, getErrorMessage } from "@/lib/apiClient";
 import Modal, { ModalFooter } from "@/components/Modal";
 import FormError from "@/components/FormError";
 import { SelectField, TextField } from "@/components/FormFields";
+import ReportsToField from "@/components/people/ReportsToField";
+import PersonCompanyField, {
+  changeOf, useChoosesCompany,
+} from "@/components/people/PersonCompanyField";
 import {
   EMPTY_FORM, formProblem, toBody, toForm,
 } from "./userForm";
 
 const STATUS_OPTIONS = [{ value: 1, label: "Active" }, { value: 0, label: "Inactive" }];
+// Roles that have someone to report to.
+const REPORTING_ROLES = ["EMPLOYEE", "MANAGER"];
 
-function useUserForm({ user, onSaved, showToast }) {
+function useUserForm({
+  user, onSaved, showToast, needsCompany,
+}) {
   const [form, setForm] = useState(() => (user ? toForm(user) : EMPTY_FORM));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const isEdit = Boolean(user);
-  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
+  // A new company or role means a new "Reports to": the old one may not fit.
+  const set = (key) => (value) => setForm((f) => ({ ...f, ...changeOf(key, value) }));
 
   async function save() {
-    const problem = formProblem(form, isEdit);
+    const problem = formProblem(form, isEdit, needsCompany);
     setError(problem);
     if (problem) return;
     setSaving(true);
@@ -47,18 +56,66 @@ function useUserForm({ user, onSaved, showToast }) {
   };
 }
 
-function UserFields({
-  form, set, isEdit, roles, companies,
+// Company, then role, then who they report to (depends on the role).
+function PlacementRow({
+  form, set, roles, companies, needsCompany, personId,
 }) {
-  const roleOptions = roles.map((r) => ({ value: r.Id, label: r.Name }));
-  const companyOptions = companies.map((c) => ({
-    value: c.Id, label: c.City ? `${c.Name} — ${c.City}` : c.Name,
-  }));
+  const hasCompany = !needsCompany || Boolean(form.companyId);
+  const roleCode = roles.find((r) => String(r.Id) === String(form.roleId))?.Code;
+  const roleOptions = roles
+    .filter((r) => needsCompany || r.Code !== "SUPER_ADMIN")
+    .map((r) => ({ value: r.Id, label: r.Name }));
+  return (
+    <>
+      <PersonCompanyField
+        id="user-company"
+        companies={companies}
+        value={form.companyId}
+        onChange={set("companyId")}
+      />
+      <div className="wk-form-row">
+        <SelectField
+          id="user-role"
+          label="Role"
+          required
+          placeholder={hasCompany ? "Select role…" : "Choose a company first"}
+          options={roleOptions}
+          value={form.roleId}
+          onChange={set("roleId")}
+          disabled={!hasCompany}
+        />
+        {REPORTING_ROLES.includes(roleCode) ? (
+          <ReportsToField
+            id="user-reports-to"
+            forRole={roleCode}
+            companyId={needsCompany ? form.companyId : null}
+            personId={personId}
+            value={form.managerId}
+            onChange={set("managerId")}
+            enabled={hasCompany}
+          />
+        ) : <div />}
+      </div>
+    </>
+  );
+}
+
+function UserFields({
+  form, set, isEdit, roles, companies, needsCompany, personId,
+}) {
   const text = (key, id, label, extra = {}) => (
     <TextField id={id} label={label} value={form[key]} onChange={set(key)} {...extra} />
   );
   return (
     <>
+      <PlacementRow
+        form={form}
+        set={set}
+        roles={roles}
+        companies={companies}
+        needsCompany={needsCompany}
+        personId={personId}
+      />
       <div className="wk-form-row">
         {text("firstName", "user-first-name", "First name")}
         {text("lastName", "user-last-name", "Last name")}
@@ -77,15 +134,7 @@ function UserFields({
         hint: isEdit ? "Leave blank to keep the current password." : "At least 6 characters.",
       })}
       <div className="wk-form-row">
-        <SelectField
-          id="user-role"
-          label="Role"
-          required
-          placeholder="Select role…"
-          options={roleOptions}
-          value={form.roleId}
-          onChange={set("roleId")}
-        />
+        {text("displayName", "user-display-name", "Display name")}
         <SelectField
           id="user-status"
           label="Status"
@@ -94,15 +143,6 @@ function UserFields({
           onChange={(v) => set("isActive")(Number(v))}
         />
       </div>
-      <SelectField
-        id="user-company"
-        label="Company"
-        placeholder="Select company…"
-        options={companyOptions}
-        value={form.companyId}
-        onChange={set("companyId")}
-      />
-      {text("displayName", "user-display-name", "Display name")}
     </>
   );
 }
@@ -116,7 +156,10 @@ function nameOf(user) {
 export default function UserFormModal({
   user, roles, companies, onClose, onSaved, showToast,
 }) {
-  const userForm = useUserForm({ user, onSaved, showToast });
+  const needsCompany = useChoosesCompany();
+  const userForm = useUserForm({
+    user, onSaved, showToast, needsCompany,
+  });
   const footer = (
     <ModalFooter
       onCancel={onClose}
@@ -141,6 +184,8 @@ export default function UserFormModal({
         isEdit={userForm.isEdit}
         roles={roles}
         companies={companies}
+        needsCompany={needsCompany}
+        personId={user?.Id ?? null}
       />
     </Modal>
   );

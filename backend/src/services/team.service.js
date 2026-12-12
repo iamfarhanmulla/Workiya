@@ -35,8 +35,15 @@ async function checkKnown(companyId, table, ids, message) {
   }
 }
 
-// The manager must be an active manager of the company, not the person, not below them,
-// and higher up when both have designations.
+// Who someone of each kind may report to: an employee to a manager; a manager to a company
+// admin or a higher manager.
+const BOSS_ROLES = Object.freeze({
+  employee: [ROLES.MANAGER],
+  manager: [ROLES.ADMIN, ROLES.MANAGER],
+});
+
+// The boss must be active, in the company, of an allowed role, not the person, not below
+// them, and higher up when both have designations.
 async function checkManager(companyId, kind, personId, managerId, designation) {
   if (!managerId) {
     return;
@@ -45,8 +52,13 @@ async function checkManager(companyId, kind, personId, managerId, designation) {
     throw invalid("Someone cannot report to themselves.");
   }
   const [manager] = await teamRepository.peopleBasics(companyId, [Number(managerId)]);
-  if (!manager || manager.role_code !== ROLES.MANAGER || !manager.is_active) {
-    throw invalid("Choose an active manager of this company for \"Reports to\".");
+  if (!manager || !BOSS_ROLES[kind].includes(manager.role_code) || !manager.is_active) {
+    throw invalid(kind === "manager"
+      ? "Choose an active company admin or manager of this company for \"Reports to\"."
+      : "Choose an active manager of this company for \"Reports to\".");
+  }
+  if (manager.role_code === ROLES.ADMIN) {
+    return;
   }
   if (kind === "manager" && personId
     && await teamRepository.isBelow(companyId, Number(personId), Number(managerId))) {
@@ -158,6 +170,26 @@ async function takeOver(ctx, { fromUserId, toUserId }) {
   return moved;
 }
 
+// The people someone may report to. role: "EMPLOYEE" or "MANAGER"; personId: the person being
+// edited (left out, with everyone below them). A manager sees higher managers only when the
+// company uses team levels.
+async function reportsToOptions(companyId, role, personId) {
+  const kind = role === ROLES.MANAGER ? "manager" : "employee";
+  let roles = BOSS_ROLES[kind];
+  if (kind === "manager" && !(await getFeatures(companyId)).teamLevels) {
+    roles = [ROLES.ADMIN];
+  }
+  const rows = await teamRepository.reportsToCandidates(companyId, roles);
+  const below = personId && kind === "manager"
+    ? new Set((await teamRepository.teamOf(companyId, Number(personId))))
+    : new Set();
+  return rows
+    .filter((r) => r.id !== Number(personId) && !below.has(r.id))
+    .map((r) => ({
+      id: r.id, name: r.name, roleCode: r.role_code, designationName: r.designation_name ?? null,
+    }));
+}
+
 module.exports = {
-  checkPlacement, saveAreas, tree, takeOver,
+  checkPlacement, saveAreas, tree, takeOver, reportsToOptions,
 };

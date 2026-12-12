@@ -78,10 +78,6 @@ export function taskProgress(e) {
   return { done, total, pct: total > 0 ? Math.round((done / total) * 100) : 0 };
 }
 
-export function managerLabel(m) {
-  return m.CompanyName ? `${m.Name} (${m.CompanyName})` : m.Name;
-}
-
 // Request body and toast for the row's Activate / Deactivate button.
 export function statusChange(e) {
   return e.IsActive

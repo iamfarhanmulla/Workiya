@@ -36,7 +36,7 @@ export function TextField({
 
 // options: [{ value, label }]. placeholder adds an empty first option.
 export function SelectField({
-  id, label, required = false, value, onChange, options, placeholder, hint,
+  id, label, required = false, value, onChange, options, placeholder, hint, disabled = false,
 }) {
   return (
     <div className="wk-field">
@@ -46,6 +46,7 @@ export function SelectField({
         className="wk-select"
         required={required}
         value={value ?? ""}
+        disabled={disabled}
         aria-describedby={hint ? `${id}-hint` : undefined}
         onChange={(e) => onChange(e.target.value)}
       >

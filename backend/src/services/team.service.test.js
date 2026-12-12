@@ -191,6 +191,92 @@ describe("team.service checkPlacement: reports to", () => {
   });
 });
 
+describe("team.service checkPlacement: a company admin as boss", () => {
+  it("lets a manager report to an active company admin, whatever the designations", async () => {
+    // Arrange
+    teamRepository.peopleBasics.mockResolvedValue([
+      person({ id: 10, role_code: "ADMIN", designation_level: null }),
+    ]);
+    designationRepository.findById.mockResolvedValue(designation({ level: 1 }));
+
+    // Act / Assert
+    await expect(service.checkPlacement(2, "manager", 21, { managerId: 10, designationId: 8 }))
+      .resolves.toBeUndefined();
+  });
+
+  it("refuses a company admin as an employee's boss", async () => {
+    // Arrange
+    teamRepository.peopleBasics.mockResolvedValue([person({ id: 10, role_code: "ADMIN" })]);
+
+    // Act / Assert
+    await expect(service.checkPlacement(2, "employee", 30, { managerId: 10 }))
+      .rejects.toThrow("Choose an active manager of this company for \"Reports to\".");
+  });
+
+  it("refuses an employee as a manager's boss, naming both allowed roles", async () => {
+    // Arrange
+    teamRepository.peopleBasics.mockResolvedValue([person({ role_code: "EMPLOYEE" })]);
+
+    // Act / Assert
+    await expect(service.checkPlacement(2, "manager", null, { managerId: 22 }))
+      .rejects.toThrow("Choose an active company admin or manager of this company");
+  });
+});
+
+describe("team.service reportsToOptions", () => {
+  const ADMIN = {
+    id: 10, name: "Meera Shah", role_code: "ADMIN", designation_name: null,
+  };
+  const RSM = {
+    id: 21, name: "Arjun Rao", role_code: "MANAGER", designation_name: "RSM",
+  };
+  const ASM = {
+    id: 22, name: "Neha Joshi", role_code: "MANAGER", designation_name: "ASM",
+  };
+
+  it("offers an employee the company's managers", async () => {
+    // Arrange
+    teamRepository.reportsToCandidates.mockResolvedValue([RSM]);
+
+    // Act
+    const options = await service.reportsToOptions(2, "EMPLOYEE");
+
+    // Assert
+    expect(teamRepository.reportsToCandidates).toHaveBeenCalledWith(2, ["MANAGER"]);
+    expect(options).toEqual([{
+      id: 21, name: "Arjun Rao", roleCode: "MANAGER", designationName: "RSM",
+    }]);
+  });
+
+  it("offers a manager only the company admins without team levels", async () => {
+    // Arrange
+    getFeatures.mockResolvedValue({ teamLevels: false });
+    teamRepository.reportsToCandidates.mockResolvedValue([ADMIN]);
+
+    // Act
+    const options = await service.reportsToOptions(2, "MANAGER");
+
+    // Assert
+    expect(teamRepository.reportsToCandidates).toHaveBeenCalledWith(2, ["ADMIN"]);
+    expect(options.map((o) => o.roleCode)).toEqual(["ADMIN"]);
+  });
+
+  it("offers admins and managers with team levels, minus the person and their team", async () => {
+    // Arrange
+    getFeatures.mockResolvedValue({ teamLevels: true });
+    teamRepository.reportsToCandidates.mockResolvedValue([ADMIN, RSM, ASM]);
+    teamRepository.teamOf.mockResolvedValue([22]);
+
+    // Act
+    const options = await service.reportsToOptions(2, "MANAGER", 21);
+
+    // Assert
+    expect(teamRepository.reportsToCandidates).toHaveBeenCalledWith(2, ["ADMIN", "MANAGER"]);
+    expect(teamRepository.teamOf).toHaveBeenCalledWith(2, 21);
+    expect(options.map((o) => o.id)).toEqual([10]);
+  });
+});
+
 describe("team.service saveAreas", () => {
   it("does nothing when no area list is sent", async () => {
     // Arrange / Act
