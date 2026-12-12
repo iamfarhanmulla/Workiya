@@ -6,7 +6,7 @@ import Modal, { ModalFooter } from "@/components/Modal";
 import FormError from "@/components/FormError";
 import { SelectField, TextField } from "@/components/FormFields";
 import {
-  EMPTY_FORM, PLAN_OPTIONS, formProblem, toForm,
+  EMPTY_FORM, INDUSTRY_OPTIONS, PLAN_OPTIONS, formProblem, toBody, toForm,
 } from "./companyForm";
 
 const STATUS_OPTIONS = [{ value: 1, label: "Active" }, { value: 0, label: "Inactive" }];
@@ -19,19 +19,22 @@ function useCompanyForm({ company, onSaved, showToast }) {
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
 
   async function save() {
-    const problem = formProblem(form);
+    const problem = formProblem(form, isEdit);
     setError(problem);
     if (problem) return;
     setSaving(true);
     try {
+      const body = toBody(form, isEdit);
       const res = isEdit
-        ? await api.put(`/companies/${company.Id}`, form)
-        : await api.post("/companies", form);
+        ? await api.put(`/companies/${company.Id}`, body)
+        : await api.post("/companies", body);
       if (!res.data?.success) {
         setError(res.data?.message || "Failed to save.");
         return;
       }
-      onSaved(isEdit ? "Company updated successfully!" : "Company created successfully!");
+      // A new company: the server says how the industry setup and the admin invite went.
+      const created = res.data.message || "Company created successfully!";
+      onSaved(isEdit ? "Company updated successfully!" : created);
     } catch (err) {
       const message = getErrorMessage(err, "Failed to save.");
       setError(message);
@@ -46,7 +49,49 @@ function useCompanyForm({ company, onSaved, showToast }) {
   };
 }
 
-function CompanyFields({ form, set }) {
+function IndustryField({ form, set }) {
+  return (
+    <SelectField
+      id="company-industry"
+      label="Industry"
+      options={INDUSTRY_OPTIONS}
+      value={form.industry}
+      onChange={set("industry")}
+      hint="Sets up client types, designations, fields and words for this industry."
+    />
+  );
+}
+
+// Every company has a company admin. They are added with the company and emailed an invite
+// to set their own password.
+function AdminFields({ form, set }) {
+  const text = (key, id, label, extra = {}) => (
+    <TextField id={id} label={label} value={form[key]} onChange={set(key)} {...extra} />
+  );
+  return (
+    <section className="wk-detail-section" aria-labelledby="company-admin-heading">
+      <h3 className="wk-form-heading" id="company-admin-heading">Company admin</h3>
+      <div className="wk-form-row">
+        {text("adminFirstName", "company-admin-first", "First name", { required: true })}
+        {text("adminLastName", "company-admin-last", "Last name")}
+      </div>
+      <div className="wk-form-row">
+        {text("adminEmail", "company-admin-email", "Email", {
+          type: "email",
+          required: true,
+          placeholder: "admin@company.com",
+          hint: "We email them a link to set their password. It works for 7 days.",
+        })}
+        {text("adminPhone", "company-admin-phone", "Phone", {
+          type: "tel", placeholder: "+91 98765 43210",
+        })}
+      </div>
+    </section>
+  );
+}
+
+// isEdit: the industry is chosen only when creating (later: Settings → Industry & features).
+function CompanyFields({ form, set, isEdit }) {
   const text = (key, id, label, extra = {}) => (
     <TextField id={id} label={label} value={form[key]} onChange={set(key)} {...extra} />
   );
@@ -87,6 +132,8 @@ function CompanyFields({ form, set }) {
           onChange={(v) => set("isActive")(Number(v))}
         />
       </div>
+      {!isEdit && <IndustryField form={form} set={set} />}
+      {!isEdit && <AdminFields form={form} set={set} />}
     </>
   );
 }
@@ -114,7 +161,11 @@ export default function CompanyFormModal({
       footer={footer}
     >
       <FormError message={companyForm.error} />
-      <CompanyFields form={companyForm.form} set={companyForm.set} />
+      <CompanyFields
+        form={companyForm.form}
+        set={companyForm.set}
+        isEdit={companyForm.isEdit}
+      />
     </Modal>
   );
 }

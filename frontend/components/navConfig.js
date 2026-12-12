@@ -10,14 +10,28 @@ export const SETTINGS_LINKS = [
   { label: "Billing & plan", href: "/dashboard/billing", icon: "credit_card" },
 ];
 
-const PEOPLE = {
-  label: "People",
-  items: [
-    { label: "Users", href: "/dashboard/users" },
-    { label: "Managers", href: "/dashboard/managers" },
-    { label: "Employees", href: "/dashboard/employees" },
-  ],
-};
+const TEAM_STRUCTURE = { label: "Team structure", href: "/dashboard/team" };
+
+// features: the company's optional features (territory, teamLevels); see useCompanySetup.
+function people(features) {
+  return {
+    label: "People",
+    items: [
+      { label: "Users", href: "/dashboard/users" },
+      { label: "Managers", href: "/dashboard/managers" },
+      { label: "Employees", href: "/dashboard/employees" },
+      ...(features.teamLevels ? [TEAM_STRUCTURE] : []),
+    ],
+  };
+}
+
+function managerTeam(features) {
+  if (!features.teamLevels) return { label: "Team", href: "/dashboard/employees" };
+  return {
+    label: "Team",
+    items: [{ label: "Employees", href: "/dashboard/employees" }, TEAM_STRUCTURE],
+  };
+}
 
 const ATTENDANCE = {
   label: "Attendance",
@@ -27,21 +41,25 @@ const ATTENDANCE = {
   ],
 };
 
-export function buildNav(t, roleCode) {
+export function buildNav(t, roleCode, features = {}) {
   const dashboard = { label: "Dashboard", href: "/dashboard" };
   const accounts = { label: t("account.plural"), href: "/dashboard/accounts" };
   const activities = { label: t("activity.plural"), href: "/dashboard/activities" };
   const reports = { label: "Reports", href: "/dashboard/reports" };
+  const territory = features.territory
+    ? [{ label: "Territory", href: "/dashboard/territory" }] : [];
 
   switch (roleCode) {
     case "SUPER_ADMIN":
+      // The WorKiya admin works on any company, so the company pages are always there.
       return [dashboard, { label: "Companies", href: "/dashboard/companies" },
-        PEOPLE, accounts, activities, ATTENDANCE, reports];
+        people({ teamLevels: true }), accounts,
+        { label: "Territory", href: "/dashboard/territory" }, activities, ATTENDANCE, reports];
     case "ADMIN":
-      return [dashboard, PEOPLE, accounts, activities, ATTENDANCE, reports];
+      return [dashboard, people(features), accounts, ...territory, activities, ATTENDANCE,
+        reports];
     case "MANAGER":
-      return [dashboard, { label: "Team", href: "/dashboard/employees" },
-        accounts, activities, ATTENDANCE, reports];
+      return [dashboard, managerTeam(features), accounts, activities, ATTENDANCE, reports];
     case "EMPLOYEE":
       return [dashboard, accounts, activities, ATTENDANCE];
     default:

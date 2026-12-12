@@ -1,12 +1,36 @@
 "use client";
 
 import RowButton from "@/components/RowButton";
-import PersonCell, { ActiveState } from "@/components/PersonCell";
+import PersonCell from "@/components/PersonCell";
+import InviteStatusPill from "@/components/invites/InviteStatusPill";
+import InviteRowActions from "@/components/invites/InviteRowActions";
+import { isPendingInvite } from "@/components/invites/inviteStatus";
 import { fmtDate, personName } from "@/lib/format";
 
 const muted = (value) => value || <span className="wk-muted">—</span>;
 
-export default function UsersTable({ users, onEdit, onDelete }) {
+// A pending invite: Resend, Edit, Cancel invite. Otherwise Edit and Delete.
+function RowActions({ user, actions }) {
+  if (isPendingInvite(user)) {
+    return (
+      <InviteRowActions
+        row={user}
+        onResend={actions.onResend}
+        onEdit={actions.onEdit}
+        onCancel={actions.onCancelInvite}
+      />
+    );
+  }
+  return (
+    <div className="wk-row-actions">
+      <RowButton icon="edit" label="Edit" onClick={() => actions.onEdit(user)} />
+      <RowButton icon="delete" label="Delete" danger onClick={() => actions.onDelete(user.Id)} />
+    </div>
+  );
+}
+
+// actions: { onEdit, onDelete, onResend, onCancelInvite }.
+export default function UsersTable({ users, actions }) {
   return (
     <div className="wk-table-wrap">
       <table className="wk-table">
@@ -30,14 +54,9 @@ export default function UsersTable({ users, onEdit, onDelete }) {
               <td>{muted(u.CompanyName)}</td>
               <td>{muted(u.ManagerName?.trim())}</td>
               <td>{muted(u.PhoneNumber)}</td>
-              <td><ActiveState isActive={u.IsActive} /></td>
+              <td><InviteStatusPill row={u} /></td>
               <td>{muted(fmtDate(u.CreatedAtUtc))}</td>
-              <td className="col-actions">
-                <div className="wk-row-actions">
-                  <RowButton icon="edit" label="Edit" onClick={() => onEdit(u)} />
-                  <RowButton icon="delete" label="Delete" danger onClick={() => onDelete(u.Id)} />
-                </div>
-              </td>
+              <td className="col-actions"><RowActions user={u} actions={actions} /></td>
             </tr>
           ))}
         </tbody>

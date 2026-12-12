@@ -3,6 +3,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { api } from "@/lib/apiClient";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import UsersPage from "./page";
 
 jest.mock("@/lib/apiClient", () => ({
@@ -11,6 +12,8 @@ jest.mock("@/lib/apiClient", () => ({
     get: jest.fn(), post: jest.fn(), put: jest.fn(), delete: jest.fn(),
   },
 }));
+
+jest.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: jest.fn() }));
 
 const ok = (data) => Promise.resolve({ data: { success: true, data } });
 
@@ -38,15 +41,42 @@ const USERS = [
     ManagerName: "Asha Rao",
     IsActive: false,
   },
+  {
+    Id: 3,
+    FirstName: "Meera",
+    Email: "meera@x.in",
+    RoleId: 4,
+    RoleName: "Company Admin",
+    CompanyId: 5,
+    IsActive: false,
+    InviteStatus: "Invited",
+    InviteExpiresAt: "2099-01-01T00:00:00Z",
+  },
 ];
-const ROLES = [{ Id: 2, Name: "Manager" }, { Id: 3, Name: "Employee" }];
-const COMPANIES = [{ Id: 5, Name: "Sunrise Pharma", City: "Pune" }];
+const ROLES = [
+  { Id: 1, Name: "Super Admin", Code: "SUPER_ADMIN" },
+  { Id: 4, Name: "Company Admin", Code: "ADMIN" },
+  { Id: 2, Name: "Manager", Code: "MANAGER" },
+  { Id: 3, Name: "Employee", Code: "EMPLOYEE" },
+];
+const COMPANIES = [
+  { Id: 5, Name: "Sunrise Pharma", City: "Pune" },
+  { Id: 6, Name: "Medilife" },
+];
+// GET /team/reports-to: managers for an employee; admins (then managers) for a manager.
+const REPORTS_TO = {
+  EMPLOYEE: [{
+    id: 1, name: "Asha Rao", roleCode: "MANAGER", designationName: "Area Manager",
+  }],
+  MANAGER: [{ id: 9, name: "Kiran Admin", roleCode: "ADMIN" }],
+};
 
-function mockGets({ users = ok(USERS) } = {}) {
-  api.get.mockImplementation((path) => {
+function mockGets({ users = ok(USERS), reportsTo = REPORTS_TO } = {}) {
+  api.get.mockImplementation((path, config) => {
     if (path === "/users") return users;
     if (path === "/users/roles") return ok(ROLES);
     if (path === "/users/companies") return ok(COMPANIES);
+    if (path === "/team/reports-to") return ok(reportsTo[config.params.role]);
     return Promise.reject(new Error(path));
   });
 }
@@ -61,6 +91,7 @@ async function renderPage() {
 describe("UsersPage", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    useCurrentUser.mockReturnValue({ id: 1, roleCode: "SUPER_ADMIN" });
     mockGets();
   });
 
@@ -75,7 +106,7 @@ describe("UsersPage", () => {
     const table = screen.getByRole("table");
     expect(within(table).getByText("Ravi Kumar")).toBeInTheDocument();
     expect(within(table).queryByText("asha@x.in")).not.toBeInTheDocument();
-    expect(screen.getByText("Showing 1 of 2 users")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 of 3 users")).toBeInTheDocument();
   });
 
   it("asks for a password when adding, then creates the user", async () => {
@@ -85,6 +116,7 @@ describe("UsersPage", () => {
     await user.click(screen.getByRole("button", { name: "Add user" }));
     const dialog = within(screen.getByRole("dialog"));
     await user.type(dialog.getByLabelText(/^Email address/), "new@x.in");
+    await user.selectOptions(dialog.getByLabelText(/^Company/), "5");
     await user.selectOptions(dialog.getByLabelText(/^Role/), "3");
 
     // Act
@@ -117,6 +149,118 @@ describe("UsersPage", () => {
     expect(path).toBe("/users/2");
     expect(body).not.toHaveProperty("password");
     expect(body).toMatchObject({ email: "ravi@x.in", isActive: 0 });
+  });
+
+  it("asks a SUPER_ADMIN for the company first, then the employee's manager", async () => {
+    // Arrange
+    api.post.mockResolvedValue({ data: { success: true } });
+    const user = await renderPage();
+    await user.click(screen.getByRole("button", { name: "Add user" }));
+    const dialog = within(screen.getByRole("dialog"));
+    const roleBefore = dialog.getByLabelText(/^Role/).disabled;
+
+    // Act
+    await user.selectOptions(dialog.getByLabelText(/^Company/), "5");
+    await user.selectOptions(dialog.getByLabelText(/^Role/), "3");
+    await user.selectOptions(await dialog.findByLabelText("Reports to"), "1");
+    const managerOption = dialog.getByRole("option", { name: "Asha Rao · Area Manager" });
+    await user.type(dialog.getByLabelText(/^Email address/), "new@x.in");
+    await user.type(dialog.getByLabelText(/^Password/), "Secret#123");
+    await user.click(dialog.getByRole("button", { name: /Add user/ }));
+
+    // Assert
+    expect(roleBefore).toBe(true);
+    expect(api.get).toHaveBeenCalledWith("/team/reports-to", {
+      params: { role: "EMPLOYEE", companyId: "5" },
+    });
+    expect(managerOption.selected).toBe(true);
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/users", expect.objectContaining({
+      companyId: "5", roleId: "3", managerId: "1",
+    })));
+  });
+
+  it("sets a new manager under the company's only admin, fixed", async () => {
+    // Arrange
+    const user = await renderPage();
+    await user.click(screen.getByRole("button", { name: "Add user" }));
+    const dialog = within(screen.getByRole("dialog"));
+
+    // Act
+    await user.selectOptions(dialog.getByLabelText(/^Company/), "5");
+    await user.selectOptions(dialog.getByLabelText(/^Role/), "2");
+
+    // Assert
+    const boss = await dialog.findByLabelText("Reports to");
+    await waitFor(() => expect(boss).toHaveValue("9"));
+    expect(boss).toBeDisabled();
+    expect(dialog.getByText("The company has one admin, so this is set.")).toBeInTheDocument();
+  });
+
+  it("lets a manager choose among several admins and clears it on a new company", async () => {
+    // Arrange
+    mockGets({
+      reportsTo: {
+        ...REPORTS_TO,
+        MANAGER: [
+          { id: 9, name: "Kiran Admin", roleCode: "ADMIN" },
+          { id: 10, name: "Lata Admin", roleCode: "ADMIN" },
+        ],
+      },
+    });
+    const user = await renderPage();
+    await user.click(screen.getByRole("button", { name: "Add user" }));
+    const dialog = within(screen.getByRole("dialog"));
+    await user.selectOptions(dialog.getByLabelText(/^Company/), "5");
+    await user.selectOptions(dialog.getByLabelText(/^Role/), "2");
+    const boss = await dialog.findByLabelText("Reports to");
+    await waitFor(() => expect(boss).toHaveValue("9"));
+
+    // Act
+    await user.selectOptions(boss, "10");
+    const chosen = boss.value;
+    await user.selectOptions(dialog.getByLabelText(/^Company/), "6");
+
+    // Assert
+    expect(chosen).toBe("10");
+    expect(boss).toBeEnabled();
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/team/reports-to", {
+      params: { role: "MANAGER", companyId: "6" },
+    }));
+    await waitFor(() => expect(dialog.getByLabelText("Reports to")).toHaveValue("9"));
+  });
+
+  it("shows a company admin their own company, fixed, and no Super Admin role", async () => {
+    // Arrange
+    useCurrentUser.mockReturnValue({ id: 9, roleCode: "ADMIN" });
+    const user = await renderPage();
+
+    // Act
+    await user.click(screen.getByRole("button", { name: "Add user" }));
+    const dialog = within(screen.getByRole("dialog"));
+    await user.selectOptions(dialog.getByLabelText(/^Role/), "3");
+
+    // Assert
+    expect(dialog.getByLabelText(/^Company/)).toBeDisabled();
+    expect(dialog.getByLabelText(/^Company/)).toHaveDisplayValue("Sunrise Pharma — Pune");
+    expect(dialog.queryByRole("option", { name: "Super Admin" })).not.toBeInTheDocument();
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/team/reports-to", {
+      params: { role: "EMPLOYEE" },
+    }));
+  });
+
+  it("resends a pending invite from the list", async () => {
+    // Arrange
+    api.post.mockResolvedValue({ data: { success: true, message: "Invite sent again." } });
+    const user = await renderPage();
+    const row = screen.getByText("meera@x.in").closest("tr");
+
+    // Act
+    await user.click(within(row).getByRole("button", { name: "Resend invite" }));
+
+    // Assert
+    expect(row).toHaveTextContent(/Invited · \d+ days left/);
+    expect(api.post).toHaveBeenCalledWith("/invites/3/resend");
+    expect(await screen.findByText("Invite sent again.")).toBeInTheDocument();
   });
 
   it("deletes a user after confirmation", async () => {

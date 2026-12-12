@@ -1,7 +1,7 @@
 "use client";
 
 export default function AccountsHeader({
-  singular, plural, canManage, onAdd, onTransfer,
+  singular, plural, canManage, canImport, onImport, onAdd, onTransfer,
 }) {
   return (
     <div className="wk-page-hd">
@@ -15,6 +15,12 @@ export default function AccountsHeader({
       </div>
       {canManage && (
         <div className="wk-actions">
+          {canImport && (
+            <button type="button" className="wk-btn wk-btn--secondary" onClick={onImport}>
+              <span className="material-symbols-outlined" aria-hidden="true">upload_file</span>
+              Import from Excel
+            </button>
+          )}
           <button type="button" className="wk-btn wk-btn--secondary" onClick={onTransfer}>
             <span className="material-symbols-outlined" aria-hidden="true">swap_horiz</span>
             {`Transfer ${plural}`}

@@ -6,17 +6,17 @@ const t = (key) => `T:${key}`;
 const labels = (entries) => entries.map((e) => e.label);
 
 describe("buildNav", () => {
-  it("gives a SUPER_ADMIN companies, people and reports", () => {
+  it("gives a SUPER_ADMIN companies, people, territory and reports", () => {
     // Arrange / Act
     const nav = buildNav(t, "SUPER_ADMIN");
 
     // Assert
     expect(labels(nav)).toEqual([
-      "Dashboard", "Companies", "People", "T:account.plural", "T:activity.plural",
-      "Attendance", "Reports",
+      "Dashboard", "Companies", "People", "T:account.plural", "Territory",
+      "T:activity.plural", "Attendance", "Reports",
     ]);
     expect(nav.find((e) => e.label === "People").items.map((i) => i.href)).toEqual([
-      "/dashboard/users", "/dashboard/managers", "/dashboard/employees",
+      "/dashboard/users", "/dashboard/managers", "/dashboard/employees", "/dashboard/team",
     ]);
   });
 
@@ -47,6 +47,53 @@ describe("buildNav", () => {
     // Assert
     expect(labels(nav))
       .toEqual(["Dashboard", "T:account.plural", "T:activity.plural", "Attendance"]);
+  });
+
+  it("adds Territory and Team structure for an ADMIN when the company uses them", () => {
+    // Arrange / Act
+    const nav = buildNav(t, "ADMIN", { territory: true, teamLevels: true });
+
+    // Assert
+    expect(labels(nav)).toEqual([
+      "Dashboard", "People", "T:account.plural", "Territory", "T:activity.plural",
+      "Attendance", "Reports",
+    ]);
+    expect(nav.find((e) => e.label === "Territory").href).toBe("/dashboard/territory");
+    expect(nav.find((e) => e.label === "People").items.at(-1))
+      .toEqual({ label: "Team structure", href: "/dashboard/team" });
+  });
+
+  it("leaves Territory and Team structure out when the features are off", () => {
+    // Arrange / Act
+    const nav = buildNav(t, "ADMIN", { territory: false, teamLevels: false });
+
+    // Assert
+    expect(labels(nav)).not.toContain("Territory");
+    expect(labels(nav.find((e) => e.label === "People").items)).not.toContain("Team structure");
+  });
+
+  it("gives a MANAGER a Team group with Team structure when team levels are on", () => {
+    // Arrange / Act
+    const nav = buildNav(t, "MANAGER", { territory: true, teamLevels: true });
+
+    // Assert
+    expect(nav.find((e) => e.label === "Team")).toEqual({
+      label: "Team",
+      items: [
+        { label: "Employees", href: "/dashboard/employees" },
+        { label: "Team structure", href: "/dashboard/team" },
+      ],
+    });
+    expect(labels(nav)).not.toContain("Territory");
+  });
+
+  it("gives a SUPER_ADMIN Territory and Team structure even when the features are off", () => {
+    // Arrange / Act
+    const nav = buildNav(t, "SUPER_ADMIN", { territory: false, teamLevels: false });
+
+    // Assert
+    expect(nav.find((e) => e.label === "Territory").href).toBe("/dashboard/territory");
+    expect(labels(nav.find((e) => e.label === "People").items)).toContain("Team structure");
   });
 
   it("shows only the dashboard while the role is unknown", () => {

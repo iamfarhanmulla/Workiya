@@ -1,5 +1,7 @@
 const accountService = require("../services/account.service");
 const assignmentService = require("../services/accountAssignment.service");
+const clientImportService = require("../services/clientImport.service");
+const { requireCompanyId } = require("../services/companyContext");
 const { ok } = require("../utils/apiResponse");
 
 function requestContext(req) {
@@ -16,6 +18,33 @@ function accountId(req) {
 // GET /api/v1/accounts
 async function list(req, res) {
   return ok(res, await accountService.list(req.user, req.validated.query));
+}
+
+function importContext(req) {
+  return {
+    companyId: requireCompanyId(req.user, req.body.companyId),
+    userId: req.user.id,
+    ip: req.ip,
+    userAgent: (req.get("user-agent") || "").slice(0, 500),
+  };
+}
+
+// POST /api/v1/accounts/import/areas
+async function importAreas(req, res) {
+  const areas = await clientImportService.createAreas(importContext(req), req.body.areas);
+  return ok(res, areas, "Areas ready.");
+}
+
+// POST /api/v1/accounts/import
+async function importClients(req, res) {
+  res.set("Cache-Control", "no-store");
+  const result = await clientImportService.importBatch(importContext(req), req.body.rows);
+  return ok(res, result, `${result.imported} imported.`);
+}
+
+// GET /api/v1/accounts/type-counts
+async function typeCounts(req, res) {
+  return ok(res, await accountService.typeCounts(req.user, req.validated.query));
 }
 
 // GET /api/v1/accounts/:id
@@ -81,7 +110,10 @@ async function transferAssignments(req, res) {
 }
 
 module.exports = {
+  importAreas,
+  importClients,
   list,
+  typeCounts,
   getById,
   create,
   update,

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useSelector } from "react-redux";
 import { selectUser } from "@/store/authSlice";
 import { useTerminology } from "@/hooks/useTerminology";
+import { useCompanySetup } from "@/hooks/useCompanySetup";
 import { useTheme } from "@/components/ThemeProvider";
 import Dropdown from "@/components/Dropdown";
 import UserMenu from "@/components/UserMenu";
@@ -173,7 +174,8 @@ export default function TopNav() {
   const user = useSelector(selectUser);
   const { t } = useTerminology();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const entries = buildNav(t, user?.roleCode);
+  const { features } = useCompanySetup();
+  const entries = buildNav(t, user?.roleCode, features);
   const showSettings = SETTINGS_ROLES.includes(user?.roleCode);
 
   return (

@@ -11,10 +11,29 @@ export const PLAN_LABELS = {
 
 export const PLAN_OPTIONS = PLANS.map((p) => ({ value: p, label: PLAN_LABELS[p] }));
 
+// Ready-made setups (backend industryTemplates). Chosen once, when the company is created;
+// the SUPER_ADMIN can change it later in Settings → Industry & features.
+export const INDUSTRY_OPTIONS = [
+  { value: "", label: "Choose later" },
+  { value: "PHARMA", label: "Pharma" },
+  { value: "FMCG", label: "FMCG / Distribution" },
+  { value: "FIELD_SERVICE", label: "Field service" },
+  { value: "FINANCE", label: "Insurance / Finance" },
+  { value: "GENERAL", label: "Other / General" },
+];
+
 export const STATUS_FILTER_OPTIONS = [
   { value: "Active", label: "Active" },
   { value: "Inactive", label: "Inactive" },
 ];
+
+// The company admin, asked for only when creating: every company has one. They get an
+// invite email to set their own password.
+export const EMPTY_ADMIN = Object.freeze({
+  adminFirstName: "", adminLastName: "", adminEmail: "", adminPhone: "",
+});
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const EMPTY_FORM = {
   name: "",
@@ -25,7 +44,9 @@ export const EMPTY_FORM = {
   city: "",
   country: "",
   plan: "STARTUP",
+  industry: "",
   isActive: 1,
+  ...EMPTY_ADMIN,
 };
 
 export const ALL_FILTERS = { search: "", plan: "All", status: "All" };
@@ -40,13 +61,33 @@ export function toForm(company) {
     city: company.City || "",
     country: company.Country || "",
     plan: company.Plan || "STARTUP",
+    industry: "",
     isActive: company.IsActive ? 1 : 0,
+    ...EMPTY_ADMIN,
   };
 }
 
+// POST / PUT body. Creating also sends the company admin, and the industry when chosen.
+export function toBody(form, isEdit) {
+  const {
+    industry, adminFirstName, adminLastName, adminEmail, adminPhone, ...rest
+  } = form;
+  if (isEdit) return rest;
+  const admin = {
+    firstName: adminFirstName.trim(),
+    lastName: adminLastName.trim(),
+    email: adminEmail.trim(),
+    phoneNumber: adminPhone.trim(),
+  };
+  return industry ? { ...rest, industry, admin } : { ...rest, admin };
+}
+
 // The first reason the form cannot be saved, or "".
-export function formProblem(form) {
+export function formProblem(form, isEdit = false) {
   if (!form.name) return "Company name is required.";
+  if (isEdit) return "";
+  if (!form.adminFirstName.trim()) return "Enter the company admin's first name.";
+  if (!EMAIL_PATTERN.test(form.adminEmail.trim())) return "Enter the company admin's email.";
   return "";
 }
 

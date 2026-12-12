@@ -105,7 +105,6 @@ function EmployeeDialogs({ page }) {
         <EmployeeFormModal
           employee={page.dialog.employee}
           companies={page.companies}
-          managers={page.managers}
           onClose={page.closeDialog}
           onSaved={page.saved}
           showToast={page.showToast}
@@ -115,7 +114,6 @@ function EmployeeDialogs({ page }) {
         <InviteModal
           inviteRole="EMPLOYEE"
           user={page.user}
-          managers={page.managers}
           companies={page.companies}
           onClose={invites.closeInvite}
           onSent={invites.sent}

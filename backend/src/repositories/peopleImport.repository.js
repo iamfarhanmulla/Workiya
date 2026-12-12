@@ -27,6 +27,21 @@ async function managersByEmail(companyId, emails) {
   return new Map(rows.map((r) => [r.email, r.id]));
 }
 
+// The company's designations (lower-cased name -> { id, access }) and branches (name -> id).
+async function placeLookups(companyId) {
+  const [designations, branches] = await Promise.all([
+    db.query(`SELECT id, lower(name) AS name, access_role FROM designations
+      WHERE company_id = @companyId AND NOT is_deleted`, { companyId }),
+    db.query(`SELECT id, lower(name) AS name FROM branches
+      WHERE company_id = @companyId AND NOT is_deleted`, { companyId }),
+  ]);
+  return {
+    designations: new Map(designations.rows
+      .map((r) => [r.name, { id: r.id, access: r.access_role }])),
+    branches: new Map(branches.rows.map((r) => [r.name, r.id])),
+  };
+}
+
 // Emails sent in the last `hours`: every invite link and reset code is one email.
 async function emailsSentSince(hours) {
   const { rows } = await db.query(`
@@ -88,5 +103,11 @@ async function deleteLinks(userId) {
 }
 
 module.exports = {
-  existingEmails, managersByEmail, emailsSentSince, findNotSent, countNotSent, deleteLinks,
+  existingEmails,
+  managersByEmail,
+  placeLookups,
+  emailsSentSince,
+  findNotSent,
+  countNotSent,
+  deleteLinks,
 };

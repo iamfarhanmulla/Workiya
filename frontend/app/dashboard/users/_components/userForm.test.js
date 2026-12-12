@@ -52,6 +52,17 @@ describe("formProblem", () => {
   });
 });
 
+describe("formProblem for a SUPER_ADMIN", () => {
+  it("asks for the company before anything else", () => {
+    // Arrange
+    const form = { ...EMPTY_FORM, email: "a@b.in", roleId: 2 };
+
+    // Act / Assert
+    expect(formProblem(form, true, true)).toBe("Company is required.");
+    expect(formProblem({ ...form, companyId: 5 }, true, true)).toBe("");
+  });
+});
+
 describe("toBody", () => {
   it("leaves out an empty password when editing, keeps it when adding", () => {
     // Arrange

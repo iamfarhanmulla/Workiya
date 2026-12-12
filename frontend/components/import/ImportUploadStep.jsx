@@ -25,7 +25,8 @@ export function FileIcon({ name }) {
   );
 }
 
-function DropZone({ onFile, busy }) {
+// The file drop area; hint: the line under it (file kinds and size).
+export function DropZone({ onFile, busy, hint }) {
   const [over, setOver] = useState(false);
   const take = (files) => {
     if (files && files[0]) onFile(files[0]);
@@ -46,7 +47,7 @@ function DropZone({ onFile, busy }) {
     >
       <span className="material-symbols-outlined big" aria-hidden="true">cloud_upload</span>
       <b>{busy ? "Reading the file…" : "Drop your filled file here, or choose a file"}</b>
-      <span className="hint">{`.xlsx or .csv · up to ${MAX_ROWS} people per file`}</span>
+      <span className="hint">{hint ?? `.xlsx or .csv · up to ${MAX_ROWS} people per file`}</span>
       <input
         type="file"
         aria-label="Choose a file"

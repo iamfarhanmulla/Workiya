@@ -29,6 +29,19 @@ const BASE_FROM = `
   LEFT JOIN roles r ON r.id = u.role_id`;
 const MANAGER_JOIN = "LEFT JOIN users m ON m.id = u.manager_id";
 
+// Place in the organisation: designation (title and level), branch / HQ and covered areas.
+const ORG_COLUMNS = `u.designation_id AS "DesignationId", dsg.name AS "DesignationName",
+  dsg.level AS "DesignationLevel", u.branch_id AS "BranchId", br.name AS "BranchName",
+  COALESCE((SELECT json_agg(json_build_object('id', ar.id, 'name', ar.name)
+              ORDER BY ar.name)
+            FROM area_assignments aa
+            JOIN areas ar ON ar.company_id = aa.company_id AND ar.id = aa.area_id
+              AND NOT ar.is_deleted
+            WHERE aa.user_id = u.id AND NOT aa.is_deleted), '[]'::json) AS "Areas"`;
+const ORG_JOIN = `LEFT JOIN designations dsg ON dsg.company_id = u.company_id
+    AND dsg.id = u.designation_id
+  LEFT JOIN branches br ON br.company_id = u.company_id AND br.id = u.branch_id`;
+
 // Invite state: null once accepted (or never invited), "NotSent" before any link was emailed
 // (an import or "send later"), "Invited" while the newest link works, "Expired" after it
 // lapses. MustChangePassword: still on a temporary password an admin gave out.
@@ -58,22 +71,22 @@ const SELECTS = Object.freeze({
     ${INVITE_COLUMNS}
     ${BASE_FROM} ${MANAGER_JOIN} ${INVITE_JOIN}`,
   [KINDS.EMPLOYEE]: `SELECT u.id AS "Id", ${PERSON_COLUMNS}, ${COMPANY_COLUMNS},
-    ${ROLE_COLUMNS}, ${MANAGER_COLUMNS}, ${STATE_COLUMNS},
+    ${ROLE_COLUMNS}, ${MANAGER_COLUMNS}, ${STATE_COLUMNS}, ${ORG_COLUMNS},
     (SELECT count(*) FROM activities a
       WHERE a.assigned_to = u.id AND NOT a.is_deleted) AS "TaskCount",
     (SELECT count(*) FROM activities a
       WHERE a.assigned_to = u.id AND a.status = @completedStatus AND NOT a.is_deleted)
       AS "TaskDone",
     ${INVITE_COLUMNS}
-    ${BASE_FROM} ${MANAGER_JOIN} ${INVITE_JOIN}`,
+    ${BASE_FROM} ${MANAGER_JOIN} ${ORG_JOIN} ${INVITE_JOIN}`,
   [KINDS.MANAGER]: `SELECT u.id AS "Id", ${PERSON_COLUMNS}, ${COMPANY_COLUMNS},
-    ${ROLE_COLUMNS}, ${STATE_COLUMNS},
+    ${ROLE_COLUMNS}, ${MANAGER_COLUMNS}, ${STATE_COLUMNS}, ${ORG_COLUMNS},
     (SELECT count(*) FROM users e
       WHERE e.manager_id = u.id AND NOT e.is_deleted) AS "EmployeeCount",
     (SELECT count(*) FROM activities a
       WHERE a.assigned_by = u.id AND NOT a.is_deleted) AS "TaskCount",
     ${INVITE_COLUMNS}
-    ${BASE_FROM} ${INVITE_JOIN}`,
+    ${BASE_FROM} ${MANAGER_JOIN} ${ORG_JOIN} ${INVITE_JOIN}`,
 });
 
 // Columns each screen may change: [column, parameter name in `values`].
@@ -88,11 +101,13 @@ const UPDATE_COLUMNS = Object.freeze({
     ["first_name", "firstName"], ["middle_name", "middleName"], ["last_name", "lastName"],
     ["display_name", "displayName"], ["email", "email"], ["phone_number", "phoneNumber"],
     ["company_id", "companyId"], ["manager_id", "managerId"], ["is_active", "isActive"],
+    ["designation_id", "designationId"], ["branch_id", "branchId"],
   ],
   [KINDS.MANAGER]: [
     ["first_name", "firstName"], ["middle_name", "middleName"], ["last_name", "lastName"],
     ["display_name", "displayName"], ["email", "email"], ["phone_number", "phoneNumber"],
-    ["company_id", "companyId"], ["is_active", "isActive"],
+    ["company_id", "companyId"], ["manager_id", "managerId"], ["is_active", "isActive"],
+    ["designation_id", "designationId"], ["branch_id", "branchId"],
   ],
 });
 
@@ -188,6 +203,8 @@ async function insert(fields) {
     displayName: fields.displayName || null,
     phoneNumber: fields.phoneNumber || null,
     mustChangePassword: fields.mustChangePassword === true,
+    designationId: fields.designationId || null,
+    branchId: fields.branchId || null,
     createdBy: fields.createdBy ?? null,
   };
   const { rows } = await db.query(`
@@ -195,12 +212,13 @@ async function insert(fields) {
       (company_id, role_id, manager_id, username, email,
        password_hash, password_salt, password_iterations,
        first_name, middle_name, last_name, display_name, phone_number,
-       status, is_active, must_change_password, created_by, updated_by)
+       status, is_active, must_change_password, designation_id, branch_id,
+       created_by, updated_by)
     VALUES
       (@companyId, @roleId, @managerId, @username, @email,
        @passwordHash, @passwordSalt, @passwordIterations,
        @firstName, @middleName, @lastName, @displayName, @phoneNumber,
-       1, true, @mustChangePassword, @createdBy, @createdBy)
+       1, true, @mustChangePassword, @designationId, @branchId, @createdBy, @createdBy)
     RETURNING id
   `, params);
   return rows[0].id;
@@ -208,12 +226,16 @@ async function insert(fields) {
 
 // Only the columns of `kind` are written; missing values become NULL, as before, except
 // isActive, which defaults to active, and company_id, which is kept.
+// values.clearPlacement: the person moved company, so the old designation and HQ go.
 async function update(kind, actor, id, values) {
   const params = { id, updatedBy: actor.id };
   const sets = UPDATE_COLUMNS[kind].map(([column, name]) => {
     params[name] = name === "isActive" ? toFlag(values.isActive) : values[name] ?? null;
     return setClause(column, name);
   });
+  if (values.clearPlacement && kind === KINDS.USER) {
+    sets.push("designation_id = NULL", "branch_id = NULL");
+  }
   const scope = scopeFor(kind, actor, params);
   const { rowCount } = await db.query(`
     UPDATE users SET ${sets.join(", ")}, updated_at = now(), updated_by = @updatedBy

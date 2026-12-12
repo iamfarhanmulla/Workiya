@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import { getErrorMessage } from "@/lib/apiClient";
+import { useCompanySetup } from "@/hooks/useCompanySetup";
 import SettingsModal from "./SettingsModal";
 import { CheckboxField, TextField } from "./FormBits";
 import {
   DATA_TYPES, OPTION_TYPES, parseOptions, saveCustomField, toCamelKey,
 } from "./settingsApi";
 
-function buildForm(field) {
+function buildForm(field, clientTypeIds) {
   return {
+    clientTypeIds: field?.clientTypeIds ?? clientTypeIds ?? [],
     label: field?.label || "",
     fieldKey: field?.fieldKey || "",
     dataType: field?.dataType || "TEXT",
@@ -40,6 +42,9 @@ function toBody(form, isEdit, entityType) {
     sortOrder: Number(form.sortOrder),
     isActive: form.isActive,
   };
+  if (entityType === "ACCOUNT") {
+    common.clientTypeIds = form.clientTypeIds.length > 0 ? form.clientTypeIds : null;
+  }
   if (isEdit) return common;
   return {
     entityType, fieldKey: form.fieldKey, dataType: form.dataType, ...common,
@@ -82,7 +87,34 @@ function FieldFlags({ form, set }) {
   );
 }
 
-function FieldForm({ form, isEdit, set }) {
+// Which client types a client field shows on; none ticked = every type.
+function ClientTypeChecks({ form, set, companyId }) {
+  const { clientTypes } = useCompanySetup(companyId);
+  if (clientTypes.length === 0) return null;
+  const toggle = (id, on) => set("clientTypeIds")(on
+    ? [...form.clientTypeIds, id] : form.clientTypeIds.filter((x) => x !== id));
+  return (
+    <fieldset className="wk-field" style={{ border: 0, padding: 0, margin: 0 }}>
+      <legend className="wk-label">Shows on</legend>
+      <div className="wk-flag-row">
+        {clientTypes.map((t) => (
+          <CheckboxField
+            key={t.id}
+            id={`cf-type-${t.id}`}
+            label={t.plural}
+            checked={form.clientTypeIds.includes(t.id)}
+            onChange={(on) => toggle(t.id, on)}
+          />
+        ))}
+      </div>
+      <p className="wk-help">Tick none to show it on every type.</p>
+    </fieldset>
+  );
+}
+
+function FieldForm({
+  form, isEdit, set, entityType, companyId,
+}) {
   return (
     <>
       <div className="wk-form-row">
@@ -122,16 +154,19 @@ function FieldForm({ form, isEdit, set }) {
           onChange={set("optionsText")}
         />
       )}
+      {entityType === "ACCOUNT" && (
+        <ClientTypeChecks form={form} set={set} companyId={companyId} />
+      )}
       <FieldFlags form={form} set={set} />
     </>
   );
 }
 
 export default function CustomFieldModal({
-  entityType, field, companyId, title, notify, onClose, onSaved,
+  entityType, field, companyId, title, notify, onClose, onSaved, clientTypeIds,
 }) {
   const isEdit = !!field;
-  const [form, setForm] = useState(() => buildForm(field));
+  const [form, setForm] = useState(() => buildForm(field, clientTypeIds));
   const [keyTouched, setKeyTouched] = useState(isEdit);
   const [saving, setSaving] = useState(false);
 
@@ -170,7 +205,13 @@ export default function CustomFieldModal({
       onClose={onClose}
       onSave={handleSave}
     >
-      <FieldForm form={form} isEdit={isEdit} set={set} />
+      <FieldForm
+        form={form}
+        isEdit={isEdit}
+        set={set}
+        entityType={entityType}
+        companyId={companyId}
+      />
     </SettingsModal>
   );
 }

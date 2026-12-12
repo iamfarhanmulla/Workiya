@@ -6,6 +6,15 @@ import { api } from "@/lib/apiClient";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import EmployeesPage from "./page";
 
+// Designation / HQ / areas and "Reports to" have their own tests; here they stay hidden.
+jest.mock("@/components/people/PlacementFields", () => ({
+  ...jest.requireActual("@/components/people/PlacementFields"),
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock("@/hooks/useCompanySetup", () => ({
+  useCompanySetup: () => ({ features: {}, designations: [], clientTypes: [] }),
+}));
 jest.mock("@/lib/apiClient", () => ({
   ...jest.requireActual("@/lib/apiClient"),
   api: {
@@ -62,13 +71,14 @@ const EMPLOYEES = [
   },
 ];
 const COMPANIES = [{ Id: 5, Name: "Sunrise Pharma" }, { Id: 6, Name: "Moonlight Labs" }];
-const MANAGERS = [{ Id: 9, Name: "Meena Iyer", CompanyName: "Moonlight Labs" }];
+// GET /team/reports-to?role=EMPLOYEE: the managers an employee can report to.
+const REPORTS_TO = [{ id: 9, name: "Meena Iyer", roleCode: "MANAGER" }];
 
 function mockGets({ employees = ok(EMPLOYEES) } = {}) {
   api.get.mockImplementation((path) => {
     if (path === "/employees") return employees;
     if (path === "/users/companies") return ok(COMPANIES);
-    if (path === "/employees/managers-list") return ok(MANAGERS);
+    if (path === "/team/reports-to") return ok(REPORTS_TO);
     return Promise.reject(new Error(path));
   });
 }
@@ -117,7 +127,9 @@ describe("EmployeesPage", () => {
     const suggested = password.value;
     const notice = dialog.getByText(/must choose a new password/);
     await user.type(dialog.getByLabelText(/^Email address/), "new@x.in");
-    await user.selectOptions(dialog.getByLabelText("Manager"), "9");
+    await dialog.findByRole("option", { name: "Meena Iyer · Manager" });
+    await user.selectOptions(dialog.getByLabelText("Reports to"), "9");
+    const company = dialog.getByLabelText(/^Company/);
     await user.clear(password);
 
     // Act
@@ -128,6 +140,8 @@ describe("EmployeesPage", () => {
 
     // Assert
     expect(suggested).toMatch(/^[A-Za-z]+-[A-Za-z]+-\d{4}$/);
+    expect(company).toBeDisabled();
+    expect(api.get).toHaveBeenCalledWith("/team/reports-to", { params: { role: "EMPLOYEE" } });
     expect(notice).toHaveTextContent("you won't know their real one");
     expect(firstError).toHaveTextContent("Password is required for new employee.");
     const expected = expect.objectContaining({
@@ -209,6 +223,7 @@ describe("EmployeesPage", () => {
     const dialog = within(screen.getByRole("dialog"));
     await user.type(dialog.getByLabelText(/^First name/), "Nina");
     await user.type(dialog.getByLabelText(/^Work email/), "n@x.in");
+    await dialog.findByRole("option", { name: "Meena Iyer · Manager" });
     await user.selectOptions(dialog.getByLabelText("Reports to"), "9");
 
     // Act

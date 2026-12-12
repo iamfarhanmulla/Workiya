@@ -27,12 +27,12 @@ async function insertPerson(tx, user, { invited = true, mustChangePassword = fal
     INSERT INTO users
       (company_id, role_id, manager_id, username, email,
        password_hash, password_salt, password_iterations,
-       first_name, last_name, display_name, phone_number,
+       first_name, last_name, display_name, phone_number, designation_id, branch_id,
        status, is_active, invited_at, must_change_password, created_by, updated_by)
     VALUES
       (@companyId, @roleId, @managerId, @username, @email,
        @passwordHash, '', 0,
-       @firstName, @lastName, @displayName, @phoneNumber,
+       @firstName, @lastName, @displayName, @phoneNumber, @designationId, @branchId,
        1, true, CASE WHEN @invited THEN now() END, @mustChangePassword, @createdBy, @createdBy)
     RETURNING id
   `, {
@@ -47,6 +47,8 @@ async function insertPerson(tx, user, { invited = true, mustChangePassword = fal
     lastName: user.lastName || "",
     displayName: [user.firstName, user.lastName].filter(Boolean).join(" "),
     phoneNumber: user.phoneNumber || null,
+    designationId: user.designationId ?? null,
+    branchId: user.branchId ?? null,
     invited,
     mustChangePassword,
     createdBy: user.createdBy,

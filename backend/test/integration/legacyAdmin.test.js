@@ -11,6 +11,9 @@ const SUPER_ADMIN_IN_GLOBEX = 50;
 // The keys the frontend reads from each legacy endpoint (contract: unchanged, plus the
 // invite state).
 const INVITE_KEYS = ["InvitedAt", "InviteExpiresAt", "InviteStatus", "MustChangePassword"];
+const ORG_KEYS = [
+  "DesignationId", "DesignationName", "DesignationLevel", "BranchId", "BranchName", "Areas",
+];
 const USER_KEYS = [
   "Id", "CompanyId", "CompanyName", "RoleId", "RoleName", "ManagerId", "ManagerName",
   "Username", "Email", "FirstName", "MiddleName", "LastName", "DisplayName", "PhoneNumber",
@@ -21,12 +24,13 @@ const EMPLOYEE_KEYS = [
   "Id", "FirstName", "MiddleName", "LastName", "DisplayName", "Email", "PhoneNumber",
   "ProfilePhotoUrl", "CompanyId", "CompanyName", "RoleId", "RoleName", "ManagerId",
   "ManagerName", "Status", "IsActive", "CreatedAtUtc", "UpdatedAtUtc", "TaskCount", "TaskDone",
-  ...INVITE_KEYS,
+  ...INVITE_KEYS, ...ORG_KEYS,
 ];
 const MANAGER_KEYS = [
   "Id", "FirstName", "MiddleName", "LastName", "DisplayName", "Email", "PhoneNumber",
   "ProfilePhotoUrl", "CompanyId", "CompanyName", "RoleId", "RoleName", "Status", "IsActive",
-  "CreatedAtUtc", "UpdatedAtUtc", "EmployeeCount", "TaskCount", ...INVITE_KEYS,
+  "CreatedAtUtc", "UpdatedAtUtc", "EmployeeCount", "TaskCount", "ManagerId", "ManagerName",
+  ...INVITE_KEYS, ...ORG_KEYS,
 ];
 const COMPANY_KEYS = [
   "Id", "Name", "Key", "LogoUrl", "ContactEmail", "ContactPhone", "Address", "City",

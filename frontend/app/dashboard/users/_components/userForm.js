@@ -37,8 +37,10 @@ export function toForm(user) {
   };
 }
 
-// The first reason the form cannot be saved, or "".
-export function formProblem(form, isEdit) {
+// The first reason the form cannot be saved, or "". needsCompany: the person saving
+// (a SUPER_ADMIN) must pick the company; a company admin always adds to their own.
+export function formProblem(form, isEdit, needsCompany = false) {
+  if (needsCompany && !form.companyId) return "Company is required.";
   if (!form.email) return "Email is required.";
   if (!form.roleId) return "Role is required.";
   if (!isEdit && !form.password) return "Password is required.";

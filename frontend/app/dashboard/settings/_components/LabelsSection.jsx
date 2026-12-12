@@ -15,6 +15,10 @@ const KEY_LABELS = {
   "submission.plural": "Submissions (many)",
   "rep.singular": "Field person (one), e.g. Rep, MR, Agent",
   "rep.plural": "Field people (many)",
+  "branch.singular": "Branch (one), e.g. HQ, Depot",
+  "branch.plural": "Branches (many)",
+  "area.singular": "Area (one), e.g. Beat, Zone",
+  "area.plural": "Areas (many)",
 };
 
 function pickLabels(source) {
@@ -61,7 +65,7 @@ function LabelInputs({ labels, disabled, onChange }) {
 }
 
 export default function LabelsSection({ companyId, notify }) {
-  const { reload } = useTerminology();
+  const { reload } = useTerminology(companyId);
   const { labels, setLabels, loading } = useCompanyLabels(companyId, notify);
   const [saving, setSaving] = useState(false);
 

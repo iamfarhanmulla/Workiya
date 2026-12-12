@@ -5,6 +5,11 @@ import { api, getErrorMessage } from "@/lib/apiClient";
 import Modal, { ModalFooter } from "@/components/Modal";
 import FormError from "@/components/FormError";
 import { SelectField, TextField } from "@/components/FormFields";
+import PlacementFields from "@/components/people/PlacementFields";
+import ReportsToField from "@/components/people/ReportsToField";
+import PersonCompanyField, {
+  changeOf, useChoosesCompany,
+} from "@/components/people/PersonCompanyField";
 import { suggestPassword } from "@/components/invites/TempPasswordField";
 import AdminPasswordInput, { TempPasswordNotice } from "@/components/invites/AdminPasswordInput";
 import {
@@ -20,7 +25,7 @@ function useManagerForm({ manager, onSaved, showToast }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const isEdit = Boolean(manager);
-  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
+  const set = (key) => (value) => setForm((f) => ({ ...f, ...changeOf(key, value) }));
 
   async function save() {
     const problem = formProblem(form, isEdit);
@@ -51,14 +56,42 @@ function useManagerForm({ manager, onSaved, showToast }) {
   };
 }
 
+// Company first, then who the manager reports to: the company admin (chosen by default and
+// fixed when there is only one), or a higher manager when the company uses team levels.
+function CompanyAndBoss({
+  form, set, companies, selfId,
+}) {
+  const chooses = useChoosesCompany();
+  return (
+    <div className="wk-form-row">
+      <PersonCompanyField
+        id="manager-company"
+        companies={companies}
+        value={form.companyId}
+        onChange={set("companyId")}
+      />
+      <ReportsToField
+        id="manager-reports-to"
+        forRole="MANAGER"
+        companyId={chooses ? form.companyId : null}
+        personId={selfId ?? null}
+        value={form.managerId}
+        onChange={set("managerId")}
+        enabled={!chooses || Boolean(form.companyId)}
+      />
+    </div>
+  );
+}
+
 function ManagerFields({
-  form, set, isEdit, companies, showToast,
+  form, set, isEdit, companies, showToast, selfId,
 }) {
   const text = (key, id, label, extra = {}) => (
     <TextField id={id} label={label} value={form[key]} onChange={set(key)} {...extra} />
   );
   return (
     <>
+      <CompanyAndBoss form={form} set={set} companies={companies} selfId={selfId} />
       <div className="wk-form-row">
         {text("firstName", "manager-first-name", "First name")}
         {text("lastName", "manager-last-name", "Last name")}
@@ -74,23 +107,14 @@ function ManagerFields({
         onChange={set("password")}
         showToast={showToast}
       />
-      <div className="wk-form-row">
-        <SelectField
-          id="manager-company"
-          label="Company"
-          placeholder="Select company…"
-          options={companies.map((c) => ({ value: c.Id, label: c.Name }))}
-          value={form.companyId}
-          onChange={set("companyId")}
-        />
-        <SelectField
-          id="manager-status"
-          label="Status"
-          options={STATUS_OPTIONS}
-          value={form.isActive}
-          onChange={(v) => set("isActive")(Number(v))}
-        />
-      </div>
+      <SelectField
+        id="manager-status"
+        label="Status"
+        options={STATUS_OPTIONS}
+        value={form.isActive}
+        onChange={(v) => set("isActive")(Number(v))}
+      />
+      <PlacementFields kind="manager" form={form} set={set} idPrefix="manager" />
     </>
   );
 }
@@ -125,6 +149,7 @@ export default function ManagerFormModal({
         isEdit={isEdit}
         companies={companies}
         showToast={showToast}
+        selfId={manager?.Id}
       />
       {!isEdit && <TempPasswordNotice />}
     </Modal>

@@ -41,6 +41,8 @@ describe("peopleSheet", () => {
         phone: "",
         role: "Employee",
         managerEmail: "ravi@acme.test",
+        designation: "",
+        hq: "",
       },
       {
         row: 5,
@@ -50,6 +52,8 @@ describe("peopleSheet", () => {
         phone: "",
         role: "Manager",
         managerEmail: "",
+        designation: "",
+        hq: "",
       },
     ]);
   });

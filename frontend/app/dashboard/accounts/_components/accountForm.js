@@ -18,7 +18,19 @@ export const BLANK_FORM = {
   photoUrl: "",
   companyId: "",
   extraFields: {},
+  clientTypeId: "",
+  categoryId: "",
+  areaId: "",
 };
+
+// Client type, category and area are ids; "" in the form means none.
+const CLASS_KEYS = ["clientTypeId", "categoryId", "areaId"];
+
+// A custom field limited to some client types shows only on clients of those types.
+export function fieldsForType(fields, clientTypeId) {
+  const id = Number(clientTypeId) || null;
+  return fields.filter((f) => !f.clientTypeIds?.length || (id && f.clientTypeIds.includes(id)));
+}
 
 // photoUrl has no input yet; it is carried through so an edit does not clear a stored photo.
 const TEXT_KEYS = [
@@ -42,6 +54,9 @@ export function toForm(account) {
   form.longitude = valueOrBlank(account.longitude);
   form.companyId = valueOrBlank(account.companyId);
   form.extraFields = { ...(account.extraFields || {}) };
+  CLASS_KEYS.forEach((key) => {
+    form[key] = valueOrBlank(account[key]);
+  });
   return form;
 }
 
@@ -67,7 +82,10 @@ export function toBody(form, { includeCompany, fields = [] }) {
   });
   body.latitude = toNumberOrNull(form.latitude);
   body.longitude = toNumberOrNull(form.longitude);
-  body.extraFields = activeExtraFields(form.extraFields, fields);
+  body.extraFields = activeExtraFields(form.extraFields, fieldsForType(fields, form.clientTypeId));
+  CLASS_KEYS.forEach((key) => {
+    body[key] = form[key] === "" ? null : Number(form[key]);
+  });
   if (includeCompany && form.companyId) body.companyId = Number(form.companyId);
   return body;
 }

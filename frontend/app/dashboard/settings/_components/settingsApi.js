@@ -9,10 +9,14 @@ export const TERM_KEYS = [
   "submission.plural",
   "rep.singular",
   "rep.plural",
+  "branch.singular",
+  "branch.plural",
+  "area.singular",
+  "area.plural",
 ];
 
 export const DATA_TYPES = [
-  "TEXT", "NUMBER", "DATE", "BOOLEAN", "SELECT", "MULTI_SELECT", "PHONE", "EMAIL",
+  "TEXT", "NUMBER", "DATE", "BOOLEAN", "SELECT", "MULTI_SELECT", "PHONE", "EMAIL", "DAY_MONTH",
 ];
 
 export const OPTION_TYPES = ["SELECT", "MULTI_SELECT"];

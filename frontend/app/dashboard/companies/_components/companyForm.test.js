@@ -1,6 +1,6 @@
 import {
   ALL_FILTERS, EMPTY_FORM, companyCounts, companyLocation, filterCompanies, formProblem,
-  planLabel, statusBody, toForm, userCount,
+  planLabel, statusBody, toBody, toForm, userCount,
 } from "./companyForm";
 
 const COMPANIES = [
@@ -36,13 +36,59 @@ const COMPANIES = [
   },
 ];
 
+const ADMIN = { adminFirstName: "Meera", adminEmail: "meera@medilife.test" };
+
 describe("formProblem", () => {
   it.each([
-    [{ ...EMPTY_FORM }, "Company name is required."],
-    [{ ...EMPTY_FORM, name: "Acme" }, ""],
-  ])("requires a company name (%#)", (form, expected) => {
+    [{ ...EMPTY_FORM }, false, "Company name is required."],
+    [{ ...EMPTY_FORM, name: "Acme" }, false, "Enter the company admin's first name."],
+    [{ ...EMPTY_FORM, name: "Acme", adminFirstName: "Meera" }, false,
+      "Enter the company admin's email."],
+    [{
+      ...EMPTY_FORM, name: "Acme", ...ADMIN, adminEmail: "meera@",
+    }, false,
+    "Enter the company admin's email."],
+    [{ ...EMPTY_FORM, name: "Acme", ...ADMIN }, false, ""],
+    [{ ...EMPTY_FORM, name: "Acme" }, true, ""],
+  ])("needs a name, and a company admin when creating (%#)", (form, isEdit, expected) => {
     // Arrange / Act / Assert
-    expect(formProblem(form)).toBe(expected);
+    expect(formProblem(form, isEdit)).toBe(expected);
+  });
+});
+
+describe("toBody", () => {
+  it("sends the industry only when creating with one chosen", () => {
+    // Arrange
+    const form = { ...EMPTY_FORM, name: "Medilife" };
+
+    // Act
+    const created = toBody({ ...form, industry: "PHARMA" }, false);
+    const later = toBody(form, false);
+    const edited = toBody({ ...form, industry: "PHARMA" }, true);
+
+    // Assert
+    expect(created.industry).toBe("PHARMA");
+    expect(later).not.toHaveProperty("industry");
+    expect(edited).not.toHaveProperty("industry");
+  });
+
+  it("sends the company admin (trimmed) only when creating", () => {
+    // Arrange
+    const form = {
+      ...EMPTY_FORM, name: "Medilife", ...ADMIN, adminLastName: " Rao ", adminPhone: "98",
+    };
+
+    // Act
+    const created = toBody(form, false);
+    const edited = toBody(form, true);
+
+    // Assert
+    expect(created.admin).toEqual({
+      firstName: "Meera", lastName: "Rao", email: "meera@medilife.test", phoneNumber: "98",
+    });
+    expect(created).not.toHaveProperty("adminEmail");
+    expect(edited).not.toHaveProperty("admin");
+    expect(edited).not.toHaveProperty("adminFirstName");
   });
 });
 

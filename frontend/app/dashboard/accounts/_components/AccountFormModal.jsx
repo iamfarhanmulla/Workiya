@@ -4,10 +4,14 @@ import { useState } from "react";
 import { api, getErrorMessage } from "@/lib/apiClient";
 import CustomFieldInputs from "@/components/CustomFieldInputs";
 import { useCustomFields } from "@/hooks/useCustomFields";
+import { useCompanyScope } from "@/hooks/companyScope";
 import Modal, { ModalFooter } from "@/components/Modal";
 import ErrorText from "@/components/FormError";
 import AccountFormFields from "./AccountFormFields";
-import { BLANK_FORM, toBody, toForm } from "./accountForm";
+import ClientClassFields from "./ClientClassFields";
+import {
+  BLANK_FORM, fieldsForType, toBody, toForm,
+} from "./accountForm";
 
 const ID_PREFIX = "account-form";
 
@@ -30,8 +34,15 @@ function CompanySelect({ companies, value, onChange }) {
   );
 }
 
-function useAccountForm({ account, isSuperAdmin, onSaved }) {
-  const [form, setForm] = useState(account ? toForm(account) : BLANK_FORM);
+// scopeId: the company a SUPER_ADMIN is working in; a new client goes there.
+function useAccountForm({
+  account, isSuperAdmin, onSaved, defaultTypeId, scopeId,
+}) {
+  const [form, setForm] = useState(account ? toForm(account) : {
+    ...BLANK_FORM,
+    clientTypeId: defaultTypeId ? String(defaultTypeId) : "",
+    companyId: scopeId ? String(scopeId) : "",
+  });
   // A SUPER_ADMIN sees the custom fields of the account's (or the chosen) company.
   const { fields } = useCustomFields("ACCOUNT", form.companyId || null);
   const [saving, setSaving] = useState(false);
@@ -62,11 +73,14 @@ function useAccountForm({ account, isSuperAdmin, onSaved }) {
 
 // Add/edit modal. account = null for a new record.
 export default function AccountFormModal({
-  account, singular, companies, isSuperAdmin, onClose, onSaved,
+  account, singular, companies, isSuperAdmin, onClose, onSaved, defaultTypeId,
 }) {
+  const scopeId = useCompanyScope();
   const {
     form, fields, setField, save, saving, error,
-  } = useAccountForm({ account, isSuperAdmin, onSaved });
+  } = useAccountForm({
+    account, isSuperAdmin, onSaved, defaultTypeId, scopeId,
+  });
   const footer = (
     <ModalFooter onCancel={onClose} onSubmit={save} busy={saving} label={`Save ${singular}`} />
   );
@@ -80,12 +94,13 @@ export default function AccountFormModal({
       footer={footer}
       size="lg"
     >
+      <ClientClassFields form={form} onChange={setField} />
       <AccountFormFields form={form} onChange={setField} singular={singular} idPrefix={ID_PREFIX} />
-      {isSuperAdmin && !account && (
+      {isSuperAdmin && !account && !scopeId && (
         <CompanySelect companies={companies} value={form.companyId} onChange={setField} />
       )}
       <CustomFieldInputs
-        fields={fields || []}
+        fields={fieldsForType(fields || [], form.clientTypeId)}
         values={form.extraFields}
         onChange={(next) => setField("extraFields", next)}
         idPrefix={`${ID_PREFIX}-extra`}

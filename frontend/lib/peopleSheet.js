@@ -24,12 +24,19 @@ export const COLUMNS = [
   {
     key: "managerEmail", title: "Manager email", width: 32, names: ["manager email", "manager"],
   },
+  {
+    key: "designation", title: "Designation", width: 16, names: ["designation", "title"],
+  },
+  {
+    key: "hq", title: "HQ", width: 18, names: ["hq", "head quarter", "branch", "depot"],
+  },
 ];
 
 const EXAMPLES = [
-  ["Ravi", "Sharma", "ravi@example.com", "+91 98200 11223", "Manager", ""],
-  ["Kiran", "Joshi", "kiran@example.com", "+91 98200 10001", "Employee", "ravi@example.com"],
-  ["Sunil", "Patil", "sunil@example.com", "", "Employee", ""],
+  ["Ravi", "Sharma", "ravi@example.com", "+91 98200 11223", "Manager", "", "ASM", "Nashik 1"],
+  ["Kiran", "Joshi", "kiran@example.com", "+91 98200 10001", "Employee", "ravi@example.com",
+    "TBM", "Nashik 1"],
+  ["Sunil", "Patil", "sunil@example.com", "", "Employee", "", "", ""],
 ];
 
 const INSTRUCTIONS = [
@@ -39,6 +46,8 @@ const INSTRUCTIONS = [
   "Email becomes their sign-in. It must not be in WorKiya already.",
   "Manager email: a manager already in WorKiya, or one added in this same file.",
   "Leave Manager email empty for someone who reports directly to the admin.",
+  "Managers can have a Manager email too: the manager above them.",
+  "Designation and HQ are optional; they must already exist (Settings, Territory).",
   `Up to ${MAX_ROWS} people per file. People already in WorKiya are skipped, never changed.`,
 ];
 

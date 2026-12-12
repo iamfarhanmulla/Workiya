@@ -1,7 +1,7 @@
 jest.mock("../repositories/customField.repository", () => ({ list: jest.fn() }));
 
 const customFieldRepository = require("../repositories/customField.repository");
-const { validateValues, toOptionList } = require("./customFields.service");
+const { validateValues, checkValues, toOptionList } = require("./customFields.service");
 
 function definition(fieldKey, dataType, extra = {}) {
   return {
@@ -246,5 +246,103 @@ describe("customFields.service.toOptionList", () => {
 
     // Assert
     expect(result).toEqual(expected);
+  });
+});
+
+describe("customFields.service DAY_MONTH fields", () => {
+  beforeEach(() => {
+    customFieldRepository.list.mockResolvedValue([definition("birthday", "DAY_MONTH")]);
+  });
+
+  it.each(["02-29", "12-31", "01-01"])("accepts %p", async (value) => {
+    // Act
+    const result = await validateValues(2, "ACCOUNT", { birthday: value });
+
+    // Assert
+    expect(result).toEqual({ ok: true, value: { birthday: value } });
+  });
+
+  it.each(["13-01", "00-10", "04-31", "02-30", "2-3", "1990-02-03", 229])(
+    "rejects %p",
+    async (value) => {
+      // Act
+      const result = await validateValues(2, "ACCOUNT", { birthday: value });
+
+      // Assert
+      expect(result).toEqual({
+        ok: false, message: "birthday must be a day and month in MM-DD format.",
+      });
+    },
+  );
+});
+
+describe("customFields.service fields limited to client types", () => {
+  const SPECIALITY = {
+    ...definition("speciality", "TEXT", { is_required: true }), client_type_ids: [7],
+  };
+  const GST = { ...definition("gst", "TEXT"), client_type_ids: [8, 9] };
+  const NOTE = { ...definition("note", "TEXT"), client_type_ids: [] };
+
+  it("checks only the fields of the client's own type and ignores the others", () => {
+    // Act
+    const result = checkValues(
+      [SPECIALITY, GST, NOTE],
+      { speciality: "Cardio", gst: "27AAA", note: "hi" },
+      { clientTypeId: 7 },
+    );
+
+    // Assert
+    expect(result).toEqual({ ok: true, value: { speciality: "Cardio", note: "hi" } });
+  });
+
+  it("keeps stored values of another type's fields", () => {
+    // Act
+    const result = checkValues(
+      [SPECIALITY, GST],
+      { speciality: "Neuro" },
+      { clientTypeId: 7, existing: { gst: "27AAA", speciality: "Cardio" } },
+    );
+
+    // Assert
+    expect(result).toEqual({ ok: true, value: { gst: "27AAA", speciality: "Neuro" } });
+  });
+
+  it.each([null, undefined])(
+    "applies only fields for every type to a client without a type (%p)",
+    (clientTypeId) => {
+      // Act
+      const result = checkValues([SPECIALITY, NOTE], { note: "hi" }, { clientTypeId });
+
+      // Assert
+      expect(result).toEqual({ ok: true, value: { note: "hi" } });
+    },
+  );
+
+  it("still requires a required field of the client's type", () => {
+    // Act
+    const result = checkValues([SPECIALITY], {}, { clientTypeId: 7 });
+
+    // Assert
+    expect(result).toEqual({ ok: false, message: "speciality is required." });
+  });
+
+  it("checks without options and without the database", () => {
+    // Act
+    const result = checkValues([NOTE], { note: "hi" });
+
+    // Assert
+    expect(result).toEqual({ ok: true, value: { note: "hi" } });
+    expect(customFieldRepository.list).not.toHaveBeenCalled();
+  });
+
+  it("passes the client type through validateValues", async () => {
+    // Arrange
+    customFieldRepository.list.mockResolvedValue([SPECIALITY, GST]);
+
+    // Act
+    const result = await validateValues(2, "ACCOUNT", { gst: "X" }, { clientTypeId: 8 });
+
+    // Assert
+    expect(result).toEqual({ ok: true, value: { gst: "X" } });
   });
 });

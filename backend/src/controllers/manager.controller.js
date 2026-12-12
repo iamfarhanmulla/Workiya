@@ -2,8 +2,9 @@ const { ROLES } = require("../constants/roles");
 const adminUsers = require("../repositories/adminUser.repository");
 const passwordService = require("../services/password.service");
 const passwordReset = require("../services/passwordReset.service");
-const { resolveCompanyId } = require("../services/tenantScope");
+const { resolveCompanyId, toId } = require("../services/tenantScope");
 const logger = require("../utils/logger");
+const placement = require("./placement");
 
 const { MANAGER } = adminUsers.KINDS;
 const ASSIGN_FORBIDDEN = {
@@ -51,6 +52,7 @@ async function insertManager(body, companyId, actor) {
     mustChangePassword: true,
     companyId,
     roleId,
+    managerId: body.managerId,
     username: body.email.split("@")[0],
     email: body.email,
     firstName: body.firstName,
@@ -58,6 +60,8 @@ async function insertManager(body, companyId, actor) {
     lastName: body.lastName,
     displayName: body.displayName,
     phoneNumber: body.phoneNumber,
+    designationId: body.designationId,
+    branchId: body.branchId,
     createdBy: actor.id,
   });
 }
@@ -77,7 +81,12 @@ async function create(req, res) {
     if (await adminUsers.emailInUse(email)) {
       return res.status(409).json({ success: false, message: "Email already in use." });
     }
+    const place = placement.placementOf(req.body);
+    if (!(await placement.checkOrReject(res, company.companyId, "manager", null, place))) {
+      return res;
+    }
     const id = await insertManager(req.body, company.companyId, req.user);
+    await placement.saveAreas(req, company.companyId, id, place.areaIds);
     return res.status(201).json({ success: true, message: "Manager created.", id });
   } catch (err) {
     logger.error({ err }, "managers create error");
@@ -94,6 +103,9 @@ function updateValues(body, companyId) {
     email: body.email,
     phoneNumber: body.phoneNumber,
     companyId,
+    managerId: toId(body.managerId),
+    designationId: toId(body.designationId),
+    branchId: toId(body.branchId),
     isActive: body.isActive,
   };
 }
@@ -108,10 +120,17 @@ async function update(req, res) {
   }
   const { id } = req.params;
   try {
+    const place = placement.placementOf(req.body);
+    if (!(await placement.checkMoveOrReject(res, id, company.companyId))) return res;
+    const companyId = await placement.companyOfPerson(MANAGER, req.user, company.companyId, id);
+    if (!(await placement.checkOrReject(res, companyId, "manager", id, place))) {
+      return res;
+    }
     const values = updateValues(req.body, company.companyId);
     if (!(await adminUsers.update(MANAGER, req.user, id, values))) {
       return res.status(404).json(NOT_FOUND);
     }
+    await placement.saveAreas(req, companyId, id, place.areaIds);
     if (newPassword.password) {
       await passwordReset.resetPassword(req.user, id, newPassword.password, req);
     }

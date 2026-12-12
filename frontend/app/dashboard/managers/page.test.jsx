@@ -6,6 +6,15 @@ import { api } from "@/lib/apiClient";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import ManagersPage from "./page";
 
+// Designation / HQ / areas and "Reports to" have their own tests; here they stay hidden.
+jest.mock("@/components/people/PlacementFields", () => ({
+  ...jest.requireActual("@/components/people/PlacementFields"),
+  __esModule: true,
+  default: () => null,
+}));
+jest.mock("@/hooks/useCompanySetup", () => ({
+  useCompanySetup: () => ({ features: {}, designations: [], clientTypes: [] }),
+}));
 jest.mock("@/lib/apiClient", () => ({
   ...jest.requireActual("@/lib/apiClient"),
   api: {
@@ -28,9 +37,13 @@ const MANAGERS = [
   manager(2, "Rekha", "rekha@x.in", { IsActive: false, EmployeeCount: 2, CompanyId: 6 }),
 ];
 
-function mockGets({ managers = ok(MANAGERS) } = {}) {
+// GET /team/reports-to?role=MANAGER: the company admin(s), then higher managers.
+const ONE_ADMIN = [{ id: 4, name: "Kiran Admin", roleCode: "ADMIN" }];
+
+function mockGets({ managers = ok(MANAGERS), reportsTo = ONE_ADMIN } = {}) {
   api.get.mockImplementation((path) => {
     if (path === "/managers") return managers;
+    if (path === "/team/reports-to") return ok(reportsTo);
     if (path === "/users/companies") {
       return ok([{ Id: 5, Name: "Sunrise" }, { Id: 6, Name: "Nexa" }]);
     }
@@ -75,6 +88,9 @@ describe("ManagersPage", () => {
     const dialog = within(screen.getByRole("dialog"));
     await user.type(dialog.getByLabelText(/^Email address/), "new@x.in");
     await user.clear(dialog.getByLabelText(/^Temporary password/));
+    const boss = dialog.getByLabelText("Reports to");
+    await waitFor(() => expect(boss).toHaveValue("4"));
+    const bossLocked = boss.disabled;
 
     // Act
     await user.click(dialog.getByRole("button", { name: /Add manager/ }));
@@ -84,9 +100,12 @@ describe("ManagersPage", () => {
 
     // Assert
     expect(firstError).toHaveTextContent("Password is required for new manager.");
+    expect(bossLocked).toBe(true);
     await waitFor(() => expect(api.post).toHaveBeenCalledWith(
       "/managers",
-      expect.objectContaining({ email: "new@x.in", password: "Secret#123", isActive: 1 }),
+      expect.objectContaining({
+        email: "new@x.in", password: "Secret#123", isActive: 1, managerId: "4",
+      }),
     ));
     expect(await screen.findByText("Manager created successfully!")).toBeInTheDocument();
   });
@@ -109,6 +128,9 @@ describe("ManagersPage", () => {
     const [path, body] = api.put.mock.calls[0];
     expect(path).toBe("/managers/1");
     expect(body).not.toHaveProperty("password");
+    expect(api.get).toHaveBeenCalledWith("/team/reports-to", {
+      params: { role: "MANAGER", personId: 1 },
+    });
   });
 
   it("deactivates an active manager", async () => {
@@ -160,15 +182,50 @@ describe("ManagersPage", () => {
     const dialog = within(screen.getByRole("dialog"));
     await user.type(dialog.getByLabelText(/^First name/), "Mira");
     await user.type(dialog.getByLabelText(/^Work email/), "m@x.in");
+    await waitFor(() => expect(dialog.getByLabelText("Reports to")).toHaveValue("4"));
 
     // Act
     await user.click(dialog.getByRole("button", { name: /Send invite/ }));
 
     // Assert
-    expect(dialog.queryByLabelText("Reports to")).not.toBeInTheDocument();
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/invites", expect.objectContaining({
-      role: "MANAGER", firstName: "Mira", email: "m@x.in",
+      role: "MANAGER", firstName: "Mira", email: "m@x.in", managerId: "4",
     })));
     expect(await screen.findByText("Invite sent to m@x.in.")).toBeInTheDocument();
+  });
+
+  it("has a SUPER_ADMIN choose the company before who a new manager reports to", async () => {
+    // Arrange
+    useCurrentUser.mockReturnValue({ id: 1, roleCode: "SUPER_ADMIN" });
+    mockGets({
+      reportsTo: [
+        { id: 4, name: "Kiran Admin", roleCode: "ADMIN" },
+        { id: 8, name: "Lata Admin", roleCode: "ADMIN" },
+      ],
+    });
+    api.post.mockResolvedValue({
+      data: { success: true, data: { id: 7, emailSent: true }, message: "Invite sent." },
+    });
+    const user = await renderPage();
+    await user.click(screen.getByRole("button", { name: "Invite manager" }));
+    const dialog = within(screen.getByRole("dialog"));
+    const bossBefore = dialog.getByLabelText("Reports to").disabled;
+
+    // Act
+    await user.selectOptions(dialog.getByLabelText(/^Company/), "6");
+    await waitFor(() => expect(dialog.getByLabelText("Reports to")).toHaveValue("4"));
+    await user.selectOptions(dialog.getByLabelText("Reports to"), "8");
+    await user.type(dialog.getByLabelText(/^First name/), "Mira");
+    await user.type(dialog.getByLabelText(/^Work email/), "m@x.in");
+    await user.click(dialog.getByRole("button", { name: /Send invite/ }));
+
+    // Assert
+    expect(bossBefore).toBe(true);
+    expect(api.get).toHaveBeenCalledWith("/team/reports-to", {
+      params: { role: "MANAGER", companyId: "6" },
+    });
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/invites", expect.objectContaining({
+      role: "MANAGER", companyId: "6", managerId: "8",
+    })));
   });
 });

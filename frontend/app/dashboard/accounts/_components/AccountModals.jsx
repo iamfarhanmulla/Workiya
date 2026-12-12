@@ -1,5 +1,6 @@
 "use client";
 
+import ClientImportModal from "@/components/import/ClientImportModal";
 import AccountFormModal from "./AccountFormModal";
 import AccountViewPanel from "./AccountViewPanel";
 import AssignRepsModal from "./AssignRepsModal";
@@ -21,6 +22,7 @@ export default function AccountModals({
           singular={terms.singular}
           companies={companies}
           isSuperAdmin={callerRole === "SUPER_ADMIN"}
+          defaultTypeId={modal.typeId}
           onClose={close}
           onSaved={completions.onFormSaved}
         />
@@ -53,6 +55,8 @@ export default function AccountModals({
           onDone={completions.onTransferred}
         />
       );
+    case "import":
+      return <ClientImportModal onClose={close} onDone={completions.onImported} />;
     default:
       return null;
   }

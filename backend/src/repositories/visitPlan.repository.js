@@ -22,14 +22,15 @@ async function activeActivityTypes(companyId) {
   return rows;
 }
 
-// Every active rep-account assignment with a visit target, and how many of that rep's visits
+// Every active rep-account assignment with a visit target (its own, else the client's
+// category's), and how many of that rep's visits
 // to that account (any source, not cancelled) are already due inside the month.
 async function coverageNeeds(q, {
   companyId, timeZone, start, end,
 }) {
   const { rows } = await q.query(`
     SELECT aa.account_id, a.name AS account_name, aa.user_id, ${USER_NAME} AS user_name,
-           aa.visits_per_month,
+           COALESCE(aa.visits_per_month, cat.visits_per_month) AS visits_per_month,
            (SELECT count(*)::int FROM activities x
              WHERE x.company_id = aa.company_id AND x.account_id = aa.account_id
                AND x.assigned_to = aa.user_id AND NOT x.is_deleted AND x.status <> 'Cancelled'
@@ -38,9 +39,12 @@ async function coverageNeeds(q, {
     FROM account_assignments aa
     JOIN accounts a ON a.company_id = aa.company_id AND a.id = aa.account_id
       AND a.is_active AND NOT a.is_deleted
+    LEFT JOIN client_categories cat ON cat.company_id = a.company_id AND cat.id = a.category_id
+      AND NOT cat.is_deleted
     JOIN users u ON u.company_id = aa.company_id AND u.id = aa.user_id
       AND u.is_active AND NOT u.is_deleted
-    WHERE aa.company_id = @companyId AND NOT aa.is_deleted AND aa.visits_per_month IS NOT NULL
+    WHERE aa.company_id = @companyId AND NOT aa.is_deleted
+      AND COALESCE(aa.visits_per_month, cat.visits_per_month) IS NOT NULL
     ORDER BY user_name, account_name, aa.account_id
   `, {
     companyId, timeZone, start, end,

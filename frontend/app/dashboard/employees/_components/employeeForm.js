@@ -1,4 +1,5 @@
 import { matchesStatus, peopleCounts } from "@/components/invites/inviteStatus";
+import { EMPTY_PLACEMENT, placementOf } from "@/components/people/PlacementFields";
 
 // Employees page rules ("_components" is private: no route). Rows come from the API in
 // PascalCase (Id, FirstName, TaskCount…); the form and request body use camelCase.
@@ -14,6 +15,7 @@ export const EMPTY_FORM = {
   managerId: "",
   password: "",
   isActive: 1,
+  ...EMPTY_PLACEMENT,
 };
 
 export const ALL_FILTERS = { search: "", company: "All", status: "All" };
@@ -30,6 +32,7 @@ export function toForm(employee) {
     managerId: employee.ManagerId || "",
     password: "",
     isActive: employee.IsActive ? 1 : 0,
+    ...placementOf(employee),
   };
 }
 
@@ -73,10 +76,6 @@ export function taskProgress(e) {
   const done = e.TaskDone || 0;
   const total = e.TaskCount || 0;
   return { done, total, pct: total > 0 ? Math.round((done / total) * 100) : 0 };
-}
-
-export function managerLabel(m) {
-  return m.CompanyName ? `${m.Name} (${m.CompanyName})` : m.Name;
 }
 
 // Request body and toast for the row's Activate / Deactivate button.

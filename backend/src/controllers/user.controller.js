@@ -5,6 +5,8 @@ const passwordService = require("../services/password.service");
 const passwordReset = require("../services/passwordReset.service");
 const { toId, isSuperAdmin, resolveCompanyId } = require("../services/tenantScope");
 const logger = require("../utils/logger");
+const companyMove = require("../services/companyMove.service");
+const placement = require("./placement");
 
 const { USER } = adminUsers.KINDS;
 const ASSIGN_FORBIDDEN = {
@@ -47,14 +49,14 @@ async function getById(req, res) {
 }
 
 // New passwords are stored as Argon2id.
-async function insertUser(body, companyId, actor) {
+async function insertUser(body, companyId, actor, managerId) {
   const hashed = await passwordService.hashPassword(body.password);
   return adminUsers.insert({
     ...hashed,
     mustChangePassword: true,
     companyId,
     roleId: body.roleId,
-    managerId: body.managerId,
+    managerId,
     username: body.username,
     email: body.email,
     firstName: body.firstName,
@@ -88,7 +90,15 @@ async function create(req, res) {
     if (await adminUsers.emailInUse(email)) {
       return res.status(409).json({ success: false, message: "Email already in use." });
     }
-    const id = await insertUser(req.body, company.companyId, req.user);
+    const boss = await placement.reportsToOrReject(res, {
+      actor: req.user,
+      personId: null,
+      roleId,
+      companyId: company.companyId,
+      managerId: req.body.managerId,
+    });
+    if (!boss) return res;
+    const id = await insertUser(req.body, company.companyId, req.user, boss.managerId);
     return res.status(201).json({ success: true, message: "User created.", id });
   } catch (err) {
     logger.error({ err }, "create user error");
@@ -128,7 +138,23 @@ async function update(req, res) {
     if (!(await canAssignRole(req.user, req.body.roleId))) {
       return res.status(403).json(ASSIGN_FORBIDDEN);
     }
+    const move = await placement.checkMoveOrReject(res, id, company.companyId);
+    if (!move) return res;
     const values = updateValues(req.body, company.companyId);
+    if (move.moving) {
+      // The old company's manager, designation and HQ do not exist in the new one.
+      values.managerId = await companyMove.managerAfterMove(values.managerId, company.companyId);
+      values.clearPlacement = true;
+    }
+    const boss = await placement.reportsToOrReject(res, {
+      actor: req.user,
+      personId: id,
+      roleId: values.roleId,
+      companyId: company.companyId,
+      managerId: values.managerId,
+    });
+    if (!boss) return res;
+    values.managerId = boss.managerId;
     if (!(await adminUsers.update(USER, req.user, id, values))) {
       return res.status(404).json(NOT_FOUND);
     }

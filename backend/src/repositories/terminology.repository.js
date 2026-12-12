@@ -12,12 +12,13 @@ async function listByCompany(companyId) {
 
 // Saves every label in one statement, so a failure leaves the old labels in place. The
 // conflict target is the partial unique index on (company_id, term_key) of live rows.
-async function upsertLabels(companyId, labels, userId) {
+// tx: the caller's transaction (withTransaction), or the pool when omitted.
+async function upsertLabels(companyId, labels, userId, tx = db) {
   const entries = Object.entries(labels);
   if (entries.length === 0) {
     return;
   }
-  await db.query(
+  await tx.query(
     `INSERT INTO company_terminology (company_id, term_key, label, created_by, updated_by)
      SELECT @companyId, t.term_key, t.label, @userId, @userId
      FROM unnest(@termKeys::varchar[], @labels::varchar[]) AS t (term_key, label)

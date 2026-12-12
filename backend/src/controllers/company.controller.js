@@ -1,4 +1,6 @@
 const companies = require("../repositories/company.repository");
+const newCompany = require("../services/newCompany.service");
+const AppError = require("../utils/AppError");
 const { isUniqueViolation } = require("../config/dbErrors");
 const logger = require("../utils/logger");
 
@@ -51,18 +53,30 @@ function insertFields(body, key, actor) {
 }
 
 // POST /api/v1/companies
+// body: company fields, industry (optional ready-made setup) and admin: { firstName,
+// lastName?, email, phoneNumber? }, the Company Admin who is invited by email.
 async function create(req, res) {
   const { name, key } = req.body;
   if (!name) return res.status(400).json({ success: false, message: "Company name is required." });
   const derivedKey = deriveKey(key, name);
+  const ctx = { ip: req.ip, userAgent: (req.get("user-agent") || "").slice(0, 500) };
 
   try {
+    const admin = await newCompany.checkNewCompany(req.body);
     if (await companies.keyInUse(derivedKey)) {
       return res.status(409).json(DUPLICATE_KEY);
     }
     const id = await companies.insert(insertFields(req.body, derivedKey, req.user));
-    return res.status(201).json({ success: true, message: "Company created.", id });
+    const result = await newCompany.setUp(req.user, ctx, id, {
+      industry: req.body.industry, admin,
+    });
+    return res.status(201).json({
+      success: true, message: newCompany.messageFor(result, admin), id, adminInvite: result.invite,
+    });
   } catch (err) {
+    if (err instanceof AppError) {
+      return res.status(err.status).json({ success: false, message: err.message });
+    }
     // The key is unique across all rows, deleted ones included, and across concurrent creates.
     if (isUniqueViolation(err)) return res.status(409).json(DUPLICATE_KEY);
     logger.error({ err }, "companies create error");

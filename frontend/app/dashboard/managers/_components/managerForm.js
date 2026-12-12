@@ -1,4 +1,5 @@
 import { matchesStatus, peopleCounts } from "@/components/invites/inviteStatus";
+import { EMPTY_PLACEMENT, placementOf } from "@/components/people/PlacementFields";
 
 // Managers page rules ("_components" is private: no route). Rows come from the API in
 // PascalCase (Id, FirstName, EmployeeCount…); the form and request body use camelCase.
@@ -11,8 +12,10 @@ export const EMPTY_FORM = {
   phoneNumber: "",
   displayName: "",
   companyId: "",
+  managerId: "",
   password: "",
   isActive: 1,
+  ...EMPTY_PLACEMENT,
 };
 
 export const ALL_FILTERS = { search: "", company: "All", status: "All" };
@@ -30,8 +33,10 @@ export function toForm(m) {
     phoneNumber: m.PhoneNumber || "",
     displayName: m.DisplayName || "",
     companyId: m.CompanyId || "",
+    managerId: m.ManagerId || "",
     password: "",
     isActive: m.IsActive ? 1 : 0,
+    ...placementOf(m),
   };
 }
 
