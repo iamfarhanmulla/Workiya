@@ -4,6 +4,7 @@ import { useState } from "react";
 import { getErrorMessage } from "@/lib/apiClient";
 import { applyIndustry, saveFeatures } from "@/lib/companySetup";
 import { useCompanySetup } from "@/hooks/useCompanySetup";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTerminology } from "@/hooks/useTerminology";
 import { SettingsCard } from "./FormBits";
 
@@ -13,7 +14,10 @@ const FEATURES = [
   { key: "categories", label: "Categories", hint: "Visits a month set by category" },
 ];
 
-function IndustryCards({ industries, chosen, onChoose }) {
+// readOnly: a company admin sees the setup WorKiya chose but cannot change it.
+function IndustryCards({
+  industries, chosen, onChoose, readOnly,
+}) {
   return (
     <div className="wk-industries" role="radiogroup" aria-label="Industry">
       {industries.map((ind) => (
@@ -23,6 +27,7 @@ function IndustryCards({ industries, chosen, onChoose }) {
           role="radio"
           aria-checked={chosen === ind.code}
           className={`wk-industry${chosen === ind.code ? " is-selected" : ""}`}
+          disabled={readOnly}
           onClick={() => onChoose(ind.code)}
         >
           <span className="material-symbols-outlined" aria-hidden="true">{ind.icon}</span>
@@ -57,7 +62,7 @@ function Preview({ industry }) {
   );
 }
 
-function FeatureSwitches({ features, onToggle }) {
+function FeatureSwitches({ features, onToggle, readOnly }) {
   return (
     <div className="wk-feature-grid">
       {FEATURES.map((f) => (
@@ -67,6 +72,7 @@ function FeatureSwitches({ features, onToggle }) {
             type="checkbox"
             role="switch"
             checked={Boolean(features[f.key])}
+            disabled={readOnly}
             onChange={(e) => onToggle(f.key, e.target.checked)}
           />
           <span><b>{f.label}</b><small>{f.hint}</small></span>
@@ -117,9 +123,20 @@ function useIndustryForm(notify, companyId, onApplied) {
   };
 }
 
+function ReadOnlyNote() {
+  return (
+    <div className="wk-banner wk-banner--info" role="note" style={{ marginBottom: 14 }}>
+      <span className="material-symbols-outlined" aria-hidden="true">lock</span>
+      <span>Industry and features are set by WorKiya. Contact WorKiya to change them.</span>
+    </div>
+  );
+}
+
 // Settings → Industry & features: pick a ready-made setup and switch optional features.
+// Only the SUPER_ADMIN (WorKiya) decides them; a company admin sees them read-only.
 export default function IndustrySection({ notify, companyId, onApplied }) {
   const form = useIndustryForm(notify, companyId, onApplied);
+  const readOnly = useCurrentUser()?.roleCode !== "SUPER_ADMIN";
   const chosen = form.setup.industries.find((i) => i.code === form.industry);
   const changedIndustry = form.industry !== form.setup.industry;
   return (
@@ -130,34 +147,42 @@ export default function IndustrySection({ notify, companyId, onApplied }) {
         + "Applying adds what is missing and never deletes."}
     >
       <div className="wk-card-bd">
+        {readOnly && <ReadOnlyNote />}
         <IndustryCards
           industries={form.setup.industries}
           chosen={form.industry}
           onChoose={form.choose}
+          readOnly={readOnly}
         />
         <Preview industry={chosen} />
         <h3 className="wk-subhead">Features</h3>
-        <FeatureSwitches features={form.features} onToggle={form.toggle} />
-        <div className="wk-actions" style={{ marginTop: 16 }}>
-          <button
-            type="button"
-            className="wk-btn wk-btn--secondary"
-            disabled={form.busy}
-            onClick={form.saveOnly}
-          >
-            Save features only
-          </button>
-          <button
-            type="button"
-            className="wk-btn wk-btn--primary"
-            disabled={form.busy}
-            onClick={form.apply}
-          >
-            <span className="material-symbols-outlined" aria-hidden="true">check</span>
-            {changedIndustry ? `Use ${chosen?.label ?? ""} setup` : "Apply setup again"}
-          </button>
-        </div>
+        <FeatureSwitches features={form.features} onToggle={form.toggle} readOnly={readOnly} />
+        {!readOnly && <IndustryActions form={form} chosen={chosen} changed={changedIndustry} />}
       </div>
     </SettingsCard>
+  );
+}
+
+function IndustryActions({ form, chosen, changed }) {
+  return (
+    <div className="wk-actions" style={{ marginTop: 16 }}>
+      <button
+        type="button"
+        className="wk-btn wk-btn--secondary"
+        disabled={form.busy}
+        onClick={form.saveOnly}
+      >
+        Save features only
+      </button>
+      <button
+        type="button"
+        className="wk-btn wk-btn--primary"
+        disabled={form.busy}
+        onClick={form.apply}
+      >
+        <span className="material-symbols-outlined" aria-hidden="true">check</span>
+        {changed ? `Use ${chosen?.label ?? ""} setup` : "Apply setup again"}
+      </button>
+    </div>
   );
 }

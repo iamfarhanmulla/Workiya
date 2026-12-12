@@ -87,14 +87,14 @@ function TerritoryBody({ data, t, setDialog }) {
   );
 }
 
-function OffBanner() {
+// Only WorKiya (the SUPER_ADMIN) switches features on; a company admin asks for it.
+function OffBanner({ isSuper }) {
+  const how = isSuper ? "Switch it on in Settings → Industry & features."
+    : "Contact WorKiya to switch it on.";
   return (
     <div className="wk-banner wk-banner--info" style={{ marginBottom: 16 }}>
       <span className="material-symbols-outlined" aria-hidden="true">info</span>
-      <span>
-        Territory is off, so people do not get clients by area yet. Switch it on in
-        Settings → Industry &amp; features.
-      </span>
+      <span>{`Territory is off, so people do not get clients by area yet. ${how}`}</span>
     </div>
   );
 }
@@ -144,7 +144,7 @@ export default function TerritoryPage() {
           <EmptyState icon="domain" title="Choose a company to see its territory" />
         ) : (
           <>
-            {!loading && !features.territory && <OffBanner />}
+            {!loading && !features.territory && <OffBanner isSuper={isSuper} />}
             <TerritorySummary summary={data.summary} t={t} />
             <TerritoryBody data={data} t={t} setDialog={setDialog} />
           </>

@@ -1,8 +1,10 @@
 jest.mock("../config/db", () => jest.requireActual("../../test/helpers/mockDb").mockDb());
+jest.mock("../services/companySetup.service");
 
 const request = require("supertest");
 const db = require("../config/db");
 const app = require("../app");
+const companySetupService = require("../services/companySetup.service");
 const {
   XHR, USERS, authCookie, rows, affected,
 } = require("../../test/helpers/apiHarness");
@@ -17,6 +19,7 @@ function uniqueViolation() {
 
 beforeEach(() => {
   db.reset();
+  jest.clearAllMocks();
 });
 
 describe("company.controller reads", () => {
@@ -80,6 +83,58 @@ describe("company.controller create", () => {
 
     // Assert
     expect(res.status).toBe(status);
+  });
+
+  it("applies the chosen industry's setup to the new company", async () => {
+    // Arrange
+    db.reset([rows(), rows({ id: 5 })]);
+    companySetupService.applyIndustry.mockResolvedValue({ added: {} });
+
+    // Act
+    const res = await call("post", "/companies").send({ name: "Medilife", industry: "PHARMA" });
+
+    // Assert
+    expect(res.status).toBe(201);
+    expect(res.body.message).toBe("Company created with the industry setup.");
+    expect(companySetupService.applyIndustry).toHaveBeenCalledWith(
+      expect.objectContaining({ companyId: 5, userId: USERS.superAdmin.id }),
+      { industry: "PHARMA" },
+    );
+  });
+
+  it("creates no setup when no industry is chosen", async () => {
+    // Arrange
+    db.reset([rows(), rows({ id: 5 })]);
+
+    // Act
+    await call("post", "/companies").send({ name: "Medilife" });
+
+    // Assert
+    expect(companySetupService.applyIndustry).not.toHaveBeenCalled();
+  });
+
+  it("refuses an unknown industry before creating anything", async () => {
+    // Act
+    const res = await call("post", "/companies").send({ name: "Medilife", industry: "BAKERY" });
+
+    // Assert
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe("Unknown industry.");
+    expect(db.calls).toHaveLength(0);
+  });
+
+  it("keeps the new company and says so when its industry setup fails", async () => {
+    // Arrange
+    db.reset([rows(), rows({ id: 5 })]);
+    companySetupService.applyIndustry.mockRejectedValue(new Error("boom"));
+
+    // Act
+    const res = await call("post", "/companies").send({ name: "Medilife", industry: "FMCG" });
+
+    // Assert
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ success: true, id: 5 });
+    expect(res.body.message).toMatch(/could not be applied\. Apply it in Settings/);
   });
 
   it("answers 409 with the duplicate-key message", async () => {

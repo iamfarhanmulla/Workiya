@@ -1,6 +1,6 @@
 import {
   ALL_FILTERS, EMPTY_FORM, companyCounts, companyLocation, filterCompanies, formProblem,
-  planLabel, statusBody, toForm, userCount,
+  planLabel, statusBody, toBody, toForm, userCount,
 } from "./companyForm";
 
 const COMPANIES = [
@@ -43,6 +43,23 @@ describe("formProblem", () => {
   ])("requires a company name (%#)", (form, expected) => {
     // Arrange / Act / Assert
     expect(formProblem(form)).toBe(expected);
+  });
+});
+
+describe("toBody", () => {
+  it("sends the industry only when creating with one chosen", () => {
+    // Arrange
+    const form = { ...EMPTY_FORM, name: "Medilife" };
+
+    // Act
+    const created = toBody({ ...form, industry: "PHARMA" }, false);
+    const later = toBody(form, false);
+    const edited = toBody({ ...form, industry: "PHARMA" }, true);
+
+    // Assert
+    expect(created.industry).toBe("PHARMA");
+    expect(later).not.toHaveProperty("industry");
+    expect(edited).not.toHaveProperty("industry");
   });
 });
 

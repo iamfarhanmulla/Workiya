@@ -36,7 +36,7 @@ export function TextField({
 
 // options: [{ value, label }]. placeholder adds an empty first option.
 export function SelectField({
-  id, label, required = false, value, onChange, options, placeholder,
+  id, label, required = false, value, onChange, options, placeholder, hint,
 }) {
   return (
     <div className="wk-field">
@@ -46,11 +46,13 @@ export function SelectField({
         className="wk-select"
         required={required}
         value={value ?? ""}
+        aria-describedby={hint ? `${id}-hint` : undefined}
         onChange={(e) => onChange(e.target.value)}
       >
         {placeholder !== undefined && <option value="">{placeholder}</option>}
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
+      {hint && <span className="wk-help" id={`${id}-hint`}>{hint}</span>}
     </div>
   );
 }

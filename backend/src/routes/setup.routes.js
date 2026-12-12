@@ -8,14 +8,16 @@ const schemas = require("../validators/setup.schemas");
 
 // Company setup: industry, features, designations, client types and their categories.
 // Every signed-in user may read them (forms need them); only admins may change them.
+// The industry and the features are decided by WorKiya: only the SUPER_ADMIN changes them.
 const router = express.Router();
 const admins = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN);
+const superAdmin = authorize(ROLES.SUPER_ADMIN);
 const byId = validate(idParamsSchema, "params");
 const companyQuery = validate(companyQuerySchema, "query");
 
 router.get("/", companyQuery, controller.getSetup);
-router.put("/industry", admins, validate(schemas.industrySchema), controller.applyIndustry);
-router.put("/features", admins, validate(schemas.featuresSchema), controller.saveFeatures);
+router.put("/industry", superAdmin, validate(schemas.industrySchema), controller.applyIndustry);
+router.put("/features", superAdmin, validate(schemas.featuresSchema), controller.saveFeatures);
 
 router.get("/designations", companyQuery, controller.listDesignations);
 router.post(

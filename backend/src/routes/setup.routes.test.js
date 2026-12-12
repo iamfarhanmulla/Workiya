@@ -24,6 +24,9 @@ function send(method, url, user, body) {
 const ADMIN_CTX = expect.objectContaining({
   companyId: 2, userId: USERS.admin.id, userAgent: "jest-agent",
 });
+const SUPER_CTX = expect.objectContaining({
+  companyId: 5, userId: USERS.superAdmin.id, userAgent: "jest-agent",
+});
 
 beforeEach(() => {
   db.reset();
@@ -88,18 +91,31 @@ describe("setup routes: reads", () => {
 });
 
 describe("setup routes: industry and features", () => {
-  it("applies an industry for an ADMIN", async () => {
+  it("applies an industry for a SUPER_ADMIN", async () => {
     // Arrange
     companySetupService.applyIndustry.mockResolvedValue({ added: {} });
-    const body = { industry: "PHARMA", features: { territory: false } };
+    const body = { companyId: 5, industry: "PHARMA", features: { territory: false } };
 
     // Act
-    const res = await send("put", "/industry", USERS.admin, body);
+    const res = await send("put", "/industry", USERS.superAdmin, body);
 
     // Assert
     expect(res.status).toBe(200);
     expect(res.body.message).toBe("Industry setup applied.");
-    expect(companySetupService.applyIndustry).toHaveBeenCalledWith(ADMIN_CTX, body);
+    expect(companySetupService.applyIndustry).toHaveBeenCalledWith(SUPER_CTX, body);
+  });
+
+  it.each([
+    ["put", "/industry", { industry: "PHARMA" }],
+    ["put", "/features", { features: { territory: true } }],
+  ])("refuses a company ADMIN: %s %s (WorKiya decides the industry)", async (method, url, body) => {
+    // Act
+    const res = await send(method, url, USERS.admin, body);
+
+    // Assert
+    expect(res.status).toBe(403);
+    expect(companySetupService.applyIndustry).not.toHaveBeenCalled();
+    expect(companySetupService.saveFeatures).not.toHaveBeenCalled();
   });
 
   it("applies an industry to the company a SUPER_ADMIN names in the body", async () => {
@@ -120,7 +136,7 @@ describe("setup routes: industry and features", () => {
     [{ industry: "PHARMA", features: { colour: true } }],
   ])("rejects an invalid industry body %p", async (body) => {
     // Arrange / Act
-    const res = await send("put", "/industry", USERS.admin, body);
+    const res = await send("put", "/industry", USERS.superAdmin, { companyId: 5, ...body });
 
     // Assert
     expect(res.status).toBe(400);
@@ -128,23 +144,24 @@ describe("setup routes: industry and features", () => {
     expect(companySetupService.applyIndustry).not.toHaveBeenCalled();
   });
 
-  it("saves features for an ADMIN", async () => {
+  it("saves features for a SUPER_ADMIN", async () => {
     // Arrange
     companySetupService.saveFeatures.mockResolvedValue({ features: { territory: true } });
+    const body = { companyId: 5, features: { territory: true } };
 
     // Act
-    const res = await send("put", "/features", USERS.admin, { features: { territory: true } });
+    const res = await send("put", "/features", USERS.superAdmin, body);
 
     // Assert
     expect(res.status).toBe(200);
     expect(res.body.message).toBe("Features saved.");
     expect(companySetupService.saveFeatures)
-      .toHaveBeenCalledWith(ADMIN_CTX, { territory: true });
+      .toHaveBeenCalledWith(SUPER_CTX, { territory: true });
   });
 
   it("asks for at least one feature", async () => {
     // Arrange / Act
-    const res = await send("put", "/features", USERS.admin, { features: {} });
+    const res = await send("put", "/features", USERS.superAdmin, { companyId: 5, features: {} });
 
     // Assert
     expect(res.status).toBe(400);

@@ -6,7 +6,7 @@ import Modal, { ModalFooter } from "@/components/Modal";
 import FormError from "@/components/FormError";
 import { SelectField, TextField } from "@/components/FormFields";
 import {
-  EMPTY_FORM, PLAN_OPTIONS, formProblem, toForm,
+  EMPTY_FORM, INDUSTRY_OPTIONS, PLAN_OPTIONS, formProblem, toBody, toForm,
 } from "./companyForm";
 
 const STATUS_OPTIONS = [{ value: 1, label: "Active" }, { value: 0, label: "Inactive" }];
@@ -24,14 +24,17 @@ function useCompanyForm({ company, onSaved, showToast }) {
     if (problem) return;
     setSaving(true);
     try {
+      const body = toBody(form, isEdit);
       const res = isEdit
-        ? await api.put(`/companies/${company.Id}`, form)
-        : await api.post("/companies", form);
+        ? await api.put(`/companies/${company.Id}`, body)
+        : await api.post("/companies", body);
       if (!res.data?.success) {
         setError(res.data?.message || "Failed to save.");
         return;
       }
-      onSaved(isEdit ? "Company updated successfully!" : "Company created successfully!");
+      // A new company: the server says whether the industry setup was applied too.
+      const created = res.data.message || "Company created successfully!";
+      onSaved(isEdit ? "Company updated successfully!" : created);
     } catch (err) {
       const message = getErrorMessage(err, "Failed to save.");
       setError(message);
@@ -46,7 +49,21 @@ function useCompanyForm({ company, onSaved, showToast }) {
   };
 }
 
-function CompanyFields({ form, set }) {
+function IndustryField({ form, set }) {
+  return (
+    <SelectField
+      id="company-industry"
+      label="Industry"
+      options={INDUSTRY_OPTIONS}
+      value={form.industry}
+      onChange={set("industry")}
+      hint="Sets up client types, designations, fields and words for this industry."
+    />
+  );
+}
+
+// isEdit: the industry is chosen only when creating (later: Settings → Industry & features).
+function CompanyFields({ form, set, isEdit }) {
   const text = (key, id, label, extra = {}) => (
     <TextField id={id} label={label} value={form[key]} onChange={set(key)} {...extra} />
   );
@@ -87,6 +104,7 @@ function CompanyFields({ form, set }) {
           onChange={(v) => set("isActive")(Number(v))}
         />
       </div>
+      {!isEdit && <IndustryField form={form} set={set} />}
     </>
   );
 }
@@ -114,7 +132,11 @@ export default function CompanyFormModal({
       footer={footer}
     >
       <FormError message={companyForm.error} />
-      <CompanyFields form={companyForm.form} set={companyForm.set} />
+      <CompanyFields
+        form={companyForm.form}
+        set={companyForm.set}
+        isEdit={companyForm.isEdit}
+      />
     </Modal>
   );
 }

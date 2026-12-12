@@ -10,6 +10,9 @@ jest.mock("@/lib/apiClient", () => ({
   },
 }));
 
+const mockUser = { current: { id: 1, roleCode: "SUPER_ADMIN" } };
+jest.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: () => mockUser.current }));
+
 const mockReloadLabels = jest.fn(() => Promise.resolve());
 jest.mock("@/hooks/useTerminology", () => ({
   useTerminology: () => ({ t: (key) => key, reload: mockReloadLabels }),
@@ -70,6 +73,7 @@ const valueOf = (term) => screen.getAllByRole("term")
 describe("IndustrySection", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUser.current = { id: 1, roleCode: "SUPER_ADMIN" };
     api.put.mockImplementation(() => ok({}));
   });
 
@@ -155,5 +159,24 @@ describe("IndustrySection", () => {
       .toHaveBeenCalledWith("Only admins can change the setup.", "error"));
     expect(save).toBeEnabled();
     expect(mockSetup.reload).not.toHaveBeenCalled();
+  });
+
+  it("shows a company admin the setup read-only: WorKiya decides it", async () => {
+    // Arrange
+    mockUser.current = { id: 2, roleCode: "ADMIN" };
+
+    // Act
+    const { user } = renderSection();
+    await user.click(screen.getByRole("radio", { name: /Pharma/ }));
+
+    // Assert
+    expect(screen.getByRole("note")).toHaveTextContent(/set by WorKiya/);
+    expect(screen.getByRole("radio", { name: /Pharma/ })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /General/ })).toBeChecked();
+    screen.getAllByRole("switch").forEach((s) => expect(s).toBeDisabled());
+    expect(screen.queryByRole("button", { name: /Save features only/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /setup/ })).not.toBeInTheDocument();
+    expect(valueOf("Client types")).toBe("One kind of client");
+    expect(api.put).not.toHaveBeenCalled();
   });
 });

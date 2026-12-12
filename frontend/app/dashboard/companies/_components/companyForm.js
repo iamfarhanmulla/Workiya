@@ -11,6 +11,17 @@ export const PLAN_LABELS = {
 
 export const PLAN_OPTIONS = PLANS.map((p) => ({ value: p, label: PLAN_LABELS[p] }));
 
+// Ready-made setups (backend industryTemplates). Chosen once, when the company is created;
+// the SUPER_ADMIN can change it later in Settings → Industry & features.
+export const INDUSTRY_OPTIONS = [
+  { value: "", label: "Choose later" },
+  { value: "PHARMA", label: "Pharma" },
+  { value: "FMCG", label: "FMCG / Distribution" },
+  { value: "FIELD_SERVICE", label: "Field service" },
+  { value: "FINANCE", label: "Insurance / Finance" },
+  { value: "GENERAL", label: "Other / General" },
+];
+
 export const STATUS_FILTER_OPTIONS = [
   { value: "Active", label: "Active" },
   { value: "Inactive", label: "Inactive" },
@@ -25,6 +36,7 @@ export const EMPTY_FORM = {
   city: "",
   country: "",
   plan: "STARTUP",
+  industry: "",
   isActive: 1,
 };
 
@@ -40,8 +52,15 @@ export function toForm(company) {
     city: company.City || "",
     country: company.Country || "",
     plan: company.Plan || "STARTUP",
+    industry: "",
     isActive: company.IsActive ? 1 : 0,
   };
+}
+
+// POST / PUT body. The industry is sent only when creating, and only when one was chosen.
+export function toBody(form, isEdit) {
+  const { industry, ...rest } = form;
+  return !isEdit && industry ? { ...rest, industry } : rest;
 }
 
 // The first reason the form cannot be saved, or "".
