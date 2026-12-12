@@ -115,6 +115,7 @@ describe("UsersPage", () => {
     const user = await renderPage();
     await user.click(screen.getByRole("button", { name: "Add user" }));
     const dialog = within(screen.getByRole("dialog"));
+    await user.type(dialog.getByLabelText(/^First name/), "Nia");
     await user.type(dialog.getByLabelText(/^Email address/), "new@x.in");
     await user.selectOptions(dialog.getByLabelText(/^Company/), "5");
     await user.selectOptions(dialog.getByLabelText(/^Role/), "3");
@@ -164,6 +165,7 @@ describe("UsersPage", () => {
     await user.selectOptions(dialog.getByLabelText(/^Role/), "3");
     await user.selectOptions(await dialog.findByLabelText("Reports to"), "1");
     const managerOption = dialog.getByRole("option", { name: "Asha Rao · Area Manager" });
+    await user.type(dialog.getByLabelText(/^First name/), "Nia");
     await user.type(dialog.getByLabelText(/^Email address/), "new@x.in");
     await user.type(dialog.getByLabelText(/^Password/), "Secret#123");
     await user.click(dialog.getByRole("button", { name: /Add user/ }));

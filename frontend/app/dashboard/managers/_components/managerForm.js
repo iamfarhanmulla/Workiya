@@ -42,6 +42,7 @@ export function toForm(m) {
 
 // The first reason the form cannot be saved, or "".
 export function formProblem(form, isEdit) {
+  if (!isEdit && !form.firstName.trim()) return "First name is required.";
   if (!form.email) return "Email is required.";
   if (!isEdit && !form.password) return "Password is required for new manager.";
   return "";

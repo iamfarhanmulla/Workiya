@@ -41,6 +41,7 @@ export function toForm(user) {
 // (a SUPER_ADMIN) must pick the company; a company admin always adds to their own.
 export function formProblem(form, isEdit, needsCompany = false) {
   if (needsCompany && !form.companyId) return "Company is required.";
+  if (!isEdit && !form.firstName.trim()) return "First name is required.";
   if (!form.email) return "Email is required.";
   if (!form.roleId) return "Role is required.";
   if (!isEdit && !form.password) return "Password is required.";

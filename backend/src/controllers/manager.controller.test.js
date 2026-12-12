@@ -16,7 +16,7 @@ function call(method, url, user = USERS.admin) {
   return request(app)[method](`/api/v1${url}`).set(XHR).set("Cookie", authCookie(user));
 }
 
-const NEW_MANAGER = { email: "mgr@example.com", password: "Str0ng!Pass" };
+const NEW_MANAGER = { email: "mgr@example.com", password: "Str0ng!Pass", firstName: "M" };
 const MANAGER_AND_COMPANY = "role_id IN (SELECT id FROM roles WHERE code = @roleCode)"
   + " AND company_id = @scopeCompanyId";
 
@@ -161,7 +161,8 @@ describe("manager.controller update", () => {
 
     // Assert
     expect(res.body).toEqual({ success: true, message: "Manager updated." });
-    expect(db.calls[0].params).toMatchObject({ firstName: "M", companyId: 2, lastName: null });
+    // A missing last name is stored as "" (the column is NOT NULL).
+    expect(db.calls[0].params).toMatchObject({ firstName: "M", companyId: 2, lastName: "" });
   });
 
   it("returns 403 when an ADMIN moves a manager to another company", async () => {
