@@ -228,3 +228,20 @@ describe("companyModule.startFromPlan", () => {
     expect(await service.startFromPlan(CTX, "ENTERPRISE")).toEqual({});
   });
 });
+
+describe("companyModule.enabledByCompany", () => {
+  it("lists every company's switched-on optional modules", async () => {
+    // Arrange
+    companyModuleRepository.loadAllStates.mockResolvedValue([
+      { ...state(), companyId: 2 },
+      { ...state({ choices: {}, planModules: [], featureTeamLevels: false }), companyId: 3 },
+    ]);
+
+    // Act
+    const map = await service.enabledByCompany();
+
+    // Assert
+    expect(map.get(2)).toEqual(["VISIT_PLANS", "DAILY_REPORTS", "REPORTS", "TEAM_LEVELS"]);
+    expect(map.get(3)).toEqual([]);
+  });
+});

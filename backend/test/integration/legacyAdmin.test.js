@@ -35,7 +35,8 @@ const MANAGER_KEYS = [
 const COMPANY_KEYS = [
   "Id", "Name", "Key", "LogoUrl", "ContactEmail", "ContactPhone", "Address", "City",
   "Country", "Plan", "Status", "IsActive", "CreatedAtUtc", "UpdatedAtUtc", "TotalUsers",
-  "EmployeeCount", "ManagerCount",
+  "EmployeeCount", "ManagerCount", "Industry", "PlanName", "UserLimit", "SeatCount",
+  "LastSignInAt", "AdminState", "AdminUserId",
 ];
 
 let db;

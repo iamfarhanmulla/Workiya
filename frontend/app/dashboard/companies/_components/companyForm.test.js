@@ -1,6 +1,6 @@
 import {
   ALL_FILTERS, EMPTY_FORM, companyCounts, companyLocation, filterCompanies, formProblem,
-  planLabel, statusBody, toBody, toForm, userCount,
+  planLabel, statusBody, toBody, toForm, userCount, viewCounts,
 } from "./companyForm";
 
 const COMPANIES = [
@@ -11,6 +11,9 @@ const COMPANIES = [
     City: "Pune",
     Country: "India",
     Plan: "ENTERPRISE",
+    Industry: "PHARMA",
+    Modules: ["REPORTS", "TERRITORY"],
+    Attention: [],
     IsActive: true,
     TotalUsers: 12,
     EmployeeCount: 9,
@@ -22,6 +25,9 @@ const COMPANIES = [
     City: "Berlin",
     Country: "Germany",
     Plan: "STARTUP",
+    Industry: "FMCG",
+    Modules: ["REPORTS"],
+    Attention: [],
     IsActive: false,
     EmployeeCount: 3,
     ManagerCount: 1,
@@ -31,6 +37,7 @@ const COMPANIES = [
     Name: "Coastal Retail",
     Country: "India",
     Plan: "PROFESSIONAL",
+    Attention: [{ type: "NO_ADMIN" }],
     IsActive: 1,
     TotalUsers: 0,
   },
@@ -130,15 +137,28 @@ describe("filterCompanies", () => {
     [{ ...ALL_FILTERS, search: "BERLIN" }, [2]],
     [{ ...ALL_FILTERS, search: "india" }, [1, 3]],
     [{ ...ALL_FILTERS, plan: "STARTUP" }, [2]],
-    [{ ...ALL_FILTERS, status: "Active" }, [1, 3]],
-    [{ ...ALL_FILTERS, status: "Inactive" }, [2]],
-    [{ ...ALL_FILTERS, plan: "ENTERPRISE", status: "Inactive" }, []],
-  ])("filters by search, plan and status (%#)", (filters, ids) => {
+    [{ ...ALL_FILTERS, view: "active" }, [1, 3]],
+    [{ ...ALL_FILTERS, view: "inactive" }, [2]],
+    [{ ...ALL_FILTERS, view: "attention" }, [3]],
+    [{ ...ALL_FILTERS, plan: "ENTERPRISE", view: "inactive" }, []],
+    [{ ...ALL_FILTERS, industry: "FMCG" }, [2]],
+    [{ ...ALL_FILTERS, module: "TERRITORY" }, [1]],
+    [{ ...ALL_FILTERS, view: "unknown" }, [1, 2, 3]],
+  ])("filters by search, chip, plan, industry and module (%#)", (filters, ids) => {
     // Arrange / Act
     const result = filterCompanies(COMPANIES, filters);
 
     // Assert
     expect(result.map((c) => c.Id)).toEqual(ids);
+  });
+});
+
+describe("viewCounts", () => {
+  it("counts the companies each chip shows", () => {
+    // Act / Assert
+    expect(viewCounts(COMPANIES)).toEqual({
+      all: 3, active: 2, attention: 1, inactive: 1,
+    });
   });
 });
 

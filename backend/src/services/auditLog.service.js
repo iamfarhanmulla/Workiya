@@ -113,5 +113,5 @@ async function exportCsv(ctx, query) {
 }
 
 module.exports = {
-  list, eventChoices, exportCsv, filtersOf, PAGE_SIZE, EXPORT_LIMIT,
+  list, eventChoices, exportCsv, filtersOf, toDto, PAGE_SIZE, EXPORT_LIMIT,
 };

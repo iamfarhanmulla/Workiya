@@ -5,6 +5,7 @@ const AppError = require("../utils/AppError");
 const { isUniqueViolation } = require("../config/dbErrors");
 const logger = require("../utils/logger");
 const changeAudit = require("../services/changeAudit");
+const { attentionOf, statusOf } = require("../services/companyHealth");
 
 const NOT_FOUND = { success: false, message: "Company not found." };
 const DB_ERROR = { success: false, message: "Database error." };
@@ -17,10 +18,21 @@ function deriveKey(key, name) {
     .replace(/^-|-$/g, "");
 }
 
-// GET /api/v1/companies
+// GET /api/v1/companies: every company with its switched-on modules, what needs attention
+// and its status (see companyHealth).
 async function getAll(req, res) {
   try {
-    return res.json({ success: true, data: await companies.list() });
+    const [rows, modules] = await Promise.all([
+      companies.list(), companyModuleService.enabledByCompany(),
+    ]);
+    const now = new Date();
+    const data = rows.map((row) => ({
+      ...row,
+      Modules: modules.get(row.Id) ?? [],
+      Attention: attentionOf(row, now),
+      Health: statusOf(row),
+    }));
+    return res.json({ success: true, data });
   } catch (err) {
     logger.error({ err }, "companies getAll error");
     return res.status(500).json(DB_ERROR);

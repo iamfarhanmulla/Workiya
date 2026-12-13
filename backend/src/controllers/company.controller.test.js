@@ -42,17 +42,47 @@ beforeEach(() => {
 describe("company.controller reads", () => {
   it("counts employees and managers by role code, not hard-coded role ids", async () => {
     // Arrange
-    db.reset([rows({ Id: 2, TotalUsers: 3 })]);
+    db.reset([rows({
+      Id: 2, TotalUsers: 3, IsActive: true, AdminState: "ACTIVE", LastSignInAt: new Date(),
+    })]);
+    companyModuleService.enabledByCompany.mockResolvedValue(new Map([[2, ["REPORTS"]]]));
 
     // Act
     const res = await call("get", "/companies");
 
     // Assert
-    expect(res.body).toEqual({ success: true, data: [{ Id: 2, TotalUsers: 3 }] });
+    expect(res.body.data).toEqual([expect.objectContaining({
+      Id: 2, TotalUsers: 3, Modules: ["REPORTS"], Attention: [], Health: "ACTIVE",
+    })]);
     expect(db.calls[0].text).toContain("code = @employeeCode");
     expect(db.calls[0].text).toContain("code = @managerCode");
     expect(db.calls[0].text).toContain("c.updated_at AS \"UpdatedAtUtc\"");
-    expect(db.calls[0].params).toEqual({ employeeCode: "EMPLOYEE", managerCode: "MANAGER" });
+    expect(db.calls[0].params).toEqual({
+      employeeCode: "EMPLOYEE",
+      managerCode: "MANAGER",
+      superAdminCode: "SUPER_ADMIN",
+      adminCode: "ADMIN",
+    });
+  });
+
+  it("tells which companies need attention and why", async () => {
+    // Arrange
+    db.reset([rows(
+      {
+        Id: 4, IsActive: true, AdminState: "NONE", CreatedAtUtc: new Date(), LastSignInAt: null,
+      },
+      { Id: 5, IsActive: false, AdminState: "NONE" },
+    )]);
+    companyModuleService.enabledByCompany.mockResolvedValue(new Map());
+
+    // Act
+    const res = await call("get", "/companies");
+
+    // Assert
+    expect(res.body.data[0]).toMatchObject({
+      Modules: [], Attention: [{ type: "NO_ADMIN" }], Health: "NO_ADMIN",
+    });
+    expect(res.body.data[1]).toMatchObject({ Attention: [], Health: "INACTIVE" });
   });
 
   it.each([
