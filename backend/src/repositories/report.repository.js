@@ -1,10 +1,15 @@
 const db = require("../config/db");
+const { teamSql } = require("../services/tenantScope");
 
 const USER_NAME = "COALESCE(NULLIF(u.display_name, ''), u.first_name || ' ' || u.last_name)";
 // Local due date of an activity in the company's time zone.
 const DUE_DAY = "(x.due_at AT TIME ZONE @timeZone)::date";
 const IN_MONTH = `${DUE_DAY} BETWEEN @start::date AND @end::date`;
-const ONLY_REP = "(@userId::int IS NULL OR x.assigned_to = @userId::int)";
+// One rep (an EMPLOYEE) or a MANAGER's team (@teamManagerId); both NULL: everyone.
+const ONLY_REP = `(@userId::int IS NULL OR x.assigned_to = @userId::int)
+  AND ${teamSql("x.assigned_to", "companyId")}`;
+const ONLY_ASSIGNEE = `(@userId::int IS NULL OR aa.user_id = @userId::int)
+  AND ${teamSql("aa.user_id", "companyId")}`;
 
 // Visit counts per rep for activities due in the month.
 async function statusByRep(params) {
@@ -41,7 +46,7 @@ async function targetsByRep(params) {
       AND NOT cat.is_deleted
     JOIN users u ON u.company_id = aa.company_id AND u.id = aa.user_id AND NOT u.is_deleted
     WHERE aa.company_id = @companyId AND NOT aa.is_deleted
-      AND (@userId::int IS NULL OR aa.user_id = @userId::int)
+      AND ${ONLY_ASSIGNEE}
     GROUP BY aa.user_id, user_name
   `, params);
   return rows;
@@ -64,7 +69,7 @@ async function notVisited(params) {
     JOIN users u ON u.company_id = aa.company_id AND u.id = aa.user_id
       AND u.is_active AND NOT u.is_deleted
     WHERE aa.company_id = @companyId AND NOT aa.is_deleted
-      AND (@userId::int IS NULL OR aa.user_id = @userId::int)
+      AND ${ONLY_ASSIGNEE}
       AND NOT EXISTS (
         SELECT 1 FROM activities x
         WHERE x.company_id = aa.company_id AND x.account_id = aa.account_id

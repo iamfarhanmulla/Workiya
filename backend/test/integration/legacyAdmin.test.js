@@ -135,7 +135,7 @@ describe("adminUser.repository manageable-user scoping", () => {
     const updated = await adminUsers.update(EMPLOYEE, USERS.superAdmin, id, {
       firstName: "Renamed", lastName: "Bie", displayName: "Renamed Bie", companyId: null,
     });
-    const row = await adminUsers.findById(EMPLOYEE, USERS.manager, id);
+    const row = await adminUsers.findById(EMPLOYEE, USERS.admin, id);
 
     // Assert
     expect(inUse).toBe(true);

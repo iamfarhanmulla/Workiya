@@ -35,7 +35,9 @@ describe("submission.service.reviewSubmission", () => {
     // Assert
     expect(submissionRepository.review).toHaveBeenCalledWith({
       id: 40,
-      scope: { companyId: 2, unrestricted: false, userId: null },
+      scope: {
+        companyId: 2, unrestricted: false, userId: null, teamManagerId: USERS.manager.id,
+      },
       status: "Approved",
       comment: undefined,
       userId: USERS.manager.id,
@@ -146,7 +148,9 @@ describe("submission.service reads", () => {
 
     // Assert
     expect(submissionRepository.list).toHaveBeenCalledWith(
-      { companyId: 2, unrestricted: false, userId: USERS.employee.id },
+      {
+        companyId: 2, unrestricted: false, userId: USERS.employee.id, teamManagerId: null,
+      },
       { page: 2, pageSize: 10, reviewStatus: "Pending" },
     );
     expect(page).toMatchObject({ total: 1, page: 2, pageSize: 10 });

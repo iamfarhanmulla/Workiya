@@ -131,8 +131,13 @@ function toTeamDto(row) {
   };
 }
 
-async function tree(companyId) {
-  return (await teamRepository.listTeam(companyId)).map(toTeamDto);
+// The company's people with their "Reports to". teamManagerId: a MANAGER sees only themselves
+// and their team.
+async function tree(companyId, teamManagerId = null) {
+  const rows = await teamRepository.listTeam(companyId);
+  if (!teamManagerId) return rows.map(toTeamDto);
+  const team = new Set([teamManagerId, ...await teamRepository.teamOf(companyId, teamManagerId)]);
+  return rows.filter((row) => team.has(row.id)).map(toTeamDto);
 }
 
 async function takeOver(ctx, { fromUserId, toUserId }) {

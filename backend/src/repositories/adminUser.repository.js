@@ -1,7 +1,7 @@
 const db = require("../config/db");
 const { ROLES } = require("../constants/roles");
 const {
-  companyFilter, manageableUserFilter, roleFilter,
+  companyFilter, manageableUserFilter, roleFilter, teamFilter,
 } = require("../services/tenantScope");
 const { toFlag } = require("./sqlValues");
 
@@ -126,13 +126,15 @@ const KIND_ROLES = Object.freeze({
 });
 
 // The rows of `kind` the actor may see or change. Users: the actor's company, never a
-// SUPER_ADMIN. Employees / managers: that role, in the actor's company.
+// SUPER_ADMIN. Employees / managers: that role, in the actor's company (a MANAGER: only
+// themselves and their team).
 function scopeFor(kind, actor, params, prefix = "") {
   if (kind === KINDS.USER) {
     return manageableUserFilter(actor, params, prefix);
   }
   const role = roleFilter(KIND_ROLES[kind], params, prefix);
-  return `${role} AND ${companyFilter(actor, `${prefix}company_id`, params)}`;
+  const company = companyFilter(actor, `${prefix}company_id`, params);
+  return `${role} AND ${company} AND ${teamFilter(actor, `${prefix}id`, params)}`;
 }
 
 async function list(kind, actor) {
@@ -296,11 +298,13 @@ async function listRoles() {
   return rows;
 }
 
-// Active managers for dropdowns, limited to the actor's company.
+// Active managers for dropdowns, limited to the actor's company (a MANAGER: themselves and the
+// managers in their team).
 async function listManagerOptions(actor) {
   const params = {};
   const role = roleFilter(ROLES.MANAGER, params, "u.");
-  const scope = companyFilter(actor, "u.company_id", params);
+  const scope = `${companyFilter(actor, "u.company_id", params)}`
+    + ` AND ${teamFilter(actor, "u.id", params)}`;
   const { rows } = await db.query(`
     SELECT u.id AS "Id", concat(u.first_name, ' ', u.last_name) AS "Name",
       u.company_id AS "CompanyId", c.name AS "CompanyName"

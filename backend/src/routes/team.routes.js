@@ -4,6 +4,7 @@ const { authorize } = require("../middleware/authorize");
 const { validate } = require("../middleware/validate");
 const { ROLES } = require("../constants/roles");
 const teamService = require("../services/team.service");
+const { teamManagerId } = require("../services/tenantScope");
 const { companyOf, contextOf } = require("../controllers/setup.controller");
 const { companyQuerySchema } = require("../validators/settings.schemas");
 const { ok } = require("../utils/apiResponse");
@@ -22,7 +23,7 @@ router.get(
   "/",
   authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER),
   validate(companyQuerySchema, "query"),
-  async (req, res) => ok(res, await teamService.tree(companyOf(req))),
+  async (req, res) => ok(res, await teamService.tree(companyOf(req), teamManagerId(req.user))),
 );
 
 // GET /team/reports-to?role=EMPLOYEE|MANAGER[&personId][&companyId]: who a person may report

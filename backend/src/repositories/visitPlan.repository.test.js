@@ -98,7 +98,12 @@ describe("visitPlan.repository", () => {
 
 describe("report.repository", () => {
   const PARAMS = {
-    companyId: 2, timeZone: "Asia/Kolkata", start: "2026-10-01", end: "2026-10-31", userId: 30,
+    companyId: 2,
+    timeZone: "Asia/Kolkata",
+    start: "2026-10-01",
+    end: "2026-10-31",
+    userId: 30,
+    teamManagerId: null,
   };
 
   it("filters every report query by company, month and optional rep", async () => {

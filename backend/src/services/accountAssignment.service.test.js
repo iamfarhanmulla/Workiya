@@ -68,15 +68,17 @@ describe("accountAssignment.service replace", () => {
 
     // Assert
     await expect(run).rejects.toMatchObject({ status: 400, errorCode: "CROSS_COMPANY_REFERENCE" });
-    expect(assignmentRepository.findAssignableUserIds).toHaveBeenCalledWith(2, [30, 99]);
+    expect(assignmentRepository.findAssignableUserIds).toHaveBeenCalledWith(2, [30, 99], 20);
     expect(accountRepository.withTransaction).not.toHaveBeenCalled();
   });
 
   it(
     "ends removed reps, adds new ones and updates changed visit targets in one transaction",
     async () => {
-      // Arrange
-      assignmentRepository.findAssignableUserIds.mockResolvedValue([30, 31, 32]);
+      // Arrange: the manager's team is 30-33.
+      const team = [30, 31, 32, 33];
+      assignmentRepository.findAssignableUserIds
+        .mockImplementation(async (_company, ids) => ids.filter((id) => team.includes(id)));
       assignmentRepository.lockActiveForAccount.mockResolvedValue([
         { id: 1, user_id: 30, visits_per_month: 2 },
         { id: 2, user_id: 31, visits_per_month: null },
@@ -109,6 +111,25 @@ describe("accountAssignment.service replace", () => {
       }));
     },
   );
+
+  it("keeps reps outside a manager's team when the manager saves", async () => {
+    // Arrange: 33 is in another team.
+    assignmentRepository.findAssignableUserIds
+      .mockImplementation(async (_company, ids) => ids.filter((id) => id !== 33));
+    assignmentRepository.lockActiveForAccount.mockResolvedValue([
+      { id: 1, user_id: 30, visits_per_month: null },
+      { id: 3, user_id: 33, visits_per_month: 4 },
+    ]);
+
+    // Act
+    await assignmentService.replace(USERS.manager, 4, [{ userId: 31, visitsPerMonth: null }], CTX);
+
+    // Assert
+    expect(assignmentRepository.softDeleteByIds).toHaveBeenCalledWith([1], 20, "tx");
+    expect(assignmentRepository.insertMany).toHaveBeenCalledWith(2, [
+      { userId: 31, visitsPerMonth: null, accountId: 4 },
+    ], 20, "tx");
+  });
 
   it("writes and audits nothing when the set is unchanged", async () => {
     // Arrange

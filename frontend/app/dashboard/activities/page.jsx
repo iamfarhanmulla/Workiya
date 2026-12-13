@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useToast, ToastContainer } from "@/components/Toast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTerminology } from "@/hooks/useTerminology";
+import TeamScopeNote from "@/components/people/TeamScopeNote";
 import ActivityHeader from "./_components/ActivityHeader";
 import ActivityToolbar from "./_components/ActivityToolbar";
 import ActivityContent from "./_components/ActivityContent";
@@ -56,6 +57,7 @@ export default function ActivitiesPage() {
           onAdd={actions.openAdd}
           plan={{ user, notify: showToast, reload: data.reload }}
         />
+        <TeamScopeNote />
         <ActivityToolbar
           filters={filters}
           onFilterChange={setFilters}

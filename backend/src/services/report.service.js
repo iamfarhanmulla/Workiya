@@ -2,6 +2,7 @@ const reportRepository = require("../repositories/report.repository");
 const visitPlanRepository = require("../repositories/visitPlan.repository");
 const AppError = require("../utils/AppError");
 const { requireCompanyId } = require("./companyContext");
+const { teamManagerId } = require("./tenantScope");
 const { monthRange, toIso } = require("./planDates");
 const { ROLES } = require("../constants/roles");
 const { ERROR_CODES } = require("../constants/errorCodes");
@@ -10,7 +11,8 @@ const STAFF = new Set([ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER]);
 const COUNTERS = ["target", "accounts", "scheduled", "completed", "missed", "open", "cancelled",
   "approved"];
 
-// Company, its clock, and the rep filter: an EMPLOYEE only ever sees their own numbers.
+// Company, its clock, and the rep filter: an EMPLOYEE only ever sees their own numbers, a
+// MANAGER their own and their team's.
 async function reportScope(user, query) {
   const companyId = requireCompanyId(user, query.companyId);
   const clock = await visitPlanRepository.companyClock(companyId);
@@ -20,6 +22,7 @@ async function reportScope(user, query) {
     timeZone: clock.time_zone,
     today: clock.today,
     userId: STAFF.has(user.roleCode) ? null : Number(user.id),
+    teamManagerId: teamManagerId(user),
   };
 }
 

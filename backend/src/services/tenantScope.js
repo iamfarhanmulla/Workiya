@@ -55,6 +55,36 @@ function roleFilter(roleCode, params, prefix = "") {
   return `${prefix}role_id IN (SELECT id FROM roles WHERE code = @roleCode)`;
 }
 
+// A MANAGER works with their team only: themselves and everyone below them in "Reports to"
+// (user_team, any depth). Returns the manager id, or null for everyone else (no team limit).
+function teamManagerId(user) {
+  return user && user.roleCode === ROLES.MANAGER ? toId(user.id) : null;
+}
+
+// SQL: `column` (a users.id) is the manager or in their team. Matches every row when
+// @teamManagerId is NULL. The caller binds @teamManagerId and the company parameter.
+function teamSql(column, companyParam = "teamCompanyId") {
+  return `(@teamManagerId::int IS NULL OR ${column} = @teamManagerId::int`
+    + ` OR ${column} IN (SELECT user_id FROM user_team(@${companyParam}::int,`
+    + " @teamManagerId::int)))";
+}
+
+// Limits `column` to the caller's team when they are a MANAGER; adds its values to params.
+function teamFilter(user, column, params) {
+  const managerId = teamManagerId(user);
+  if (managerId === null) return MATCH_ALL;
+  Object.assign(params, { teamManagerId: managerId, teamCompanyId: toId(user.companyId) });
+  return teamSql(column);
+}
+
 module.exports = {
-  toId, isSuperAdmin, resolveCompanyId, companyFilter, manageableUserFilter, roleFilter,
+  toId,
+  isSuperAdmin,
+  resolveCompanyId,
+  companyFilter,
+  manageableUserFilter,
+  roleFilter,
+  teamManagerId,
+  teamSql,
+  teamFilter,
 };

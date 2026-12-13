@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const { teamSql } = require("../services/tenantScope");
 
 const USER_NAME = "COALESCE(NULLIF(u.display_name, ''), u.first_name || ' ' || u.last_name)";
 
@@ -25,8 +26,9 @@ async function activeActivityTypes(companyId) {
 // Every active rep-account assignment with a visit target (its own, else the client's
 // category's), and how many of that rep's visits
 // to that account (any source, not cancelled) are already due inside the month.
+// teamManagerId: a MANAGER plans only for themselves and their team.
 async function coverageNeeds(q, {
-  companyId, timeZone, start, end,
+  companyId, timeZone, start, end, teamManagerId = null,
 }) {
   const { rows } = await q.query(`
     SELECT aa.account_id, a.name AS account_name, aa.user_id, ${USER_NAME} AS user_name,
@@ -45,9 +47,10 @@ async function coverageNeeds(q, {
       AND u.is_active AND NOT u.is_deleted
     WHERE aa.company_id = @companyId AND NOT aa.is_deleted
       AND COALESCE(aa.visits_per_month, cat.visits_per_month) IS NOT NULL
+      AND ${teamSql("aa.user_id", "companyId")}
     ORDER BY user_name, account_name, aa.account_id
   `, {
-    companyId, timeZone, start, end,
+    companyId, timeZone, start, end, teamManagerId,
   });
   return rows;
 }

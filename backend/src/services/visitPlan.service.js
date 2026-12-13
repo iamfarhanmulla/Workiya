@@ -3,11 +3,13 @@ const visitPlanRepository = require("../repositories/visitPlan.repository");
 const auditService = require("./audit.service");
 const AppError = require("../utils/AppError");
 const { requireCompanyId } = require("./companyContext");
+const { teamManagerId } = require("./tenantScope");
 const { monthRange, workingDays, spreadVisits } = require("./planDates");
 const { ERROR_CODES } = require("../constants/errorCodes");
 const { AUDIT_EVENTS } = require("../constants/auditEvents");
 
-// Company, its time zone and the month range; past months cannot be planned.
+// Company, its time zone and the month range; past months cannot be planned. A MANAGER plans
+// for their team only.
 async function planContext(user, body) {
   const companyId = requireCompanyId(user, body.companyId);
   const clock = await visitPlanRepository.companyClock(companyId);
@@ -20,7 +22,11 @@ async function planContext(user, body) {
     );
   }
   return {
-    companyId, timeZone: clock.time_zone, today: clock.today, range: monthRange(body.month),
+    companyId,
+    timeZone: clock.time_zone,
+    today: clock.today,
+    range: monthRange(body.month),
+    teamManagerId: teamManagerId(user),
   };
 }
 
