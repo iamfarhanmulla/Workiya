@@ -5,6 +5,7 @@ const passwordService = require("../services/password.service");
 const passwordReset = require("../services/passwordReset.service");
 const { toId, isSuperAdmin, resolveCompanyId } = require("../services/tenantScope");
 const logger = require("../utils/logger");
+const changeAudit = require("../services/changeAudit");
 const companyMove = require("../services/companyMove.service");
 const placement = require("./placement");
 
@@ -110,6 +111,7 @@ async function create(req, res) {
     });
     if (!boss) return res;
     const id = await insertUser(req.body, company.companyId, req.user, boss.managerId);
+    await changeAudit.person(req, "created", id);
     return res.status(201).json({ success: true, message: "User created.", id });
   } catch (err) {
     if (usernameTaken(err)) return res.status(409).json(USERNAME_TAKEN);
@@ -150,6 +152,7 @@ async function update(req, res) {
     if (!(await canAssignRole(req.user, req.body.roleId))) {
       return res.status(403).json(ASSIGN_FORBIDDEN);
     }
+    const before = await changeAudit.personBefore(id);
     const move = await placement.checkMoveOrReject(res, id, company.companyId);
     if (!move) return res;
     const values = updateValues(req.body, company.companyId);
@@ -170,6 +173,7 @@ async function update(req, res) {
     if (!(await adminUsers.update(USER, req.user, id, values))) {
       return res.status(404).json(NOT_FOUND);
     }
+    await changeAudit.person(req, "updated", id, before);
     if (newPassword.password) {
       await passwordReset.resetPassword(req.user, id, newPassword.password, req);
     }
@@ -188,9 +192,11 @@ async function remove(req, res) {
     return res.status(403).json({ success: false, message: "You cannot delete your own account." });
   }
   try {
+    const before = await changeAudit.personBefore(req.params.id);
     if (!(await adminUsers.softDelete(USER, req.user, req.params.id))) {
       return res.status(404).json(NOT_FOUND);
     }
+    await changeAudit.person(req, "deleted", req.params.id, before);
     return res.json({ success: true, message: "User deleted." });
   } catch (err) {
     logger.error({ err }, "delete user error");

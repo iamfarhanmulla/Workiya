@@ -1,4 +1,5 @@
 jest.mock("../config/db", () => jest.requireActual("../../test/helpers/mockDb").mockDb());
+jest.mock("../services/changeAudit");
 const ADMIN = {
   firstName: "Meera", lastName: "", email: "meera@acme.test", phoneNumber: "",
 };

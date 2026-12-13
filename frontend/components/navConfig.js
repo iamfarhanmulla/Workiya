@@ -42,13 +42,14 @@ function attendance(has) {
   return items.length > 0 ? [{ label: "Attendance", items }] : [];
 }
 
-// WorKiya's own pages: every company, what each can use, and the plans.
+// WorKiya's own pages: every company, what each can use, the plans and the audit log.
 const COMPANIES = {
   label: "Companies",
   items: [
     { label: "Companies", href: "/dashboard/companies" },
     { label: "Permissions", href: "/dashboard/permissions" },
     { label: "Plans", href: "/dashboard/plans" },
+    { label: "Audit log", href: "/dashboard/audit-log" },
   ],
 };
 

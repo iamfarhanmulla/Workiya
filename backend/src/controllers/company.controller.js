@@ -4,6 +4,7 @@ const companyModuleService = require("../services/companyModule.service");
 const AppError = require("../utils/AppError");
 const { isUniqueViolation } = require("../config/dbErrors");
 const logger = require("../utils/logger");
+const changeAudit = require("../services/changeAudit");
 
 const NOT_FOUND = { success: false, message: "Company not found." };
 const DB_ERROR = { success: false, message: "Database error." };
@@ -79,6 +80,7 @@ async function create(req, res) {
       return res.status(409).json(DUPLICATE_KEY);
     }
     const id = await companies.insert(insertFields(req.body, derivedKey, req.user));
+    await changeAudit.company(req, "created", id, null, { industry: req.body.industry || null });
     const result = await newCompany.setUp(req.user, ctx, id, {
       industry: req.body.industry, admin, plan: plan.code,
     });
@@ -119,10 +121,12 @@ async function update(req, res) {
     if (!current) return res.status(404).json(NOT_FOUND);
     const newPlan = req.body.plan ? planCodeOf(req.body.plan) : null;
     if (newPlan && newPlan !== current.Plan) await companyModuleService.findPlan(newPlan);
+    const before = await changeAudit.companyBefore(req.params.id);
     await companies.update(req.params.id, updateFields(req.body, req.user));
     if (newPlan && newPlan !== current.Plan) {
       await companyModuleService.changePlan(contextOf(req, req.params.id), newPlan);
     }
+    await changeAudit.company(req, "updated", req.params.id, before);
     return res.json({ success: true, message: "Company updated." });
   } catch (err) {
     if (err instanceof AppError) {
@@ -140,7 +144,9 @@ async function toggleStatus(req, res) {
     return res.status(400).json({ success: false, message: "isActive is required." });
   }
   try {
+    const before = await changeAudit.companyBefore(req.params.id);
     await companies.setActive(req.params.id, Boolean(isActive), req.user.id);
+    await changeAudit.company(req, "status", req.params.id, before);
     return res.json({
       success: true,
       message: isActive ? "Company activated." : "Company deactivated.",
@@ -154,7 +160,9 @@ async function toggleStatus(req, res) {
 // DELETE /api/v1/companies/:id  (soft delete)
 async function remove(req, res) {
   try {
+    const before = await changeAudit.companyBefore(req.params.id);
     await companies.softDelete(req.params.id, req.user.id);
+    await changeAudit.company(req, "deleted", req.params.id, before);
     return res.json({ success: true, message: "Company deleted." });
   } catch (err) {
     logger.error({ err }, "companies remove error");

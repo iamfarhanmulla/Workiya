@@ -1,4 +1,5 @@
 jest.mock("../config/db", () => jest.requireActual("../../test/helpers/mockDb").mockDb());
+jest.mock("../services/changeAudit");
 // "Reports to" has its own tests (reportsTo.service); here it keeps what the form sent.
 jest.mock("../services/reportsTo.service", () => ({
   managerFor: async ({ managerId }) => (Number(managerId) || null),
