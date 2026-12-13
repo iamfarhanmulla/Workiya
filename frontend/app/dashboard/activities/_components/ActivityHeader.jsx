@@ -3,11 +3,12 @@
 import { useState } from "react";
 import StatTile from "@/components/StatTile";
 import { useHasModule } from "@/hooks/useHasModule";
+import { useCan } from "@/hooks/useCan";
 import GeneratePlanModal from "./GeneratePlanModal";
 
 // Generate plan (only with the Visit plans module) and New activity.
 function StaffActions({
-  canPlan, onPlan, onAdd, activityLabel,
+  canPlan, canAdd, onPlan, onAdd, activityLabel,
 }) {
   return (
     <div className="wk-actions">
@@ -17,10 +18,12 @@ function StaffActions({
           Generate plan
         </button>
       )}
-      <button type="button" className="wk-btn wk-btn--primary" onClick={onAdd}>
-        <span className="material-symbols-outlined" aria-hidden="true">add</span>
-        {`New ${activityLabel}`}
-      </button>
+      {canAdd && (
+        <button type="button" className="wk-btn wk-btn--primary" onClick={onAdd}>
+          <span className="material-symbols-outlined" aria-hidden="true">add</span>
+          {`New ${activityLabel}`}
+        </button>
+      )}
     </div>
   );
 }
@@ -29,7 +32,9 @@ export default function ActivityHeader({
   labels, activities, total, isStaff, onAdd, plan,
 }) {
   const [planOpen, setPlanOpen] = useState(false);
-  const canPlan = useHasModule()("VISIT_PLANS");
+  const can = useCan();
+  const canPlan = useHasModule()("VISIT_PLANS") && can("VISIT_PLANS", "ADD");
+  const canAdd = can("VISITS", "ADD");
   const count = (status) => activities.filter((a) => a.status === status).length;
   const subtitle = `Create, assign and track ${labels.account.toLowerCase()} `
     + `${labels.activities.toLowerCase()}`;
@@ -43,6 +48,7 @@ export default function ActivityHeader({
         {isStaff && (
           <StaffActions
             canPlan={canPlan}
+            canAdd={canAdd}
             onPlan={() => setPlanOpen(true)}
             onAdd={onAdd}
             activityLabel={labels.activity}

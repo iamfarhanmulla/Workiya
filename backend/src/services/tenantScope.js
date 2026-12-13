@@ -1,4 +1,5 @@
 const { ROLES } = require("../constants/roles");
+const { SCOPES, scopeOf } = require("./access");
 
 const MATCH_ALL = "TRUE";
 
@@ -55,10 +56,17 @@ function roleFilter(roleCode, params, prefix = "") {
   return `${prefix}role_id IN (SELECT id FROM roles WHERE code = @roleCode)`;
 }
 
-// A MANAGER works with their team only: themselves and everyone below them in "Reports to"
-// (user_team, any depth). Returns the manager id, or null for everyone else (no team limit).
-function teamManagerId(user) {
-  return user && user.roleCode === ROLES.MANAGER ? toId(user.id) : null;
+// Someone whose access to a module is TEAM works with their team only: themselves and
+// everyone below them in "Reports to" (user_team, any depth). Returns their id, or null when
+// there is no team limit. moduleKey: constants/permissions (CLIENTS, VISITS, PEOPLE ...).
+function teamManagerId(user, moduleKey) {
+  return user && scopeOf(user, moduleKey) === SCOPES.TEAM ? toId(user.id) : null;
+}
+
+// Someone whose access to a module is OWN sees only their own records. Returns their id, or
+// null when they reach more than their own.
+function ownUserId(user, moduleKey) {
+  return user && scopeOf(user, moduleKey) === SCOPES.OWN ? toId(user.id) : null;
 }
 
 // SQL: `column` (a users.id) is the manager or in their team. Matches every row when
@@ -69,9 +77,10 @@ function teamSql(column, companyParam = "teamCompanyId") {
     + " @teamManagerId::int)))";
 }
 
-// Limits `column` to the caller's team when they are a MANAGER; adds its values to params.
-function teamFilter(user, column, params) {
-  const managerId = teamManagerId(user);
+// Limits `column` to the caller's team when their access to the module is TEAM; adds its
+// values to params.
+function teamFilter(user, moduleKey, column, params) {
+  const managerId = teamManagerId(user, moduleKey);
   if (managerId === null) return MATCH_ALL;
   Object.assign(params, { teamManagerId: managerId, teamCompanyId: toId(user.companyId) });
   return teamSql(column);
@@ -85,6 +94,7 @@ module.exports = {
   manageableUserFilter,
   roleFilter,
   teamManagerId,
+  ownUserId,
   teamSql,
   teamFilter,
 };

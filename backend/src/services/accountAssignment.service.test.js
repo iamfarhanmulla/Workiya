@@ -249,3 +249,54 @@ describe("accountAssignment.service transfer", () => {
     expect(requireCompanyId).toHaveBeenCalledWith(USERS.manager, undefined);
   });
 });
+
+describe("accountAssignment.service with Role access OWN", () => {
+  // An employee whose company lets them edit their own clients.
+  const OWN_EDITOR = {
+    ...USERS.employee,
+    access: { CLIENTS: { actions: ["VIEW", "EDIT"], scope: "OWN" } },
+  };
+
+  beforeEach(() => {
+    assignmentRepository.insertMany.mockReset().mockResolvedValue(undefined);
+    assignmentRepository.softDeleteByIds.mockReset().mockResolvedValue(undefined);
+  });
+
+  it("lets them assign only themselves, keeping everyone else's reps", async () => {
+    // Arrange
+    assignmentRepository.findAssignableUserIds.mockImplementation(async (_company, ids) => ids);
+    assignmentRepository.lockActiveForAccount.mockResolvedValue([
+      { id: 3, user_id: 33, visits_per_month: 4 },
+    ]);
+
+    // Act
+    await assignmentService.replace(OWN_EDITOR, 4, [{ userId: 30, visitsPerMonth: 2 }], CTX);
+
+    // Assert
+    expect(assignmentRepository.findAssignableUserIds).toHaveBeenCalledWith(2, [30], null);
+    expect(assignmentRepository.softDeleteByIds).not.toHaveBeenCalled();
+    expect(assignmentRepository.insertMany).toHaveBeenCalledWith(2, [
+      { userId: 30, visitsPerMonth: 2, accountId: 4 },
+    ], 30, "tx");
+  });
+
+  it("refuses to assign someone else", async () => {
+    // Act
+    const wanted = [{ userId: 31, visitsPerMonth: null }];
+    const run = assignmentService.replace(OWN_EDITOR, 4, wanted, CTX);
+
+    // Assert
+    await expect(run).rejects
+      .toMatchObject({ message: "You can only assign clients to yourself." });
+    expect(assignmentRepository.lockActiveForAccount).not.toHaveBeenCalled();
+  });
+
+  it("refuses to transfer someone else's clients", async () => {
+    // Act
+    const run = assignmentService.transfer(OWN_EDITOR, { fromUserId: 31, toUserId: 30 }, CTX);
+
+    // Assert
+    await expect(run).rejects
+      .toMatchObject({ message: "You can only assign clients to yourself." });
+  });
+});

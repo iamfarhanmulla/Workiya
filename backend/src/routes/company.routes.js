@@ -5,6 +5,8 @@ const { authorize } = require("../middleware/authorize");
 const { validate } = require("../middleware/validate");
 const { ROLES } = require("../constants/roles");
 const companyModuleService = require("../services/companyModule.service");
+const permissionService = require("../services/permission.service");
+const permissionSchemas = require("../validators/permission.schemas");
 const {
   planIdParams, companyModulesBody, companyPlanBody,
 } = require("../validators/plan.schemas");
@@ -50,5 +52,54 @@ router.put("/:id/plan", byId, validate(companyPlanBody), async (req, res) => ok(
   await companyModuleService.changePlan(contextOf(req), req.body.plan),
   "Plan changed.",
 ));
+
+// A company's Role access: what its Managers and Employees may do in each module.
+router.get(
+  "/:id/permissions",
+  byId,
+  validate(permissionSchemas.roleQuery, "query"),
+  async (req, res) => ok(
+    res,
+    await permissionService.getGrid(req.validated.params.id, req.validated.query.role),
+  ),
+);
+router.put(
+  "/:id/permissions",
+  byId,
+  validate(permissionSchemas.gridBody),
+  async (req, res) => ok(
+    res,
+    await permissionService.saveGrid(contextOf(req), req.body.role, req.body.modules),
+    "Access saved.",
+  ),
+);
+router.post(
+  "/:id/permissions/reset",
+  byId,
+  validate(permissionSchemas.resetBody),
+  async (req, res) => ok(
+    res,
+    await permissionService.resetRole(contextOf(req), req.body.role),
+    "Access reset to the defaults.",
+  ),
+);
+router.post(
+  "/:id/permissions/copy",
+  byId,
+  validate(permissionSchemas.copyBody),
+  async (req, res) => {
+    await permissionService.copyFrom(contextOf(req), req.body.fromCompanyId);
+    return ok(res, null, "Access copied.");
+  },
+);
+router.get(
+  "/:id/permissions/history",
+  byId,
+  validate(permissionSchemas.historyQuery, "query"),
+  async (req, res) => ok(
+    res,
+    await permissionService.history(req.validated.params.id, req.validated.query.page),
+  ),
+);
 
 module.exports = router;

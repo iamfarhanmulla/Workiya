@@ -28,7 +28,7 @@ describe("activity.service.canTransition", () => {
     [undefined, "Pending", "Completed", false],
   ])("%s: %s -> %s is %s", (roleCode, from, to, expected) => {
     // Arrange / Act
-    const allowed = activityService.canTransition(roleCode, from, to);
+    const allowed = activityService.canTransition({ roleCode }, from, to);
 
     // Assert
     expect(allowed).toBe(expected);

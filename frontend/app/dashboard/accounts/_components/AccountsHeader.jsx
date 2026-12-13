@@ -1,8 +1,9 @@
 "use client";
 
 export default function AccountsHeader({
-  singular, plural, canManage, canImport, onImport, onAdd, onTransfer,
+  singular, plural, canManage, canAdd, canImport, onImport, onAdd, onTransfer,
 }) {
+  // canManage: edit and transfer; canAdd: add (Role access may give one without the other).
   return (
     <div className="wk-page-hd">
       <div>
@@ -13,7 +14,7 @@ export default function AccountsHeader({
             : `${plural} assigned to you`}
         </p>
       </div>
-      {canManage && (
+      {(canManage || canAdd) && (
         <div className="wk-actions">
           {canImport && (
             <button type="button" className="wk-btn wk-btn--secondary" onClick={onImport}>
@@ -21,14 +22,18 @@ export default function AccountsHeader({
               Import from Excel
             </button>
           )}
-          <button type="button" className="wk-btn wk-btn--secondary" onClick={onTransfer}>
-            <span className="material-symbols-outlined" aria-hidden="true">swap_horiz</span>
-            {`Transfer ${plural}`}
-          </button>
-          <button type="button" className="wk-btn wk-btn--primary" onClick={onAdd}>
-            <span className="material-symbols-outlined" aria-hidden="true">add</span>
-            {`Add ${singular}`}
-          </button>
+          {canManage && (
+            <button type="button" className="wk-btn wk-btn--secondary" onClick={onTransfer}>
+              <span className="material-symbols-outlined" aria-hidden="true">swap_horiz</span>
+              {`Transfer ${plural}`}
+            </button>
+          )}
+          {canAdd && (
+            <button type="button" className="wk-btn wk-btn--primary" onClick={onAdd}>
+              <span className="material-symbols-outlined" aria-hidden="true">add</span>
+              {`Add ${singular}`}
+            </button>
+          )}
         </div>
       )}
     </div>

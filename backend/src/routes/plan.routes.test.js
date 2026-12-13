@@ -8,6 +8,7 @@ const db = require("../config/db");
 const app = require("../app");
 const planService = require("../services/plan.service");
 const companyModuleService = require("../services/companyModule.service");
+const permissionService = require("../services/permission.service");
 const { XHR, USERS, authCookie } = require("../../test/helpers/apiHarness");
 
 function send(method, url, user, body) {
@@ -178,6 +179,83 @@ describe("company modules routes", () => {
   it("refuses a company admin", async () => {
     // Act
     const res = await send("get", "/companies/2/modules", USERS.admin);
+
+    // Assert
+    expect(res.status).toBe(403);
+  });
+});
+
+describe("company Role access routes", () => {
+  beforeEach(() => {
+    jest.spyOn(permissionService, "getGrid").mockResolvedValue({ role: "MANAGER", modules: [] });
+    jest.spyOn(permissionService, "saveGrid").mockResolvedValue({ role: "MANAGER", modules: [] });
+    jest.spyOn(permissionService, "resetRole").mockResolvedValue({ role: "EMPLOYEE", modules: [] });
+    jest.spyOn(permissionService, "copyFrom").mockResolvedValue(undefined);
+    jest.spyOn(permissionService, "history").mockResolvedValue({ items: [], total: 0 });
+  });
+
+  it("reads one role's grid", async () => {
+    // Act
+    const res = await send("get", "/companies/5/permissions?role=MANAGER");
+
+    // Assert
+    expect(res.status).toBe(200);
+    expect(permissionService.getGrid).toHaveBeenCalledWith(5, "MANAGER");
+  });
+
+  it("saves, resets and copies for the company in the URL", async () => {
+    // Arrange
+    const modules = [{ key: "REPORTS", actions: [], scope: "TEAM" }];
+
+    // Act
+    const saved = await send("put", "/companies/5/permissions", USERS.superAdmin, {
+      role: "MANAGER", modules,
+    });
+    const reset = await send("post", "/companies/5/permissions/reset", USERS.superAdmin, {
+      role: "EMPLOYEE",
+    });
+    const copied = await send("post", "/companies/5/permissions/copy", USERS.superAdmin, {
+      fromCompanyId: 7,
+    });
+
+    // Assert
+    expect([saved.status, reset.status, copied.status]).toEqual([200, 200, 200]);
+    expect(permissionService.saveGrid).toHaveBeenCalledWith(
+      expect.objectContaining({ companyId: 5, userId: 1 }),
+      "MANAGER",
+      modules,
+    );
+    expect(permissionService.resetRole)
+      .toHaveBeenCalledWith(expect.objectContaining({ companyId: 5 }), "EMPLOYEE");
+    expect(permissionService.copyFrom)
+      .toHaveBeenCalledWith(expect.objectContaining({ companyId: 5 }), 7);
+  });
+
+  it("reads the change history", async () => {
+    // Act
+    const res = await send("get", "/companies/5/permissions/history?page=2");
+
+    // Assert
+    expect(res.status).toBe(200);
+    expect(permissionService.history).toHaveBeenCalledWith(5, 2);
+  });
+
+  it.each([
+    ["get", "/companies/5/permissions?role=ADMIN", undefined],
+    ["put", "/companies/5/permissions", { role: "MANAGER", modules: [] }],
+    ["put", "/companies/5/permissions", { role: "MANAGER", modules: [{ key: "X1", actions: [] }] }],
+    ["post", "/companies/5/permissions/copy", { fromCompanyId: "x" }],
+  ])("refuses a bad request %s %s", async (method, url, body) => {
+    // Act
+    const res = await send(method, url, USERS.superAdmin, body);
+
+    // Assert
+    expect(res.status).toBe(400);
+  });
+
+  it("is WorKiya only", async () => {
+    // Act
+    const res = await send("get", "/companies/2/permissions?role=MANAGER", USERS.admin);
 
     // Assert
     expect(res.status).toBe(403);

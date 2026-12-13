@@ -134,7 +134,7 @@ function scopeFor(kind, actor, params, prefix = "") {
   }
   const role = roleFilter(KIND_ROLES[kind], params, prefix);
   const company = companyFilter(actor, `${prefix}company_id`, params);
-  return `${role} AND ${company} AND ${teamFilter(actor, `${prefix}id`, params)}`;
+  return `${role} AND ${company} AND ${teamFilter(actor, "PEOPLE", `${prefix}id`, params)}`;
 }
 
 async function list(kind, actor) {
@@ -304,7 +304,7 @@ async function listManagerOptions(actor) {
   const params = {};
   const role = roleFilter(ROLES.MANAGER, params, "u.");
   const scope = `${companyFilter(actor, "u.company_id", params)}`
-    + ` AND ${teamFilter(actor, "u.id", params)}`;
+    + ` AND ${teamFilter(actor, "PEOPLE", "u.id", params)}`;
   const { rows } = await db.query(`
     SELECT u.id AS "Id", concat(u.first_name, ' ', u.last_name) AS "Name",
       u.company_id AS "CompanyId", c.name AS "CompanyName"
