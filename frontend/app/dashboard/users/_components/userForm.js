@@ -17,8 +17,31 @@ export const EMPTY_FORM = {
 };
 
 export const ALL_FILTERS = {
-  search: "", role: "All", company: "All", manager: "All",
+  search: "", role: "All", company: "All", status: "All",
 };
+
+// One status per person, for the filter and the counts. INVITED / NOT_SENT / EXPIRED: still to
+// set a password (the invite works, was never emailed, or lapsed). TEMP_PASSWORD: signed in
+// with a password an admin gave out and must change it.
+export function statusOf(user) {
+  if (user.InviteStatus === "Invited") return "INVITED";
+  if (user.InviteStatus === "NotSent") return "NOT_SENT";
+  if (user.InviteStatus === "Expired") return "EXPIRED";
+  if (!user.IsActive) return "INACTIVE";
+  if (user.MustChangePassword) return "TEMP_PASSWORD";
+  return "ACTIVE";
+}
+
+export const STATUS_OPTIONS = Object.freeze([
+  { value: "ACTIVE", label: "Active" },
+  { value: "INVITED", label: "Invited" },
+  { value: "EXPIRED", label: "Invite expired" },
+  { value: "NOT_SENT", label: "Invite not sent" },
+  { value: "TEMP_PASSWORD", label: "Temporary password" },
+  { value: "INACTIVE", label: "Inactive" },
+]);
+
+const WAITING = new Set(["INVITED", "NOT_SENT", "EXPIRED"]);
 
 export function toForm(user) {
   return {
@@ -58,11 +81,12 @@ export function toBody(form, isEdit) {
 export function filterUsers(users, filters) {
   const term = filters.search.toLowerCase();
   return users.filter((u) => {
-    const text = `${u.FirstName || ""} ${u.LastName || ""} ${u.Email || ""}`.toLowerCase();
+    const text = `${u.FirstName || ""} ${u.LastName || ""} ${u.Email || ""} ${u.PhoneNumber || ""}`
+      .toLowerCase();
     return text.includes(term)
       && (filters.role === "All" || u.RoleName === filters.role)
       && (filters.company === "All" || String(u.CompanyId) === filters.company)
-      && (filters.manager === "All" || String(u.ManagerId) === filters.manager);
+      && (filters.status === "All" || statusOf(u) === filters.status);
   });
 }
 
@@ -78,10 +102,18 @@ export function managerOptions(users) {
 }
 
 export function userCounts(users) {
+  const role = (code, name) => users.filter((u) => u.RoleCode === code || u.RoleName === name)
+    .length;
+  const statuses = users.map(statusOf);
   return {
     total: users.length,
+    companies: new Set(users.map((u) => u.CompanyId).filter(Boolean)).size,
     active: users.filter((u) => u.IsActive).length,
-    managers: users.filter((u) => u.RoleName === "Manager").length,
-    employees: users.filter((u) => u.RoleName === "Employee").length,
+    admins: role("ADMIN", "Admin"),
+    managers: role("MANAGER", "Manager"),
+    employees: role("EMPLOYEE", "Employee"),
+    waiting: statuses.filter((s) => WAITING.has(s)).length,
+    expired: statuses.filter((s) => s === "EXPIRED").length,
+    tempPassword: statuses.filter((s) => s === "TEMP_PASSWORD").length,
   };
 }

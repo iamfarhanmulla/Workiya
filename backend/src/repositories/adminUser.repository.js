@@ -68,6 +68,7 @@ const SELECTS = Object.freeze({
     u.display_name AS "DisplayName", u.phone_number AS "PhoneNumber",
     u.profile_photo_url AS "ProfilePhotoUrl", u.status AS "Status", u.is_active AS "IsActive",
     u.is_deleted AS "IsDeleted", u.created_at AS "CreatedAtUtc", u.updated_at AS "UpdatedAtUtc",
+    r.code AS "RoleCode", u.last_login_at AS "LastLoginAt",
     ${INVITE_COLUMNS}
     ${BASE_FROM} ${MANAGER_JOIN} ${INVITE_JOIN}`,
   [KINDS.EMPLOYEE]: `SELECT u.id AS "Id", ${PERSON_COLUMNS}, ${COMPANY_COLUMNS},

@@ -18,7 +18,7 @@ const USER_KEYS = [
   "Id", "CompanyId", "CompanyName", "RoleId", "RoleName", "ManagerId", "ManagerName",
   "Username", "Email", "FirstName", "MiddleName", "LastName", "DisplayName", "PhoneNumber",
   "ProfilePhotoUrl", "Status", "IsActive", "IsDeleted", "CreatedAtUtc", "UpdatedAtUtc",
-  ...INVITE_KEYS,
+  "RoleCode", "LastLoginAt", ...INVITE_KEYS,
 ];
 const EMPLOYEE_KEYS = [
   "Id", "FirstName", "MiddleName", "LastName", "DisplayName", "Email", "PhoneNumber",

@@ -292,4 +292,50 @@ describe("UsersPage", () => {
     expect(screen.getByText(/Cannot connect to server/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
+
+  it("shows who is waiting to join and filters by status", async () => {
+    // Arrange
+    const user = await renderPage();
+
+    // Act
+    await user.selectOptions(screen.getByLabelText("Status filter"), "INVITED");
+
+    // Assert
+    const waiting = screen.getByText("Waiting to join").closest(".wk-stat");
+    expect(within(waiting).getByText("1")).toBeInTheDocument();
+    expect(screen.getByText("in 1 company")).toBeInTheDocument();
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("meera@x.in")).toBeInTheDocument();
+    expect(within(table).queryByText("ravi@x.in")).not.toBeInTheDocument();
+  });
+
+  it("shows when each person last signed in", async () => {
+    // Arrange
+    mockGets({
+      users: ok([
+        { ...USERS[0], LastLoginAt: null },
+        { ...USERS[1], LastLoginAt: "2020-01-01T00:00:00Z" },
+      ]),
+    });
+
+    // Act
+    await renderPage();
+
+    // Assert
+    const table = within(screen.getByRole("table"));
+    expect(table.getByText("Never")).toBeInTheDocument();
+    expect(table.getByText(/days ago$/)).toBeInTheDocument();
+  });
+
+  it("invites a manager from the Invite menu", async () => {
+    // Arrange
+    const user = await renderPage();
+
+    // Act
+    await user.click(screen.getByRole("button", { name: /Invite/ }));
+    await user.click(screen.getByRole("button", { name: "Invite manager" }));
+
+    // Assert
+    expect(await screen.findByRole("dialog", { name: "Invite manager" })).toBeInTheDocument();
+  });
 });
