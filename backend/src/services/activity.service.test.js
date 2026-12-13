@@ -36,7 +36,9 @@ describe("activity.service reads", () => {
 
     // Assert
     expect(activityRepository.list).toHaveBeenCalledWith(
-      { companyId: 2, unrestricted: false, userId: USERS.employee.id },
+      {
+        companyId: 2, unrestricted: false, userId: USERS.employee.id, teamManagerId: null,
+      },
       { page: 1, pageSize: 50, status: "Pending" },
     );
     expect(page).toMatchObject({ total: 1, page: 1, pageSize: 50 });
@@ -88,7 +90,8 @@ describe("activity.service.createActivity", () => {
     });
 
     // Assert
-    expect(activityRepository.checkReferences).toHaveBeenCalledWith(2, FIELDS);
+    // A MANAGER may only assign to themselves or their team.
+    expect(activityRepository.checkReferences).toHaveBeenCalledWith(2, FIELDS, USERS.manager.id);
     expect(activityRepository.insert).toHaveBeenCalledWith(2, FIELDS, USERS.manager.id);
     expect(dto.id).toBe(5);
     expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({
@@ -149,7 +152,7 @@ describe("activity.service.updateActivity", () => {
     // Assert
     expect(activityRepository.checkReferences).toHaveBeenCalledWith(2, {
       accountId: null, activityTypeId: null, assignedTo: 31,
-    });
+    }, USERS.manager.id);
     expect(activityRepository.update).toHaveBeenCalledWith(5, 2, {
       activityTypeId: 1,
       accountId: 3,

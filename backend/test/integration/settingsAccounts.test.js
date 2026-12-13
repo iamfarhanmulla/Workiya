@@ -133,10 +133,10 @@ describe("account repository on PostgreSQL", () => {
     const employeePage = await accountService.list(USERS.employee, {
       page: 2, pageSize: 1, search: null, isActive: null,
     });
-    const managerPage = await accountService.list(USERS.manager, {
+    const managerPage = await accountService.list(USERS.admin, {
       page: 1, pageSize: 10, search: null, isActive: null,
     });
-    const searched = await accountService.list(USERS.manager, {
+    const searched = await accountService.list(USERS.admin, {
       page: 1, pageSize: 10, search: "50%_", isActive: true,
     });
 
@@ -194,15 +194,15 @@ describe("account assignments on PostgreSQL", () => {
   it("replaces the set in one transaction and can re-add a removed rep", async () => {
     // Arrange
     const accountId = await createAccount(2, "Clinic");
-    await assignmentService.replace(USERS.manager, accountId, [
+    await assignmentService.replace(USERS.admin, accountId, [
       { userId: 30, visitsPerMonth: 2 }, { userId: 20, visitsPerMonth: null },
     ], CTX);
-    await assignmentService.replace(USERS.manager, accountId, [
+    await assignmentService.replace(USERS.admin, accountId, [
       { userId: 20, visitsPerMonth: 4 },
     ], CTX);
 
     // Act
-    const result = await assignmentService.replace(USERS.manager, accountId, [
+    const result = await assignmentService.replace(USERS.admin, accountId, [
       { userId: 20, visitsPerMonth: 4 }, { userId: 30, visitsPerMonth: 3 },
     ], CTX);
 
@@ -223,7 +223,7 @@ describe("account assignments on PostgreSQL", () => {
     await assignmentRepository.insertMany(2, [{ accountId, userId: 30 }], 10);
 
     // Act
-    const run = assignmentService.replace(USERS.manager, accountId, [
+    const run = assignmentService.replace(USERS.admin, accountId, [
       { userId: 20, visitsPerMonth: 40 },
     ], CTX);
 

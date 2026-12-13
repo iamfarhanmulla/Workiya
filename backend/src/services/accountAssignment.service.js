@@ -2,6 +2,7 @@ const accountRepository = require("../repositories/account.repository");
 const assignmentRepository = require("../repositories/accountAssignment.repository");
 const auditService = require("./audit.service");
 const { requireCompanyId } = require("./companyContext");
+const { teamManagerId } = require("./tenantScope");
 const { toAssignmentDto } = require("./dto/account.dto");
 const { isUniqueViolation } = require("../repositories/sqlErrors");
 const AppError = require("../utils/AppError");
@@ -38,14 +39,29 @@ async function loadAccount(user, accountId) {
   return account;
 }
 
-// Every user must be an active EMPLOYEE or MANAGER of the company.
-async function ensureAssignable(companyId, userIds) {
-  const assignable = new Set(await assignmentRepository.findAssignableUserIds(companyId, userIds));
+// Every user must be an active EMPLOYEE or MANAGER of the company (a MANAGER assigning: of
+// their own team).
+async function ensureAssignable(companyId, userIds, user) {
+  const team = teamManagerId(user);
+  const assignable = new Set(
+    await assignmentRepository.findAssignableUserIds(companyId, userIds, team),
+  );
   const invalid = userIds.filter((id) => !assignable.has(id));
   if (invalid.length > 0) {
-    throw crossCompany("Only active employees and managers of this company can be assigned"
-      + ` (user ${invalid.join(", ")}).`);
+    const who = team ? "people in your team" : "active employees and managers of this company";
+    throw crossCompany(`Only ${who} can be assigned (user ${invalid.join(", ")}).`);
   }
+}
+
+// A MANAGER edits only their team's part of a client's reps: everyone else stays.
+async function withOthersKept(user, companyId, current, assignments) {
+  const team = teamManagerId(user);
+  if (!team || current.length === 0) return assignments;
+  const ids = current.map((row) => row.user_id);
+  const inTeam = new Set(await assignmentRepository.findAssignableUserIds(companyId, ids, team));
+  const others = current.filter((row) => !inTeam.has(row.user_id))
+    .map((row) => ({ userId: row.user_id, visitsPerMonth: row.visits_per_month ?? null }));
+  return [...assignments, ...others];
 }
 
 // Diff between the active rows and the wanted set: rows to end, reps to add, visits to change.
@@ -113,10 +129,11 @@ async function list(user, accountId) {
 // Replaces the account's set of reps: ends removed rows, adds new ones, updates visit targets.
 async function replace(user, accountId, assignments, ctx) {
   const account = await loadAccount(user, accountId);
-  await ensureAssignable(account.company_id, assignments.map((item) => item.userId));
+  await ensureAssignable(account.company_id, assignments.map((item) => item.userId), user);
   const outcome = await inTransaction(async (tx) => {
     const current = await assignmentRepository.lockActiveForAccount(accountId, tx);
-    const plan = planChanges(current, assignments);
+    const wanted = await withOthersKept(user, account.company_id, current, assignments);
+    const plan = planChanges(current, wanted);
     await applyPlan(plan, account, user.id, tx);
     return { current, changed: hasChanges(plan) };
   });
@@ -157,10 +174,13 @@ async function moveAssignments(companyId, { fromUserId, toUserId }, performedBy,
 
 async function transfer(user, body, ctx) {
   const companyId = requireCompanyId(user, body.companyId);
-  if (!(await assignmentRepository.isCompanyUser(companyId, body.fromUserId))) {
-    throw crossCompany("The user to transfer from does not belong to this company.");
+  const team = teamManagerId(user);
+  if (!(await assignmentRepository.isCompanyUser(companyId, body.fromUserId, team))) {
+    throw crossCompany(team
+      ? "You can only transfer clients from someone in your team."
+      : "The user to transfer from does not belong to this company.");
   }
-  await ensureAssignable(companyId, [body.toUserId]);
+  await ensureAssignable(companyId, [body.toUserId], user);
   const result = await inTransaction((tx) => moveAssignments(companyId, body, user.id, tx));
   if (result.accountIds.length > 0) {
     await auditEntry(AUDIT_EVENTS.ACCOUNTS_TRANSFERRED, user, ctx, {

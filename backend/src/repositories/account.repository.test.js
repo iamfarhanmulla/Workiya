@@ -92,7 +92,11 @@ describe("account.repository findById", () => {
     // Assert
     expect(row).toEqual(expected);
     expect(db.calls[0].text).toContain("a.id = @id AND NOT a.is_deleted");
-    expect(db.calls[0].params).toEqual({ id: 3, scopeCompanyId: 2 });
+    // A MANAGER: only clients of their team.
+    expect(db.calls[0].params).toEqual({
+      id: 3, scopeCompanyId: 2, teamManagerId: 20, teamCompanyId: 2,
+    });
+    expect(db.calls[0].text).toContain("user_team(@teamCompanyId::int");
   });
 
   it("runs on the caller's transaction when one is given", async () => {

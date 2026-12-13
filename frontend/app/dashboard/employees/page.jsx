@@ -12,6 +12,7 @@ import InviteModal from "@/components/invites/InviteModal";
 import { PEOPLE_STATUS_OPTIONS, peopleCounts } from "@/components/invites/inviteStatus";
 import ImportModal from "@/components/import/ImportModal";
 import NotSentBanner from "@/components/import/NotSentBanner";
+import TeamScopeNote from "@/components/people/TeamScopeNote";
 import EmployeeFormModal from "./_components/EmployeeFormModal";
 import EmployeeViewModal from "./_components/EmployeeViewModal";
 import EmployeesTable from "./_components/EmployeesTable";
@@ -188,6 +189,7 @@ export default function EmployeesPage() {
         <PageHeader title="Employees" sub="Manage field employees and their assignments">
           <HeaderActions page={page} onImport={() => setImporting(true)} />
         </PageHeader>
+        <TeamScopeNote />
         <ImportParts page={page} importing={importing} onClose={() => setImporting(false)} />
         <EmployeeStats employees={page.employees.items} />
         <section className="wk-card wk-results" aria-label="Employees">

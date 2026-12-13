@@ -20,10 +20,10 @@ beforeEach(() => {
 
 describe("team routes: tree", () => {
   it.each([
-    [USERS.admin, "", 2],
-    [USERS.manager, "", 2],
-    [USERS.superAdmin, "?companyId=5", 5],
-  ])("shows the tree to staff", async (user, query, companyId) => {
+    [USERS.admin, "", 2, null],
+    [USERS.manager, "", 2, 20],
+    [USERS.superAdmin, "?companyId=5", 5, null],
+  ])("shows the tree to staff (a manager: their team)", async (user, query, companyId, team) => {
     // Arrange
     teamService.tree.mockResolvedValue([{ id: 30 }]);
 
@@ -33,7 +33,7 @@ describe("team routes: tree", () => {
     // Assert
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual([{ id: 30 }]);
-    expect(teamService.tree).toHaveBeenCalledWith(companyId);
+    expect(teamService.tree).toHaveBeenCalledWith(companyId, team);
   });
 
   it("refuses an EMPLOYEE", async () => {

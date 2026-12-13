@@ -1,5 +1,6 @@
 const db = require("../config/db");
 const { ROLES } = require("../constants/roles");
+const { teamSql } = require("../services/tenantScope");
 
 // Display name of a users row: display_name, else "first last".
 function userNameSql(alias) {
@@ -23,6 +24,11 @@ function scopeConditions(params, scope, columns) {
   if (scope.userId) {
     Object.assign(params, { scopeUserId: scope.userId });
     conditions.push(`${columns.user} = @scopeUserId`);
+  }
+  if (scope.teamManagerId) {
+    // A MANAGER: rows of themselves and their team only.
+    Object.assign(params, { teamManagerId: scope.teamManagerId, teamCompanyId: scope.companyId });
+    conditions.push(teamSql(columns.user));
   }
   return conditions;
 }
@@ -123,8 +129,13 @@ async function findById(id, scope) {
 }
 
 // Each reference passed as null is skipped (reported as OK); the rest must belong to companyId.
-// The assignee must be an active EMPLOYEE or MANAGER of that company.
-async function checkReferences(companyId, { accountId, activityTypeId, assignedTo }) {
+// The assignee must be an active EMPLOYEE or MANAGER of that company (teamManagerId: and
+// in that manager's team).
+async function checkReferences(
+  companyId,
+  { accountId, activityTypeId, assignedTo },
+  teamManagerId = null,
+) {
   const result = await db.query(`
     SELECT
       (@accountId::int IS NULL OR EXISTS (
@@ -141,8 +152,10 @@ async function checkReferences(companyId, { accountId, activityTypeId, assignedT
         WHERE u.id = @assignedTo::int AND u.company_id = @companyId
           AND u.is_active AND NOT u.is_deleted
           AND r.code IN (@employeeCode, @managerCode)
+          AND ${teamSql("u.id", "companyId")}
       )) AS assignee_ok`, {
     companyId,
+    teamManagerId,
     accountId: accountId ?? null,
     activityTypeId: activityTypeId ?? null,
     assignedTo: assignedTo ?? null,

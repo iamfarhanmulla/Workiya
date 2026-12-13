@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import PageHeader from "@/components/PageHeader";
+import TeamScopeNote from "@/components/people/TeamScopeNote";
 import Paged from "@/components/Paged";
 import { SkeletonRows, LoadError } from "@/components/DataStates";
 import { useToast, ToastContainer } from "@/components/Toast";
@@ -147,6 +148,7 @@ export default function ReportsView() {
             onRunJob={missed.run}
           />
         </PageHeader>
+        <TeamScopeNote />
         {!company.ready && <p className="wk-muted">Choose a company to see its reports.</p>}
         {company.ready && report.loading && <SkeletonRows rows={6} tiles />}
         {company.ready && !report.loading && report.error && (

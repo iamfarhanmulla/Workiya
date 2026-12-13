@@ -119,6 +119,7 @@ describe("activity.repository reads", () => {
       assignedTo: 30,
       employeeCode: "EMPLOYEE",
       managerCode: "MANAGER",
+      teamManagerId: null,
     });
     expect(db.calls[1].params).toMatchObject({ accountId: null, assignedTo: null });
     expect(db.calls[0].text).toContain("r.code IN (@employeeCode, @managerCode)");

@@ -41,15 +41,19 @@ describe("activity.service.buildScope", () => {
     const scope = activityService.buildScope(USERS.employee);
 
     // Assert
-    expect(scope).toEqual({ companyId: 2, unrestricted: false, userId: USERS.employee.id });
+    expect(scope).toEqual({
+      companyId: 2, unrestricted: false, userId: USERS.employee.id, teamManagerId: null,
+    });
   });
 
-  it("gives a MANAGER the whole company", () => {
+  it("limits a MANAGER to their company and their team", () => {
     // Arrange / Act
     const scope = activityService.buildScope(USERS.manager);
 
     // Assert
-    expect(scope).toEqual({ companyId: 2, unrestricted: false, userId: null });
+    expect(scope).toEqual({
+      companyId: 2, unrestricted: false, userId: null, teamManagerId: USERS.manager.id,
+    });
   });
 
   it("lets SUPER_ADMIN see everything or pick one company", () => {
@@ -58,8 +62,12 @@ describe("activity.service.buildScope", () => {
     const one = activityService.buildScope(USERS.superAdmin, 7);
 
     // Assert
-    expect(all).toEqual({ companyId: null, unrestricted: true, userId: null });
-    expect(one).toEqual({ companyId: 7, unrestricted: false, userId: null });
+    expect(all).toEqual({
+      companyId: null, unrestricted: true, userId: null, teamManagerId: null,
+    });
+    expect(one).toEqual({
+      companyId: 7, unrestricted: false, userId: null, teamManagerId: null,
+    });
   });
 
   it("refuses another company for a non-super-admin", () => {

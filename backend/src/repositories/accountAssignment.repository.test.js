@@ -79,7 +79,11 @@ describe("accountAssignment.repository reads", () => {
     expect(text).toContain("u.company_id = @companyId AND u.is_active AND NOT u.is_deleted");
     expect(text).toContain("r.code IN (@employeeCode, @managerCode)");
     expect(params).toEqual({
-      companyId: 2, employeeCode: "EMPLOYEE", managerCode: "MANAGER", userIds: [30, 99],
+      companyId: 2,
+      employeeCode: "EMPLOYEE",
+      managerCode: "MANAGER",
+      userIds: [30, 99],
+      teamManagerId: null,
     });
   });
 
@@ -95,7 +99,7 @@ describe("accountAssignment.repository reads", () => {
 
     // Assert
     expect(result).toBe(expected);
-    expect(db.calls[0].params).toEqual({ companyId: 2, userId: 30 });
+    expect(db.calls[0].params).toEqual({ companyId: 2, userId: 30, teamManagerId: null });
   });
 });
 

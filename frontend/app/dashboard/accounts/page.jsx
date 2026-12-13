@@ -11,6 +11,7 @@ import { CompanyScopeProvider } from "@/hooks/companyScope";
 import CompanyChooser from "@/components/CompanyChooser";
 import { useCustomFields } from "@/hooks/useCustomFields";
 import Pagination from "@/components/Pagination";
+import TeamScopeNote from "@/components/people/TeamScopeNote";
 import AccountGrid from "./_components/AccountGrid";
 import AccountModals from "./_components/AccountModals";
 import AccountStats from "./_components/AccountStats";
@@ -242,6 +243,7 @@ function ClientsWorkspace({ companyId, chooser }) {
           onTransfer={() => page.setModal({ type: "transfer" })}
         />
         {chooser}
+        <TeamScopeNote />
         <ClientsBar page={page} counts={counts} />
         {!hasTypes && <AccountStats items={list.items} total={list.total} plural={terms.plural} />}
         <ResultsCard

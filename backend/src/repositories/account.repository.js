@@ -1,5 +1,7 @@
 const db = require("../config/db");
-const { companyFilter } = require("../services/tenantScope");
+const {
+  companyFilter, teamManagerId, teamSql, toId,
+} = require("../services/tenantScope");
 
 const ACCOUNT_COLUMNS = `
   a.id, a.company_id, a.name, a.phone_number, a.email, a.address,
@@ -31,6 +33,13 @@ const ASSIGNED_TO_ME = `EXISTS (
   SELECT 1 FROM account_assignments aa
   WHERE aa.account_id = a.id AND NOT aa.is_deleted AND aa.user_id = @me)`;
 
+// A MANAGER's clients: assigned to them or their team, or added by them or their team.
+// Clients nobody in the team has stay with the Company Admin.
+const TEAM_CLIENT = `(EXISTS (
+  SELECT 1 FROM account_assignments aa
+  WHERE aa.account_id = a.id AND NOT aa.is_deleted AND ${teamSql("aa.user_id")})
+  OR ${teamSql("a.created_by")})`;
+
 // Case-insensitive, like the SQL Server collation the API was built on.
 const SEARCH_CLAUSE = "(a.name ILIKE @search OR a.city ILIKE @search"
   + " OR a.phone_number ILIKE @search OR a.email ILIKE @search)";
@@ -53,6 +62,11 @@ function scopeClause(params, scope) {
   if (scope.assignedUserId) {
     Object.assign(params, { me: scope.assignedUserId });
     clauses.push(ASSIGNED_TO_ME);
+  }
+  const managerId = teamManagerId(scope.user);
+  if (managerId !== null) {
+    Object.assign(params, { teamManagerId: managerId, teamCompanyId: toId(scope.user.companyId) });
+    clauses.push(TEAM_CLIENT);
   }
   return clauses.join(" AND ");
 }

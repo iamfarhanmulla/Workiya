@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const { teamSql } = require("../services/tenantScope");
 const { ROLES } = require("../constants/roles");
 
 const DISPLAY_NAME = "COALESCE(NULLIF(TRIM(u.display_name), ''),"
@@ -101,8 +102,9 @@ async function softDeleteForAccount(accountId, updatedBy, tx = db) {
   );
 }
 
-// The ids, out of userIds, of active reps (EMPLOYEE or MANAGER) of one company.
-async function findAssignableUserIds(companyId, userIds) {
+// The ids, out of userIds, of active reps (EMPLOYEE or MANAGER) of one company
+// (teamManagerId: only that manager and their team).
+async function findAssignableUserIds(companyId, userIds, teamManagerId = null) {
   if (userIds.length === 0) {
     return [];
   }
@@ -112,19 +114,26 @@ async function findAssignableUserIds(companyId, userIds) {
      JOIN roles r ON r.id = u.role_id AND NOT r.is_deleted
      WHERE u.id = ANY(@userIds::int[])
        AND u.company_id = @companyId AND u.is_active AND NOT u.is_deleted
-       AND r.code IN (@employeeCode, @managerCode)`,
+       AND r.code IN (@employeeCode, @managerCode)
+       AND ${teamSql("u.id", "companyId")}`,
     {
-      companyId, userIds, employeeCode: ROLES.EMPLOYEE, managerCode: ROLES.MANAGER,
+      companyId,
+      userIds,
+      employeeCode: ROLES.EMPLOYEE,
+      managerCode: ROLES.MANAGER,
+      teamManagerId,
     },
   );
   return rows.map((row) => row.id);
 }
 
-// Whether a user (in any state: a leaving rep may already be deactivated) belongs to a company.
-async function isCompanyUser(companyId, userId) {
+// Whether a user (in any state: a leaving rep may already be deactivated) belongs to a company
+// (teamManagerId: and to that manager's team).
+async function isCompanyUser(companyId, userId, teamManagerId = null) {
   const { rows } = await db.query(
-    "SELECT id FROM users WHERE id = @userId AND company_id = @companyId",
-    { companyId, userId },
+    `SELECT id FROM users WHERE id = @userId AND company_id = @companyId
+       AND ${teamSql("id", "companyId")}`,
+    { companyId, userId, teamManagerId },
   );
   return rows.length > 0;
 }

@@ -2,7 +2,9 @@ const activityRepository = require("../repositories/activity.repository");
 const { isForeignKeyViolation } = require("../repositories/sqlErrors");
 const audit = require("./audit.service");
 const { requireCompanyId } = require("./companyContext");
-const { isSuperAdmin, resolveCompanyId, toId } = require("./tenantScope");
+const {
+  isSuperAdmin, resolveCompanyId, toId, teamManagerId,
+} = require("./tenantScope");
 const { toActivityDto } = require("./dto/activity.dto");
 const { ROLES } = require("../constants/roles");
 const { ERROR_CODES } = require("../constants/errorCodes");
@@ -20,7 +22,8 @@ function isStaff(user) {
 }
 
 // Rows the caller may see: SUPER_ADMIN everything (or one company), staff their company,
-// everyone else only rows tied to themselves (AssignedTo / SubmittedBy).
+// a MANAGER only their own and their team's rows, everyone else only rows tied to themselves
+// (AssignedTo / SubmittedBy).
 function buildScope(user, requestedCompanyId) {
   const { allowed, companyId } = resolveCompanyId(user, requestedCompanyId);
   if (!allowed) {
@@ -30,6 +33,7 @@ function buildScope(user, requestedCompanyId) {
     companyId,
     unrestricted: isSuperAdmin(user) && companyId === null,
     userId: isStaff(user) ? null : toId(user.id),
+    teamManagerId: teamManagerId(user),
   };
 }
 
@@ -74,11 +78,13 @@ function crossCompanyReference() {
   );
 }
 
-async function assertReferences(companyId, references) {
+// user: a MANAGER may only assign work to themselves or their team.
+async function assertReferences(companyId, references, user) {
   if (Object.values(references).every((value) => value === null || value === undefined)) {
     return;
   }
-  if (!(await activityRepository.checkReferences(companyId, references))) {
+  const team = teamManagerId(user);
+  if (!(await activityRepository.checkReferences(companyId, references, team))) {
     throw crossCompanyReference();
   }
 }
@@ -119,7 +125,7 @@ async function reload(id, companyId) {
 async function createActivity(context, body) {
   const { companyId: requestedCompanyId, ...fields } = body;
   const companyId = requireCompanyId(context.user, requestedCompanyId);
-  await assertReferences(companyId, fields);
+  await assertReferences(companyId, fields, context.user);
   const id = await writeWithReferences(
     () => activityRepository.insert(companyId, fields, context.user.id),
   );
@@ -157,7 +163,7 @@ function changedReferences(existing, fields) {
 async function updateActivity(context, id, body) {
   const existing = await requireActivity(context.user, id);
   const fields = mergeFields(existing, body);
-  await assertReferences(existing.company_id, changedReferences(existing, fields));
+  await assertReferences(existing.company_id, changedReferences(existing, fields), context.user);
   const updated = await writeWithReferences(
     () => activityRepository.update(id, existing.company_id, fields, context.user.id),
   );
