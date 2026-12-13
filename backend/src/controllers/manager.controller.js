@@ -4,6 +4,7 @@ const passwordService = require("../services/password.service");
 const passwordReset = require("../services/passwordReset.service");
 const { resolveCompanyId, toId } = require("../services/tenantScope");
 const logger = require("../utils/logger");
+const changeAudit = require("../services/changeAudit");
 const placement = require("./placement");
 
 const { MANAGER } = adminUsers.KINDS;
@@ -89,6 +90,7 @@ async function create(req, res) {
     }
     const id = await insertManager(req.body, company.companyId, req.user);
     await placement.saveAreas(req, company.companyId, id, place.areaIds);
+    await changeAudit.person(req, "created", id);
     return res.status(201).json({ success: true, message: "Manager created.", id });
   } catch (err) {
     logger.error({ err }, "managers create error");
@@ -129,10 +131,12 @@ async function update(req, res) {
       return res;
     }
     const values = updateValues(req.body, company.companyId);
+    const before = await changeAudit.personBefore(id);
     if (!(await adminUsers.update(MANAGER, req.user, id, values))) {
       return res.status(404).json(NOT_FOUND);
     }
     await placement.saveAreas(req, companyId, id, place.areaIds);
+    await changeAudit.person(req, "updated", id, before);
     if (newPassword.password) {
       await passwordReset.resetPassword(req.user, id, newPassword.password, req);
     }
@@ -150,9 +154,11 @@ async function remove(req, res) {
     return res.status(403).json({ success: false, message: "You cannot delete your own account." });
   }
   try {
+    const before = await changeAudit.personBefore(req.params.id);
     if (!(await adminUsers.softDelete(MANAGER, req.user, req.params.id))) {
       return res.status(404).json(NOT_FOUND);
     }
+    await changeAudit.person(req, "deleted", req.params.id, before);
     return res.json({ success: true, message: "Manager deleted." });
   } catch (err) {
     logger.error({ err }, "managers remove error");
@@ -167,9 +173,11 @@ async function toggleStatus(req, res) {
     return res.status(400).json({ success: false, message: "isActive is required." });
   }
   try {
+    const before = await changeAudit.personBefore(req.params.id);
     if (!(await adminUsers.setActive(MANAGER, req.user, req.params.id, Boolean(isActive)))) {
       return res.status(404).json(NOT_FOUND);
     }
+    await changeAudit.person(req, "status", req.params.id, before);
     return res.json({
       success: true,
       message: isActive ? "Manager activated." : "Manager deactivated.",

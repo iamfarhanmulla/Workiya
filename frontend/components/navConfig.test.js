@@ -96,13 +96,13 @@ describe("buildNav", () => {
     expect(labels(nav.find((e) => e.label === "People").items)).toContain("Team structure");
   });
 
-  it("gives a SUPER_ADMIN a Companies menu with Permissions and Plans", () => {
+  it("gives a SUPER_ADMIN a Companies menu with Permissions, Plans and the Audit log", () => {
     // Arrange / Act
     const nav = buildNav(t, "SUPER_ADMIN", {}, null);
 
     // Assert
     expect(nav.find((e) => e.label === "Companies").items.map((i) => i.href)).toEqual([
-      "/dashboard/companies", "/dashboard/permissions", "/dashboard/plans",
+      "/dashboard/companies", "/dashboard/permissions", "/dashboard/plans", "/dashboard/audit-log",
     ]);
   });
 

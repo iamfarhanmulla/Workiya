@@ -35,7 +35,7 @@ export default function PlanCard({
               {included.has(m.key) ? "check_circle" : "remove"}
             </span>
             {m.name}
-            <span className="wk-visually-hidden">
+            <span className="wk-sr">
               {included.has(m.key) ? " (included)" : " (not included)"}
             </span>
           </li>

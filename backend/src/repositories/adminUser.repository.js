@@ -315,8 +315,22 @@ async function listManagerOptions(actor) {
   return rows;
 }
 
+// A person as the audit log records them (never the password), deleted or not.
+async function auditSnapshot(id) {
+  const { rows } = await db.query(`
+    SELECT u.company_id AS "companyId", r.code AS "role", u.email, u.username,
+      u.first_name AS "firstName", u.last_name AS "lastName", u.display_name AS "displayName",
+      u.phone_number AS "phoneNumber", u.manager_id AS "managerId",
+      u.designation_id AS "designationId", u.branch_id AS "branchId",
+      u.is_active AS "isActive", u.is_deleted AS "isDeleted"
+    FROM users u LEFT JOIN roles r ON r.id = u.role_id
+    WHERE u.id = @id`, { id });
+  return rows[0] || null;
+}
+
 module.exports = {
   KINDS,
+  auditSnapshot,
   list,
   findById,
   existsInScope,
