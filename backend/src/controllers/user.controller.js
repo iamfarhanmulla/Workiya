@@ -17,6 +17,16 @@ const NOT_FOUND = { success: false, message: "User not found." };
 // users.company_id is NOT NULL, so a SUPER_ADMIN must pick a company for a new account.
 const COMPANY_REQUIRED = { success: false, message: "Company is required." };
 const DB_ERROR = { success: false, message: "Database error." };
+const FIRST_NAME_REQUIRED = { success: false, message: "First name is required." };
+const USERNAME_TAKEN = {
+  success: false,
+  message: "That username is already used in this company. Choose another, or leave it blank.",
+};
+
+// The database refused a username another person in the company already has.
+function usernameTaken(err) {
+  return err?.code === "23505" && err?.constraint === "ux_users_company_username";
+}
 const PASSWORD_RULE = `Password must be at least ${passwordService.MIN_PASSWORD_LENGTH} `
   + "characters.";
 
@@ -76,6 +86,7 @@ async function create(req, res) {
       success: false, message: "Email, password and roleId are required.",
     });
   }
+  if (!String(req.body.firstName ?? "").trim()) return res.status(400).json(FIRST_NAME_REQUIRED);
   if (!passwordService.isAcceptablePassword(password)) {
     return res.status(400).json({ success: false, message: PASSWORD_RULE });
   }
@@ -101,6 +112,7 @@ async function create(req, res) {
     const id = await insertUser(req.body, company.companyId, req.user, boss.managerId);
     return res.status(201).json({ success: true, message: "User created.", id });
   } catch (err) {
+    if (usernameTaken(err)) return res.status(409).json(USERNAME_TAKEN);
     logger.error({ err }, "create user error");
     return res.status(500).json(DB_ERROR);
   }
@@ -164,6 +176,7 @@ async function update(req, res) {
     const message = passwordReset.updatedMessage("User", Boolean(newPassword.password));
     return res.json({ success: true, message });
   } catch (err) {
+    if (usernameTaken(err)) return res.status(409).json(USERNAME_TAKEN);
     logger.error({ err }, "update user error");
     return res.status(500).json(DB_ERROR);
   }

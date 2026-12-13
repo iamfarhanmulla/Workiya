@@ -42,9 +42,12 @@ const ALL = {
 
 describe("formProblem", () => {
   it.each([
-    [{ ...EMPTY_FORM }, false, "Email is required."],
-    [{ ...EMPTY_FORM, email: "a@b.in" }, false, "Role is required."],
-    [{ ...EMPTY_FORM, email: "a@b.in", roleId: 2 }, false, "Password is required."],
+    [{ ...EMPTY_FORM }, false, "First name is required."],
+    [{ ...EMPTY_FORM, firstName: "A" }, false, "Email is required."],
+    [{ ...EMPTY_FORM, firstName: "A", email: "a@b.in" }, false, "Role is required."],
+    [{
+      ...EMPTY_FORM, firstName: "A", email: "a@b.in", roleId: 2,
+    }, false, "Password is required."],
     [{ ...EMPTY_FORM, email: "a@b.in", roleId: 2 }, true, ""],
   ])("reports the first missing field (%#)", (form, isEdit, expected) => {
     // Arrange / Act / Assert

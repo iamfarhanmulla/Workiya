@@ -89,7 +89,9 @@ function EmployeeFields({
     <>
       <AssignmentFields form={form} set={set} companies={companies} />
       <div className="wk-form-row">
-        {text("firstName", "employee-first-name", "First name", { placeholder: "John" })}
+        {text("firstName", "employee-first-name", "First name", {
+          placeholder: "John", required: !isEdit,
+        })}
         {text("lastName", "employee-last-name", "Last name", { placeholder: "Doe" })}
       </div>
       {text("email", "employee-email", "Email address", {

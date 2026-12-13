@@ -93,7 +93,7 @@ function ManagerFields({
     <>
       <CompanyAndBoss form={form} set={set} companies={companies} selfId={selfId} />
       <div className="wk-form-row">
-        {text("firstName", "manager-first-name", "First name")}
+        {text("firstName", "manager-first-name", "First name", { required: !isEdit })}
         {text("lastName", "manager-last-name", "Last name")}
       </div>
       {text("email", "manager-email", "Email address", { type: "email", required: true })}

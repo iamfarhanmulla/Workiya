@@ -117,7 +117,7 @@ function UserFields({
         personId={personId}
       />
       <div className="wk-form-row">
-        {text("firstName", "user-first-name", "First name")}
+        {text("firstName", "user-first-name", "First name", { required: !isEdit })}
         {text("lastName", "user-last-name", "Last name")}
       </div>
       {text("email", "user-email", "Email address", { type: "email", required: true })}

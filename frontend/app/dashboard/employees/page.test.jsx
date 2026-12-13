@@ -126,6 +126,7 @@ describe("EmployeesPage", () => {
     const password = dialog.getByLabelText(/^Temporary password/);
     const suggested = password.value;
     const notice = dialog.getByText(/must choose a new password/);
+    await user.type(dialog.getByLabelText(/^First name/), "Nia");
     await user.type(dialog.getByLabelText(/^Email address/), "new@x.in");
     await dialog.findByRole("option", { name: "Meena Iyer · Manager" });
     await user.selectOptions(dialog.getByLabelText("Reports to"), "9");

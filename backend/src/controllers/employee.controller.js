@@ -15,6 +15,7 @@ const NOT_FOUND = { success: false, message: "Employee not found." };
 // users.company_id is NOT NULL, so a SUPER_ADMIN must pick a company for a new account.
 const COMPANY_REQUIRED = { success: false, message: "Company is required." };
 const DB_ERROR = { success: false, message: "Database error." };
+const FIRST_NAME_REQUIRED = { success: false, message: "First name is required." };
 const PASSWORD_RULE = `Password must be at least ${passwordService.MIN_PASSWORD_LENGTH} `
   + "characters.";
 
@@ -70,6 +71,7 @@ async function insertEmployee(body, companyId, actor) {
 async function create(req, res) {
   const { email, password } = req.body;
   if (!email) return res.status(400).json({ success: false, message: "Email is required." });
+  if (!String(req.body.firstName ?? "").trim()) return res.status(400).json(FIRST_NAME_REQUIRED);
   if (!passwordService.isAcceptablePassword(password)) {
     return res.status(400).json({ success: false, message: PASSWORD_RULE });
   }

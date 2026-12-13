@@ -51,7 +51,11 @@ describe("resource route guards", () => {
       .set("Cookie", authCookie(USERS.admin))
       .set(XHR)
       .send({
-        email: "new@example.com", password: "Str0ng!Passw0rd", roleId: 1, companyId: 2,
+        email: "new@example.com",
+        password: "Str0ng!Passw0rd",
+        firstName: "Nia",
+        roleId: 1,
+        companyId: 2,
       });
 
     // Assert

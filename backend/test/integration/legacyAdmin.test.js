@@ -146,6 +146,40 @@ describe("adminUser.repository manageable-user scoping", () => {
     await expect(adminUsers.roleCodeOf(1)).resolves.toBe("SUPER_ADMIN");
   });
 
+  it("fills blank names and username; a blank edit keeps the username", async () => {
+    // Arrange
+    const hashed = await passwordService.hashPassword("Str0ng!Pass");
+    const roleId = await adminUsers.roleIdByCode("ADMIN");
+    const base = {
+      ...hashed, companyId: 2, roleId, createdBy: USERS.superAdmin.id,
+    };
+
+    // Act
+    const named = await adminUsers.insert({
+      ...base, email: "sa@globex.test", firstName: "Sawant", lastName: "Admin", displayName: "",
+    });
+    const bare = await adminUsers.insert({
+      ...base, email: "bare@globex.test", username: "bare",
+    });
+    await adminUsers.update(USER, USERS.superAdmin, named, {
+      email: "sa@globex.test", firstName: "Sawant", lastName: "", displayName: "  ", roleId,
+    });
+    const after = await adminUsers.findById(USER, USERS.superAdmin, named);
+    const bareRow = await adminUsers.findById(USER, USERS.superAdmin, bare);
+    const taken = adminUsers.insert({ ...base, email: "other@globex.test", username: "bare" });
+
+    // Assert
+    expect(after).toMatchObject({
+      DisplayName: "Sawant", Username: "sa@globex.test", LastName: "",
+    });
+    expect(bareRow).toMatchObject({ DisplayName: "bare", FirstName: "", LastName: "" });
+    await expect(taken).rejects.toMatchObject({
+      code: "23505", constraint: "ux_users_company_username",
+    });
+    expect(adminUsers.displayNameOf({ email: "x@y.in" })).toBe("x@y.in");
+    expect(adminUsers.displayNameOf({ displayName: " Sam ", firstName: "S" })).toBe("Sam");
+  });
+
   it("deactivates and soft-deletes within scope", async () => {
     // Act
     const deactivated = await adminUsers.setActive(EMPLOYEE, USERS.manager, 30, false);

@@ -111,8 +111,8 @@ const UPDATE_COLUMNS = Object.freeze({
   ],
 });
 
-// users.company_id is NOT NULL: a SUPER_ADMIN who leaves Company empty keeps the current one.
-const KEEP_WHEN_NULL = new Set(["company_id"]);
+// users.company_id and username are NOT NULL: left empty on edit, the current one stays.
+const KEEP_WHEN_NULL = new Set(["company_id", "username"]);
 
 function setClause(column, name) {
   return KEEP_WHEN_NULL.has(column)
@@ -184,6 +184,24 @@ async function roleIdByCode(code) {
   return rows[0] ? rows[0].id : null;
 }
 
+// first_name and last_name are NOT NULL: a blank one is stored as "".
+const nameText = (value) => (typeof value === "string" ? value.trim() : "");
+
+// users.username is NOT NULL (unique per company): a blank one becomes the email, which is
+// unique too.
+function usernameOf(fields) {
+  const typed = typeof fields.username === "string" ? fields.username.trim() : "";
+  return (typed || fields.email || "").slice(0, 100) || null;
+}
+
+// users.display_name is NOT NULL: a blank one falls back to the name, then the username,
+// then the email.
+function displayNameOf(fields) {
+  const typed = typeof fields.displayName === "string" ? fields.displayName.trim() : "";
+  const name = [fields.firstName, fields.lastName].filter(Boolean).join(" ").trim();
+  return typed || name || fields.username || fields.email || null;
+}
+
 // New accounts start active (status 1). Empty optional form values are stored as NULL.
 // mustChangePassword: the admin typed the password, so the user must replace it.
 // Returns the new id.
@@ -192,15 +210,15 @@ async function insert(fields) {
     companyId: fields.companyId ?? null,
     roleId: fields.roleId ?? null,
     managerId: fields.managerId || null,
-    username: fields.username || null,
+    username: usernameOf(fields),
     email: fields.email,
     passwordHash: fields.passwordHash,
     passwordSalt: fields.passwordSalt,
     passwordIterations: fields.passwordIterations,
-    firstName: fields.firstName || null,
+    firstName: nameText(fields.firstName),
     middleName: fields.middleName || null,
-    lastName: fields.lastName || null,
-    displayName: fields.displayName || null,
+    lastName: nameText(fields.lastName),
+    displayName: displayNameOf(fields),
     phoneNumber: fields.phoneNumber || null,
     mustChangePassword: fields.mustChangePassword === true,
     designationId: fields.designationId || null,
@@ -229,8 +247,16 @@ async function insert(fields) {
 // values.clearPlacement: the person moved company, so the old designation and HQ go.
 async function update(kind, actor, id, values) {
   const params = { id, updatedBy: actor.id };
+  const username = typeof values.username === "string" ? values.username.trim() : "";
+  const row = {
+    ...values,
+    username: username || null,
+    firstName: nameText(values.firstName),
+    lastName: nameText(values.lastName),
+    displayName: displayNameOf(values),
+  };
   const sets = UPDATE_COLUMNS[kind].map(([column, name]) => {
-    params[name] = name === "isActive" ? toFlag(values.isActive) : values[name] ?? null;
+    params[name] = name === "isActive" ? toFlag(row.isActive) : row[name] ?? null;
     return setClause(column, name);
   });
   if (values.clearPlacement && kind === KINDS.USER) {
@@ -295,6 +321,7 @@ module.exports = {
   roleIdByCode,
   insert,
   update,
+  displayNameOf,
   setActive,
   softDelete,
   listRoles,

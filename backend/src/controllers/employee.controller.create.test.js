@@ -66,8 +66,8 @@ describe("employee.controller create", () => {
   });
 
   it.each([
-    ["no password", { email: "emp@example.com" }],
-    ["a short password", { email: "emp@example.com", password: "short" }],
+    ["no password", { email: "emp@example.com", firstName: "E" }],
+    ["a short password", { email: "emp@example.com", firstName: "E", password: "short" }],
   ])("requires a real password instead of a default (%s)", async (_label, body) => {
     // Act
     const res = await call("post", "/employees").send(body);

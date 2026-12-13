@@ -86,6 +86,7 @@ describe("ManagersPage", () => {
     const user = await renderPage();
     await user.click(screen.getByRole("button", { name: "Add with password" }));
     const dialog = within(screen.getByRole("dialog"));
+    await user.type(dialog.getByLabelText(/^First name/), "Nia");
     await user.type(dialog.getByLabelText(/^Email address/), "new@x.in");
     await user.clear(dialog.getByLabelText(/^Temporary password/));
     const boss = dialog.getByLabelText("Reports to");

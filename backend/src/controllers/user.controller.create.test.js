@@ -15,7 +15,9 @@ function call(method, url, user = USERS.admin) {
   return request(app)[method](`/api/v1${url}`).set(XHR).set("Cookie", authCookie(user));
 }
 
-const NEW_USER = { email: "new@example.com", password: "Str0ng!Pass", roleId: 3 };
+const NEW_USER = {
+  email: "new@example.com", password: "Str0ng!Pass", roleId: 3, firstName: "Nia",
+};
 
 beforeEach(() => {
   db.reset();
@@ -24,6 +26,7 @@ beforeEach(() => {
 describe("user.controller create", () => {
   it.each([
     ["no email", { password: "Str0ng!Pass", roleId: 3 }, /required/],
+    ["no first name", { ...NEW_USER, firstName: "  " }, /First name is required/],
     ["a short password", { ...NEW_USER, password: "short" }, /at least 8/],
   ])("returns 400 for %s", async (_label, body, message) => {
     // Act
@@ -53,6 +56,21 @@ describe("user.controller create", () => {
     // Assert
     expect(res.status).toBe(403);
     expect(db.calls).toHaveLength(1);
+  });
+
+  it("returns 409 with a clear message for a username taken in the company", async () => {
+    // Arrange
+    const taken = Object.assign(new Error("duplicate key"), {
+      code: "23505", constraint: "ux_users_company_username",
+    });
+    db.reset([rows({ code: "EMPLOYEE" }), rows(), taken]);
+
+    // Act
+    const res = await call("post", "/users").send({ ...NEW_USER, username: "asha" });
+
+    // Assert
+    expect(res.status).toBe(409);
+    expect(res.body.message).toMatch(/username is already used in this company/);
   });
 
   it("returns 409 for an email already in use", async () => {

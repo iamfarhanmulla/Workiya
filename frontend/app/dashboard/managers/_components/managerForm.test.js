@@ -27,8 +27,10 @@ describe("managerForm", () => {
   });
 
   it.each([
-    [{ ...EMPTY_FORM }, false, "Email is required."],
-    [{ ...EMPTY_FORM, email: "a@b.in" }, false, "Password is required for new manager."],
+    [{ ...EMPTY_FORM }, false, "First name is required."],
+    [{ ...EMPTY_FORM, firstName: "A" }, false, "Email is required."],
+    [{ ...EMPTY_FORM, firstName: "A", email: "a@b.in" }, false,
+      "Password is required for new manager."],
     [{ ...EMPTY_FORM, email: "a@b.in" }, true, ""],
   ])("checks required fields (%#)", (form, isEdit, expected) => {
     // Arrange / Act / Assert
