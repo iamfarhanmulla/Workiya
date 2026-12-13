@@ -1,12 +1,15 @@
 const express = require("express");
 
 const router = express.Router();
+const { z } = require("zod");
 const { authorize } = require("../middleware/authorize");
 const { validate } = require("../middleware/validate");
 const { ROLES } = require("../constants/roles");
 const companyModuleService = require("../services/companyModule.service");
 const permissionService = require("../services/permission.service");
 const companyPage = require("../services/companyPage.service");
+const viewAsService = require("../services/viewAs.service");
+const { setViewAsCookie } = require("../utils/authCookies");
 const permissionSchemas = require("../validators/permission.schemas");
 const {
   planIdParams, companyModulesBody, companyPlanBody,
@@ -27,6 +30,21 @@ router.delete("/:id", remove);
 
 // A company's modules and plan: WorKiya decides what each company can use.
 const byId = validate(planIdParams, "params");
+
+// "View as admin": the company as its Company Admin sees it, read-only, after a reason.
+const viewAsBody = z.object({
+  reason: z.string().trim().min(5, "Say why you are viewing (5 characters or more).").max(200),
+});
+router.post("/:id/view-as", byId, validate(viewAsBody), async (req, res) => {
+  const { token, maxAgeMs, view } = await viewAsService.start(
+    req.user,
+    req.validated.params.id,
+    req.body.reason,
+    { ip: req.ip, userAgent: (req.get("user-agent") || "").slice(0, 500) },
+  );
+  setViewAsCookie(res, token, maxAgeMs);
+  return ok(res, view, `Viewing ${view.companyName} as ${view.adminName}.`);
+});
 
 // Everything the company's page shows at once.
 router.get("/:id/overview", byId, async (req, res) => ok(

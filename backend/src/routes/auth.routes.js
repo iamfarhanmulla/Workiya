@@ -1,7 +1,9 @@
 const express = require("express");
 const { z } = require("zod");
 const authController = require("../controllers/auth.controller");
-const { authenticateForPasswordChange } = require("../middleware/authenticate");
+const {
+  authenticateForPasswordChange, authenticateViewAsExit,
+} = require("../middleware/authenticate");
 const { validate } = require("../middleware/validate");
 const {
   loginIpLimiter, loginLimiter, refreshIpLimiter, refreshLimiter,
@@ -79,5 +81,7 @@ router.post(
 );
 router.post("/logout", authController.logout);
 router.get("/me", authenticateForPasswordChange, authController.me);
+// Ends "View as admin" (the one change allowed while viewing).
+router.post("/view-as/exit", authenticateViewAsExit, authController.exitViewAs);
 
 module.exports = router;

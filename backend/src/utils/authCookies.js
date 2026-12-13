@@ -4,6 +4,7 @@ const COOKIE_NAMES = Object.freeze({
   ACCESS: "wk_at",
   REFRESH: "wk_rt",
   SESSION: "wk_session",
+  VIEW_AS: "wk_va",
 });
 
 const REFRESH_PATH = "/api/v1/auth";
@@ -50,12 +51,22 @@ function setAuthCookies(res, {
   });
 }
 
+// The "view as admin" cookie: httpOnly like the sign-in cookies, gone after maxAgeMs.
+function setViewAsCookie(res, token, maxAgeMs) {
+  res.cookie(COOKIE_NAMES.VIEW_AS, token, { ...baseOptions("/"), maxAge: maxAgeMs });
+}
+
+function clearViewAsCookie(res) {
+  res.clearCookie(COOKIE_NAMES.VIEW_AS, baseOptions("/"));
+}
+
 function clearAuthCookies(res) {
   res.clearCookie(COOKIE_NAMES.ACCESS, baseOptions("/"));
   res.clearCookie(COOKIE_NAMES.REFRESH, baseOptions(REFRESH_PATH));
   res.clearCookie(COOKIE_NAMES.SESSION, baseOptions("/"));
+  clearViewAsCookie(res);
 }
 
 module.exports = {
-  COOKIE_NAMES, REFRESH_PATH, setAuthCookies, clearAuthCookies,
+  COOKIE_NAMES, REFRESH_PATH, setAuthCookies, clearAuthCookies, setViewAsCookie, clearViewAsCookie,
 };

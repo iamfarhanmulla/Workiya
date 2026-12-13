@@ -1,11 +1,51 @@
-const { verifyAccessToken } = require("../services/token.service");
-const { COOKIE_NAMES } = require("../utils/authCookies");
+const { verifyAccessToken, verifyViewAsToken } = require("../services/token.service");
+const { COOKIE_NAMES, clearViewAsCookie } = require("../utils/authCookies");
 const { ERROR_CODES } = require("../constants/errorCodes");
+const { ROLES } = require("../constants/roles");
 const { fail } = require("../utils/apiResponse");
+
+const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+// "View as admin": only a Super Admin's own view cookie counts (its act must be them). A bad or
+// expired one is dropped and they carry on as themselves.
+function viewOf(req, res, user) {
+  const token = req.cookies ? req.cookies[COOKIE_NAMES.VIEW_AS] : undefined;
+  if (!token || user.roleCode !== ROLES.SUPER_ADMIN) return null;
+  try {
+    const claims = verifyViewAsToken(token);
+    if (Number(claims.act) === user.id) return claims;
+  } catch {
+    // Expired or not ours: fall through and forget it.
+  }
+  clearViewAsCookie(res);
+  return null;
+}
+
+// The person the request acts as: the Company Admin being viewed (with viewAs), else the
+// signed-in user.
+function viewedAdmin(claims, actor) {
+  return {
+    id: Number(claims.sub),
+    companyId: claims.cid,
+    roleId: claims.rid,
+    roleCode: claims.role,
+    mustChangePassword: false,
+    viewAs: {
+      actorId: actor.id,
+      actorName: claims.an ?? null,
+      adminName: claims.un ?? null,
+      companyName: claims.cn ?? null,
+      reason: claims.rsn ?? null,
+      sessionId: claims.jti,
+      expiresAt: new Date(claims.exp * 1000).toISOString(),
+    },
+  };
+}
 
 // allowPasswordChange: also lets in a user who must first replace a password an admin set
 // (only for "who am I" and "change password"); everyone else gets 403 until they do.
-function createAuthenticate({ allowPasswordChange = false } = {}) {
+// allowViewAsWrite: the one change allowed while viewing as an admin (ending the view).
+function createAuthenticate({ allowPasswordChange = false, allowViewAsWrite = false } = {}) {
   return function authenticate(req, res, next) {
     const token = req.cookies ? req.cookies[COOKIE_NAMES.ACCESS] : undefined;
     if (!token) {
@@ -28,6 +68,18 @@ function createAuthenticate({ allowPasswordChange = false } = {}) {
       roleCode: claims.role,
       mustChangePassword: claims.pwc === true,
     };
+    const view = viewOf(req, res, req.user);
+    if (view) {
+      req.user = viewedAdmin(view, req.user);
+      if (!READ_METHODS.has(req.method) && !allowViewAsWrite) {
+        return fail(
+          res,
+          403,
+          ERROR_CODES.VIEW_AS_READ_ONLY,
+          "You are viewing as this company's admin, read-only. Exit the view to make changes.",
+        );
+      }
+    }
     if (req.user.mustChangePassword && !allowPasswordChange) {
       return fail(
         res,
@@ -42,5 +94,6 @@ function createAuthenticate({ allowPasswordChange = false } = {}) {
 
 const authenticate = createAuthenticate();
 const authenticateForPasswordChange = createAuthenticate({ allowPasswordChange: true });
+const authenticateViewAsExit = createAuthenticate({ allowViewAsWrite: true });
 
-module.exports = { authenticate, authenticateForPasswordChange };
+module.exports = { authenticate, authenticateForPasswordChange, authenticateViewAsExit };

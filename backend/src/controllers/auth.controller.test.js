@@ -2,7 +2,12 @@ jest.mock("../services/auth.service");
 
 const authService = require("../services/auth.service");
 const AppError = require("../utils/AppError");
-const { logout, refresh } = require("./auth.controller");
+const authController = require("./auth.controller");
+const inviteService = require("../services/invite.service");
+const passwordChangeService = require("../services/passwordChange.service");
+const viewAsService = require("../services/viewAs.service");
+
+const { logout, refresh } = authController;
 const { mockResponse } = require("../../test/helpers/mockResponse");
 
 function bareRequest() {
@@ -22,7 +27,7 @@ describe("auth.controller without cookie-parser", () => {
     expect(authService.logout).toHaveBeenCalledWith({
       refreshToken: undefined, ip: "127.0.0.1", userAgent: "",
     });
-    expect(res.clearCookie).toHaveBeenCalledTimes(3);
+    expect(res.clearCookie).toHaveBeenCalledTimes(4);
     expect(res.status).toHaveBeenCalledWith(200);
   });
 
@@ -37,7 +42,7 @@ describe("auth.controller without cookie-parser", () => {
 
     // Assert
     await expect(result).rejects.toBe(error);
-    expect(res.clearCookie).toHaveBeenCalledTimes(3);
+    expect(res.clearCookie).toHaveBeenCalledTimes(4);
   });
 
   it("keeps cookies and rethrows when refresh fails for a transient reason", async () => {
@@ -65,5 +70,58 @@ describe("auth.controller without cookie-parser", () => {
     // Assert
     expect(res.cookie).not.toHaveBeenCalled();
     expect(res.json.mock.calls[0][0].data).toEqual({ user: { id: 1 } });
+  });
+});
+
+describe("auth.controller invites, password change and view-as", () => {
+  const SESSION = {
+    user: { id: 4 }, accessToken: "at", refreshToken: "rt", isPersistent: false,
+  };
+  const request = (extra) => ({
+    ip: "127.0.0.1", get: () => "", cookies: {}, ...extra,
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it("signs in someone who accepted an invite", async () => {
+    // Arrange
+    jest.spyOn(inviteService, "accept").mockResolvedValue(SESSION);
+    const res = mockResponse();
+
+    // Act
+    await authController.acceptInvite(request({ body: { token: "t", newPassword: "p" } }), res);
+
+    // Assert
+    expect(res.cookie).toHaveBeenCalledWith("wk_at", "at", expect.anything());
+    expect(res.json.mock.calls[0][0].data).toEqual({ user: { id: 4 } });
+  });
+
+  it("renews the session after a password change", async () => {
+    // Arrange
+    const change = jest.spyOn(passwordChangeService, "changePassword").mockResolvedValue(SESSION);
+    const res = mockResponse();
+
+    // Act
+    await authController.changePassword(request({
+      user: { id: 4 }, body: { currentPassword: "a", newPassword: "b" },
+    }), res);
+
+    // Assert
+    expect(change).toHaveBeenCalledWith(expect.objectContaining({ userId: 4, newPassword: "b" }));
+    expect(res.json.mock.calls[0][0].message).toBe("Password changed.");
+  });
+
+  it("ends a view and clears its cookie", async () => {
+    // Arrange
+    const end = jest.spyOn(viewAsService, "end").mockResolvedValue(true);
+    const res = mockResponse();
+
+    // Act
+    await authController.exitViewAs(request({ user: { id: 10, viewAs: { actorId: 1 } } }), res);
+
+    // Assert
+    expect(end)
+      .toHaveBeenCalledWith(expect.objectContaining({ id: 10 }), "exit", expect.anything());
+    expect(res.clearCookie).toHaveBeenCalledWith("wk_va", expect.anything());
   });
 });

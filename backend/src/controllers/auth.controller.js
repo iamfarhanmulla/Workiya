@@ -3,8 +3,12 @@ const authService = require("../services/auth.service");
 const forgotPasswordService = require("../services/forgotPassword.service");
 const inviteService = require("../services/invite.service");
 const passwordChangeService = require("../services/passwordChange.service");
+const viewAsService = require("../services/viewAs.service");
+const { verifyViewAsToken } = require("../services/token.service");
 const { ok } = require("../utils/apiResponse");
-const { COOKIE_NAMES, setAuthCookies, clearAuthCookies } = require("../utils/authCookies");
+const {
+  COOKIE_NAMES, setAuthCookies, clearAuthCookies, clearViewAsCookie,
+} = require("../utils/authCookies");
 
 function requestContext(req) {
   return {
@@ -46,8 +50,25 @@ async function refresh(req, res) {
   }
 }
 
+// Signing out during "View as admin" also ends the view (and logs that it ended).
+async function endViewOnSignOut(req) {
+  const token = req.cookies ? req.cookies[COOKIE_NAMES.VIEW_AS] : undefined;
+  if (!token) return;
+  try {
+    const claims = verifyViewAsToken(token);
+    await viewAsService.end({
+      id: Number(claims.sub),
+      companyId: claims.cid,
+      viewAs: { actorId: claims.act, adminName: claims.un },
+    }, "sign-out", requestContext(req));
+  } catch {
+    // An expired or foreign view cookie is simply cleared below.
+  }
+}
+
 async function logout(req, res) {
   try {
+    await endViewOnSignOut(req);
     await authService.logout({ refreshToken: readRefreshCookie(req), ...requestContext(req) });
   } finally {
     clearAuthCookies(res);
@@ -55,9 +76,23 @@ async function logout(req, res) {
   return ok(res, null, "Logged out.");
 }
 
+// POST /auth/view-as/exit: back to the Super Admin's own view.
+async function exitViewAs(req, res) {
+  await viewAsService.end(req.user, "exit", requestContext(req));
+  clearViewAsCookie(res);
+  return ok(res, null, "You are back in your own account.");
+}
+
+// While viewing as an admin: that admin, plus who is viewing and until when.
 async function me(req, res) {
   const user = await authService.me(req.user.id);
-  return ok(res, { user });
+  const viewAs = req.user.viewAs ? {
+    actorName: req.user.viewAs.actorName,
+    companyName: req.user.viewAs.companyName,
+    reason: req.user.viewAs.reason,
+    expiresAt: req.user.viewAs.expiresAt,
+  } : null;
+  return ok(res, { user: viewAs ? { ...user, viewAs } : user });
 }
 
 // Always the same answer, so it cannot be used to find out which emails have an account.
@@ -115,4 +150,5 @@ module.exports = {
   inviteDetails,
   acceptInvite,
   changePassword,
+  exitViewAs,
 };
