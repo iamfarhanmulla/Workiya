@@ -7,11 +7,13 @@ jest.mock("../services/newCompany.service", () => ({
   setUp: jest.fn(),
   messageFor: jest.fn(() => "All set."),
 }));
+jest.mock("../services/companyModule.service");
 
 const request = require("supertest");
 const db = require("../config/db");
 const app = require("../app");
 const newCompany = require("../services/newCompany.service");
+const companyModuleService = require("../services/companyModule.service");
 const AppError = require("../utils/AppError");
 const {
   XHR, USERS, authCookie, rows, affected,
@@ -32,6 +34,8 @@ beforeEach(() => {
   newCompany.setUp.mockResolvedValue({
     industryApplied: true, invite: { added: true, emailSent: true },
   });
+  companyModuleService.findPlan.mockImplementation(async (code) => ({ code }));
+  companyModuleService.changePlan.mockResolvedValue({});
 });
 
 describe("company.controller reads", () => {
@@ -95,10 +99,39 @@ describe("company.controller create", () => {
         expect.objectContaining({ id: USERS.superAdmin.id }),
         expect.objectContaining({ ip: expect.any(String) }),
         5,
-        { industry: "PHARMA", admin: ADMIN },
+        { industry: "PHARMA", admin: ADMIN, plan: "STARTUP" },
       );
     },
   );
+
+  it("saves the chosen plan in capitals and starts the company from it", async () => {
+    // Arrange
+    db.reset([rows(), rows({ id: 5 })]);
+
+    // Act
+    const res = await call("post", "/companies").send({ ...BODY, plan: "enterprise" });
+
+    // Assert
+    expect(res.status).toBe(201);
+    expect(companyModuleService.findPlan).toHaveBeenCalledWith("ENTERPRISE");
+    expect(db.calls[1].params).toMatchObject({ plan: "ENTERPRISE" });
+    expect(newCompany.setUp.mock.calls[0][3]).toMatchObject({ plan: "ENTERPRISE" });
+  });
+
+  it("refuses an unknown plan before saving anything", async () => {
+    // Arrange
+    companyModuleService.findPlan.mockRejectedValueOnce(
+      new AppError(400, "VALIDATION_FAILED", "Unknown plan."),
+    );
+
+    // Act
+    const res = await call("post", "/companies").send({ ...BODY, plan: "GOLD" });
+
+    // Assert
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ success: false, message: "Unknown plan." });
+    expect(db.calls).toHaveLength(0);
+  });
 
   it("refuses a form the new-company rules reject, before saving anything", async () => {
     // Arrange
@@ -171,8 +204,51 @@ describe("company.controller update, status and delete", () => {
     // Assert
     expect(res.body).toEqual({ success: true, message: "Company updated." });
     expect(db.calls[1].params).toMatchObject({
-      id: "2", name: "New", key: "new", plan: null, isActive: true, actorId: 1,
+      id: "2", name: "New", key: "new", isActive: true, actorId: 1,
     });
+    expect(db.calls[1].text).not.toContain("plan");
+    expect(companyModuleService.changePlan).not.toHaveBeenCalled();
+  });
+
+  it("moves the company to a new plan through the modules service", async () => {
+    // Arrange
+    db.reset([rows({ id: 2, Plan: "STARTUP" }), affected(1)]);
+
+    // Act
+    const res = await call("put", "/companies/2").send({ name: "New", plan: "Enterprise" });
+
+    // Assert
+    expect(res.status).toBe(200);
+    expect(companyModuleService.changePlan).toHaveBeenCalledWith(
+      expect.objectContaining({ companyId: 2, userId: 1 }),
+      "ENTERPRISE",
+    );
+  });
+
+  it("leaves the modules alone when the plan is the same", async () => {
+    // Arrange
+    db.reset([rows({ id: 2, Plan: "STARTUP" }), affected(1)]);
+
+    // Act
+    await call("put", "/companies/2").send({ name: "New", plan: "STARTUP" });
+
+    // Assert
+    expect(companyModuleService.changePlan).not.toHaveBeenCalled();
+  });
+
+  it("refuses an unknown plan on edit without saving", async () => {
+    // Arrange
+    db.reset([rows({ id: 2, Plan: "STARTUP" })]);
+    companyModuleService.findPlan.mockRejectedValueOnce(
+      new AppError(400, "VALIDATION_FAILED", "Unknown plan."),
+    );
+
+    // Act
+    const res = await call("put", "/companies/2").send({ name: "New", plan: "GOLD" });
+
+    // Assert
+    expect(res.status).toBe(400);
+    expect(db.calls).toHaveLength(1);
   });
 
   it.each([

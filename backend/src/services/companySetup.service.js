@@ -171,21 +171,27 @@ async function applyIndustry(ctx, { industry, features }) {
   return summary;
 }
 
+// Saves features inside the caller's transaction without an audit entry (the caller writes
+// one). wasTerritory: whether territory was on before. Returns the saved row.
+async function writeFeatures(ctx, features, wasTerritory, tx) {
+  const saved = await companySetupRepository.save(ctx.companyId, { features }, ctx.userId, tx);
+  // Switching territory on gives every area's people the clients in their areas.
+  if (saved.feature_territory && !wasTerritory) {
+    await territoryRepository.syncAreaAssignments(ctx.companyId, {}, ctx.userId, tx);
+  }
+  return saved;
+}
+
 async function saveFeatures(ctx, features) {
   const before = toSetupDto(await loadSetup(ctx.companyId));
-  const row = await db.withTransaction(async (tx) => {
-    const saved = await companySetupRepository.save(ctx.companyId, { features }, ctx.userId, tx);
-    // Switching territory on gives every area's people the clients in their areas.
-    if (saved.feature_territory && !before.features.territory) {
-      await territoryRepository.syncAreaAssignments(ctx.companyId, {}, ctx.userId, tx);
-    }
-    return saved;
-  });
+  const row = await db.withTransaction(
+    (tx) => writeFeatures(ctx, features, before.features.territory, tx),
+  );
   const after = toSetupDto(row);
   await audit(ctx, AUDIT_EVENTS.COMPANY_FEATURES_CHANGED, ENTITY, ctx.companyId, before, after);
   return after;
 }
 
 module.exports = {
-  getSetup, getFeatures, applyIndustry, saveFeatures, industryChoices,
+  getSetup, getFeatures, applyIndustry, saveFeatures, writeFeatures, industryChoices,
 };

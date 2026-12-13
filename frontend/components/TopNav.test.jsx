@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { api } from "@/lib/apiClient";
+import { resetCompanySetup } from "@/hooks/useCompanySetup";
 import authReducer, { setUser } from "@/store/authSlice";
 import settingsReducer from "@/store/settingsSlice";
 import { ThemeProvider } from "./ThemeProvider";
@@ -30,6 +31,7 @@ const mainNav = () => screen.getByRole("navigation", { name: "Main" });
 describe("TopNav", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    resetCompanySetup();
     mockPathname.mockReturnValue("/dashboard/accounts/12");
     const labels = {
       "account.plural": "Doctors", "activity.plural": "Visits", "activity.singular": "Visit",
@@ -74,13 +76,47 @@ describe("TopNav", () => {
     // Arrange
     renderNav("ADMIN");
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Attendance/ }));
+    await user.click(screen.getByRole("button", { name: /People/ }));
 
     // Act
     await user.click(document.body);
 
     // Assert
-    expect(screen.queryByRole("link", { name: "Leaves" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Managers" })).not.toBeInTheDocument();
+  });
+
+  it("shows only the modules the company has", async () => {
+    // Arrange
+    api.get.mockImplementation(async (url) => ({
+      data: {
+        success: true,
+        data: url === "/setup"
+          ? {
+            industry: null, features: {}, industries: [], modules: ["REPORTS", "LEAVES"],
+          }
+          : [],
+      },
+    }));
+
+    // Act
+    renderNav("ADMIN");
+
+    // Assert
+    expect(await screen.findByRole("link", { name: "Reports" })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /Attendance/ }));
+    expect(screen.getByRole("link", { name: "Leaves" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Attendance" })).not.toBeInTheDocument();
+  });
+
+  it("hides Reports and Attendance from a company without those modules", async () => {
+    // Arrange / Act
+    renderNav("MANAGER");
+
+    // Assert
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/setup", expect.anything()));
+    expect(screen.queryByRole("link", { name: "Reports" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Attendance/ })).not.toBeInTheDocument();
   });
 
   it("gives admins the company settings menu", async () => {

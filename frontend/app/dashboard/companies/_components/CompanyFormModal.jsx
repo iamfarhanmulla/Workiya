@@ -5,6 +5,7 @@ import { api, getErrorMessage } from "@/lib/apiClient";
 import Modal, { ModalFooter } from "@/components/Modal";
 import FormError from "@/components/FormError";
 import { SelectField, TextField } from "@/components/FormFields";
+import usePlanOptions from "@/hooks/usePlanOptions";
 import {
   EMPTY_FORM, INDUSTRY_OPTIONS, PLAN_OPTIONS, formProblem, toBody, toForm,
 } from "./companyForm";
@@ -90,8 +91,45 @@ function AdminFields({ form, set }) {
   );
 }
 
+// The plans WorKiya offers (the built-in three until they load), keeping the company's own
+// plan in the list even when it is no longer offered.
+function usePlanChoices(current) {
+  const plans = usePlanOptions();
+  const options = plans.length > 0
+    ? plans.map((p) => ({ value: p.code, label: p.name })) : PLAN_OPTIONS;
+  return options.some((o) => o.value === current) || !current
+    ? options : [...options, { value: current, label: current }];
+}
+
+// planHint: the plan was changed while editing, which moves the company's modules.
+function PlanAndStatus({ form, set, planHint }) {
+  const planOptions = usePlanChoices(form.plan);
+  return (
+    <div className="wk-form-row">
+      <SelectField
+        id="company-plan"
+        label="Plan"
+        options={planOptions}
+        value={form.plan}
+        onChange={set("plan")}
+        hint={planHint ? "Saving moves the company's modules to this plan." : undefined}
+      />
+      <SelectField
+        id="company-status"
+        label="Status"
+        options={STATUS_OPTIONS}
+        value={form.isActive}
+        onChange={(v) => set("isActive")(Number(v))}
+      />
+    </div>
+  );
+}
+
 // isEdit: the industry is chosen only when creating (later: Settings → Industry & features).
-function CompanyFields({ form, set, isEdit }) {
+// savedPlan: the company's plan before this edit; a new one moves its modules.
+function CompanyFields({
+  form, set, isEdit, savedPlan,
+}) {
   const text = (key, id, label, extra = {}) => (
     <TextField id={id} label={label} value={form[key]} onChange={set(key)} {...extra} />
   );
@@ -116,22 +154,7 @@ function CompanyFields({ form, set, isEdit }) {
         {text("city", "company-city", "City", { placeholder: "Mumbai" })}
         {text("country", "company-country", "Country", { placeholder: "India" })}
       </div>
-      <div className="wk-form-row">
-        <SelectField
-          id="company-plan"
-          label="Plan"
-          options={PLAN_OPTIONS}
-          value={form.plan}
-          onChange={set("plan")}
-        />
-        <SelectField
-          id="company-status"
-          label="Status"
-          options={STATUS_OPTIONS}
-          value={form.isActive}
-          onChange={(v) => set("isActive")(Number(v))}
-        />
-      </div>
+      <PlanAndStatus form={form} set={set} planHint={isEdit && savedPlan !== form.plan} />
       {!isEdit && <IndustryField form={form} set={set} />}
       {!isEdit && <AdminFields form={form} set={set} />}
     </>
@@ -165,6 +188,7 @@ export default function CompanyFormModal({
         form={companyForm.form}
         set={companyForm.set}
         isEdit={companyForm.isEdit}
+        savedPlan={company?.Plan}
       />
     </Modal>
   );

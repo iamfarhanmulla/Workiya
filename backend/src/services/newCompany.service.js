@@ -2,6 +2,7 @@
 // first Company Admin, who gets an invite email to set a password. Every company has an admin.
 const inviteRepository = require("../repositories/invite.repository");
 const companySetupService = require("./companySetup.service");
+const companyModuleService = require("./companyModule.service");
 const inviteService = require("./invite.service");
 const AppError = require("../utils/AppError");
 const logger = require("../utils/logger");
@@ -36,10 +37,14 @@ async function checkNewCompany(body) {
   return details;
 }
 
-async function applyIndustry(actor, ctx, companyId, industry) {
+// features: the plan's limits (Territory / Team levels off when the plan lacks them).
+async function applyIndustry(actor, ctx, companyId, industry, features) {
   if (!industry) return null;
   try {
-    await companySetupService.applyIndustry({ ...ctx, companyId, userId: actor.id }, { industry });
+    await companySetupService.applyIndustry(
+      { ...ctx, companyId, userId: actor.id },
+      { industry, features },
+    );
     return true;
   } catch (err) {
     logger.error({ err, companyId }, "New company: industry setup failed");
@@ -61,10 +66,22 @@ async function inviteAdmin(actor, ctx, companyId, admin) {
   }
 }
 
+// The company starts with its plan's modules. Returns the feature limits for the industry
+// setup; if this fails the company follows its plan anyway (no rows = the plan decides).
+async function startModules(actor, ctx, companyId, plan) {
+  try {
+    return await companyModuleService.startFromPlan({ ...ctx, companyId, userId: actor.id }, plan);
+  } catch (err) {
+    logger.error({ err, companyId }, "New company: modules could not be saved");
+    return {};
+  }
+}
+
 // The company row exists: set it up. Nothing here undoes the company; what could not be done
 // is reported so the SUPER_ADMIN can finish it by hand.
-async function setUp(actor, ctx, companyId, { industry, admin }) {
-  const industryApplied = await applyIndustry(actor, ctx, companyId, industry);
+async function setUp(actor, ctx, companyId, { industry, admin, plan = "STARTUP" }) {
+  const limits = await startModules(actor, ctx, companyId, plan);
+  const industryApplied = await applyIndustry(actor, ctx, companyId, industry, limits);
   const invite = await inviteAdmin(actor, ctx, companyId, admin);
   return { industryApplied, invite };
 }

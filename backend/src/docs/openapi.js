@@ -61,7 +61,7 @@ function access({ roles, isPublic, cron }) {
 }
 
 function responses({
-  inputs, isPublic, roles, method,
+  inputs, isPublic, roles, method, module,
 }) {
   const wrapper = (description) => ({
     description,
@@ -70,8 +70,10 @@ function responses({
   const result = { 200: wrapper("Success (201 for creates)") };
   if (inputs.body || inputs.query || inputs.params) result[400] = wrapper("VALIDATION_FAILED");
   if (!isPublic) result[401] = wrapper("Not signed in or session expired");
-  if (roles || UNSAFE_METHODS.has(method)) {
-    result[403] = wrapper("FORBIDDEN or CSRF_HEADER_MISSING");
+  if (roles || module || UNSAFE_METHODS.has(method)) {
+    result[403] = wrapper(module
+      ? "FORBIDDEN, CSRF_HEADER_MISSING or MODULE_DISABLED"
+      : "FORBIDDEN or CSRF_HEADER_MISSING");
   }
   result.default = wrapper("Other errors (404, 409, 429, 500)");
   return result;
@@ -82,19 +84,23 @@ function security({ isPublic, cron }) {
   return isPublic ? [] : COOKIE_AUTH;
 }
 
-function operation(mount, route, method, routerRoles) {
+// routerGuards: { roles, module } set by router.use(authorize(...) / requireModule(...)).
+function operation(mount, route, method, routerGuards) {
   const handlers = route.stack.map((layer) => layer.handle);
-  const roles = handlers.find((handler) => handler.roles)?.roles || routerRoles;
+  const roles = handlers.find((handler) => handler.roles)?.roles || routerGuards.roles;
+  const module = handlers.find((handler) => handler.module)?.module || routerGuards.module;
   const inputs = inputsOf(handlers);
   const cron = mount.tag === "Jobs";
   const isPublic = mount.isPublic && !handlers.some((handler) => handler.name === "authenticate");
   const op = {
     tags: [mount.tag],
     summary: humanize(handlers[handlers.length - 1].name),
-    description: access({ roles, isPublic, cron }),
+    description: module
+      ? `${access({ roles, isPublic, cron })} Needs the ${module} module.`
+      : access({ roles, isPublic, cron }),
     parameters: parameters(route.path, inputs),
     responses: responses({
-      inputs, isPublic, roles, method,
+      inputs, isPublic, roles, method, module,
     }),
     security: security({ isPublic, cron }),
   };
@@ -109,19 +115,21 @@ function toOpenApiPath(prefix, path) {
   return full.replace(/:(\w+)/g, "{$1}");
 }
 
-// [path, method, operation] for each route of one router. A router-level authorize()
-// (router.use(authorize(...))) applies to the routes after it.
+// [path, method, operation] for each route of one router. A router-level authorize() or
+// requireModule() (router.use(...)) applies to the routes after it.
 function mountOperations(mount) {
-  let routerRoles = null;
+  const guards = { roles: null, module: null };
   return mount.router.stack.flatMap((layer) => {
     if (!layer.route) {
-      if (layer.handle.roles) routerRoles = layer.handle.roles;
+      if (layer.handle.roles) guards.roles = layer.handle.roles;
+      if (layer.handle.module) guards.module = layer.handle.module;
       return [];
     }
     const path = toOpenApiPath(mount.prefix, layer.route.path);
+    const routerGuards = { ...guards };
     return Object.keys(layer.route.methods)
       .filter((method) => method !== "_all")
-      .map((method) => [path, method, operation(mount, layer.route, method, routerRoles)]);
+      .map((method) => [path, method, operation(mount, layer.route, method, routerGuards)]);
   });
 }
 

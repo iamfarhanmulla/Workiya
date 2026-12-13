@@ -93,7 +93,6 @@ async function update(id, fields) {
       address = @address,
       city = @city,
       country = @country,
-      plan = @plan,
       is_active = @isActive,
       updated_at = now(),
       updated_by = @actorId

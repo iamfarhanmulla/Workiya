@@ -33,7 +33,10 @@ describe("OpenAPI spec of the real API", () => {
     const preview = ops["POST /visit-plans/preview"];
 
     // Assert
-    expect(preview.description).toBe("Roles: SUPER_ADMIN, ADMIN, MANAGER.");
+    expect(preview.description)
+      .toBe("Roles: SUPER_ADMIN, ADMIN, MANAGER. Needs the VISIT_PLANS module.");
+    expect(preview.responses[403].description)
+      .toBe("FORBIDDEN, CSRF_HEADER_MISSING or MODULE_DISABLED");
     expect(preview.requestBody.content["application/json"].schema.properties.month).toBeDefined();
     expect(preview.security).toEqual([{ cookieAuth: [] }]);
     expect(preview.responses[400]).toBeDefined();
@@ -42,7 +45,9 @@ describe("OpenAPI spec of the real API", () => {
   it("turns query and path validators into parameters", () => {
     // Assert
     expect(ops["GET /reports/coverage"].parameters.map((p) => p.name)).toContain("month");
-    expect(ops["GET /reports/coverage"].description).toBe("Any signed-in user.");
+    expect(ops["GET /reports/coverage"].description)
+      .toBe("Any signed-in user. Needs the REPORTS module.");
+    expect(ops["GET /accounts"].description).toBe("Any signed-in user.");
     expect(ops["GET /accounts/{id}"].parameters[0]).toMatchObject({ name: "id", in: "path", required: true });
   });
 

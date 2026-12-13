@@ -6,6 +6,7 @@ import { ConfirmModal } from "@/components/ConfirmModal";
 import { ListBody } from "@/components/DataStates";
 import ListToolbar from "@/components/ListToolbar";
 import PageHeader from "@/components/PageHeader";
+import { useHasModule } from "@/hooks/useHasModule";
 import StatTile from "@/components/StatTile";
 import Paged from "@/components/Paged";
 import InviteModal from "@/components/invites/InviteModal";
@@ -72,6 +73,7 @@ function EmployeeFilters({ page }) {
 // Admins add with a temporary password (backup) or invite; managers invite into their team.
 function HeaderActions({ page, onImport }) {
   const isAdmin = ADMIN_ROLES.includes(page.user?.roleCode);
+  const canImport = useHasModule()("EXCEL_IMPORT");
   return (
     <>
       <button type="button" className="wk-btn wk-btn--secondary" onClick={page.employees.reload}>
@@ -84,7 +86,7 @@ function HeaderActions({ page, onImport }) {
           Add with password
         </button>
       )}
-      {isAdmin && (
+      {isAdmin && canImport && (
         <button type="button" className="wk-btn wk-btn--secondary" onClick={onImport}>
           <span className="material-symbols-outlined" aria-hidden="true">upload_file</span>
           Import from Excel

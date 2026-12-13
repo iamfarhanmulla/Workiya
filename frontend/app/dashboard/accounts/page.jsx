@@ -7,6 +7,7 @@ import { SkeletonRows } from "@/components/DataStates";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTerminology } from "@/hooks/useTerminology";
 import { useCompanySetup } from "@/hooks/useCompanySetup";
+import { useHasModule } from "@/hooks/useHasModule";
 import { CompanyScopeProvider } from "@/hooks/companyScope";
 import CompanyChooser from "@/components/CompanyChooser";
 import { useCustomFields } from "@/hooks/useCustomFields";
@@ -215,6 +216,7 @@ function ClientsWorkspace({ companyId, chooser }) {
   const { terms, list, clientType } = page;
   const canManage = isStaff(page.user);
   const hasTypes = clientType.types.length > 0;
+  const hasModule = useHasModule();
   const [chosenView, setView] = useState(null);
   const view = chosenView ?? (hasTypes ? "list" : "grid");
   const { fields } = useCustomFields("ACCOUNT", null);
@@ -237,7 +239,8 @@ function ClientsWorkspace({ companyId, chooser }) {
           singular={terms.singular}
           plural={hasTypes ? "Clients" : terms.plural}
           canManage={canManage}
-          canImport={hasTypes && ["SUPER_ADMIN", "ADMIN"].includes(page.user?.roleCode)}
+          canImport={hasTypes && hasModule("EXCEL_IMPORT")
+            && ["SUPER_ADMIN", "ADMIN"].includes(page.user?.roleCode)}
           onImport={() => page.setModal({ type: "import" })}
           onAdd={() => page.setModal({ type: "form", account: null, typeId: clientType.type?.id })}
           onTransfer={() => page.setModal({ type: "transfer" })}

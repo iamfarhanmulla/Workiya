@@ -1,10 +1,12 @@
 jest.mock("../repositories/invite.repository");
 jest.mock("./companySetup.service");
 jest.mock("./invite.service");
+jest.mock("./companyModule.service");
 
 const inviteRepository = require("../repositories/invite.repository");
 const companySetupService = require("./companySetup.service");
 const inviteService = require("./invite.service");
+const companyModuleService = require("./companyModule.service");
 const AppError = require("../utils/AppError");
 const { checkNewCompany, setUp, messageFor } = require("./newCompany.service");
 
@@ -65,6 +67,7 @@ describe("newCompany.setUp", () => {
     jest.resetAllMocks();
     companySetupService.applyIndustry.mockResolvedValue({});
     inviteService.invite.mockResolvedValue({ id: 40, emailSent: true });
+    companyModuleService.startFromPlan.mockResolvedValue({ territory: false });
   });
 
   it("applies the industry and invites the admin as ADMIN of the new company", async () => {
@@ -75,15 +78,43 @@ describe("newCompany.setUp", () => {
     expect(result).toEqual({
       industryApplied: true, invite: { added: true, id: 40, emailSent: true },
     });
+    expect(companyModuleService.startFromPlan).toHaveBeenCalledWith(
+      { ...CTX, companyId: 5, userId: 1 },
+      "STARTUP",
+    );
     expect(companySetupService.applyIndustry).toHaveBeenCalledWith(
       { ...CTX, companyId: 5, userId: 1 },
-      { industry: "PHARMA" },
+      { industry: "PHARMA", features: { territory: false } },
     );
     expect(inviteService.invite).toHaveBeenCalledWith(
       ACTOR,
       { ...ADMIN, role: "ADMIN", companyId: 5 },
       CTX,
     );
+  });
+
+  it("starts the company from the chosen plan", async () => {
+    // Act
+    await setUp(ACTOR, CTX, 5, { industry: "PHARMA", admin: ADMIN, plan: "ENTERPRISE" });
+
+    // Assert
+    expect(companyModuleService.startFromPlan).toHaveBeenCalledWith(
+      expect.objectContaining({ companyId: 5 }),
+      "ENTERPRISE",
+    );
+  });
+
+  it("still sets up the industry when the plan's modules cannot be saved", async () => {
+    // Arrange
+    companyModuleService.startFromPlan.mockRejectedValue(new Error("boom"));
+
+    // Act
+    const result = await setUp(ACTOR, CTX, 5, { industry: "PHARMA", admin: ADMIN });
+
+    // Assert
+    expect(result.industryApplied).toBe(true);
+    expect(companySetupService.applyIndustry.mock.calls[0][1])
+      .toEqual({ industry: "PHARMA", features: {} });
   });
 
   it("skips the industry when none was chosen", async () => {

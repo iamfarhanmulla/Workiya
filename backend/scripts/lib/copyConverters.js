@@ -57,6 +57,14 @@ function jsonObject(value) {
   return JSON.stringify(parsed);
 }
 
+// companies.plan must name a plan (plans.code). The three shipped plans keep their name in
+// capitals; an empty or unknown plan becomes STARTUP.
+const SHIPPED_PLANS = Object.freeze(["STARTUP", "PROFESSIONAL", "ENTERPRISE"]);
+function planCode(value) {
+  const code = typeof value === "string" ? value.trim().toUpperCase() : "";
+  return SHIPPED_PLANS.includes(code) ? code : "STARTUP";
+}
+
 // Audit values: JSON text stays JSON; any other text is kept as a JSON string.
 function jsonOrString(value) {
   if (value === null || value === undefined) {
@@ -78,4 +86,5 @@ module.exports = {
   json,
   jsonObject,
   jsonOrString,
+  planCode,
 };

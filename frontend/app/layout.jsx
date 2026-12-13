@@ -5,6 +5,7 @@ import "./styles/tokens.css";
 import "./globals.css";
 import "./styles/workiya-ui.css";
 import "./styles/organisation.css";
+import "./styles/platform.css";
 import ReduxProvider from "@/components/ReduxProvider";
 
 // The font variables sit on <html> so tokens.css (on :root) can read them.

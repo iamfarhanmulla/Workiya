@@ -2,12 +2,34 @@
 
 import { useState } from "react";
 import StatTile from "@/components/StatTile";
+import { useHasModule } from "@/hooks/useHasModule";
 import GeneratePlanModal from "./GeneratePlanModal";
+
+// Generate plan (only with the Visit plans module) and New activity.
+function StaffActions({
+  canPlan, onPlan, onAdd, activityLabel,
+}) {
+  return (
+    <div className="wk-actions">
+      {canPlan && (
+        <button type="button" className="wk-btn wk-btn--secondary" onClick={onPlan}>
+          <span className="material-symbols-outlined" aria-hidden="true">event_upcoming</span>
+          Generate plan
+        </button>
+      )}
+      <button type="button" className="wk-btn wk-btn--primary" onClick={onAdd}>
+        <span className="material-symbols-outlined" aria-hidden="true">add</span>
+        {`New ${activityLabel}`}
+      </button>
+    </div>
+  );
+}
 
 export default function ActivityHeader({
   labels, activities, total, isStaff, onAdd, plan,
 }) {
   const [planOpen, setPlanOpen] = useState(false);
+  const canPlan = useHasModule()("VISIT_PLANS");
   const count = (status) => activities.filter((a) => a.status === status).length;
   const subtitle = `Create, assign and track ${labels.account.toLowerCase()} `
     + `${labels.activities.toLowerCase()}`;
@@ -19,20 +41,12 @@ export default function ActivityHeader({
           <p className="wk-page-sub">{subtitle}</p>
         </div>
         {isStaff && (
-          <div className="wk-actions">
-            <button
-              type="button"
-              className="wk-btn wk-btn--secondary"
-              onClick={() => setPlanOpen(true)}
-            >
-              <span className="material-symbols-outlined" aria-hidden="true">event_upcoming</span>
-              Generate plan
-            </button>
-            <button type="button" className="wk-btn wk-btn--primary" onClick={onAdd}>
-              <span className="material-symbols-outlined" aria-hidden="true">add</span>
-              {`New ${labels.activity}`}
-            </button>
-          </div>
+          <StaffActions
+            canPlan={canPlan}
+            onPlan={() => setPlanOpen(true)}
+            onAdd={onAdd}
+            activityLabel={labels.activity}
+          />
         )}
       </div>
       {planOpen && (

@@ -4,9 +4,11 @@ process.env.CRON_SECRET = "test-cron-secret";
 jest.mock("../services/visitPlan.service");
 jest.mock("../services/missedVisits.service");
 jest.mock("../services/report.service");
+jest.mock("../services/companyModule.service");
 
 const request = require("supertest");
 const app = require("../app");
+const companyModuleService = require("../services/companyModule.service");
 const visitPlanService = require("../services/visitPlan.service");
 const missedVisitsService = require("../services/missedVisits.service");
 const reportService = require("../services/report.service");
@@ -18,6 +20,7 @@ function call(method, url, user) {
 }
 
 beforeEach(() => {
+  companyModuleService.isEnabled.mockResolvedValue(true);
   jest.clearAllMocks();
   visitPlanService.preview.mockResolvedValue({ totals: { toCreate: 2 } });
   visitPlanService.generate.mockResolvedValue({ month: "2026-11", created: 2 });

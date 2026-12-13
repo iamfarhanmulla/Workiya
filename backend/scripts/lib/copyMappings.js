@@ -8,7 +8,7 @@
 // SchemaMigrations, Doctors, Tasks, TaskFeedback and the other system's tables.
 
 const {
-  asIs, toInteger, utc, updatedAt, json, jsonObject, jsonOrString,
+  asIs, toInteger, utc, updatedAt, json, jsonObject, jsonOrString, planCode,
 } = require("./copyConverters");
 
 const DEFAULT_ORDER = Object.freeze(["id"]);
@@ -101,7 +101,7 @@ const COMPANIES = table({
     col("Id", "id"), col("Name", "name"), col("Key", "key"), col("LogoUrl", "logo_url"),
     col("ContactEmail", "contact_email"), col("ContactPhone", "contact_phone"),
     col("Address", "address"), col("City", "city"), col("Country", "country"),
-    col("Plan", "plan"), col("Status", "status"), col("IsActive", "is_active"),
+    col("Plan", "plan", planCode), col("Status", "status"), col("IsActive", "is_active"),
     ...standardColumns({ by: false }),
   ],
   verify: ["key", "name"],
