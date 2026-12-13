@@ -96,6 +96,43 @@ describe("buildNav", () => {
     expect(labels(nav.find((e) => e.label === "People").items)).toContain("Team structure");
   });
 
+  it("gives a SUPER_ADMIN a Companies menu with Permissions and Plans", () => {
+    // Arrange / Act
+    const nav = buildNav(t, "SUPER_ADMIN", {}, null);
+
+    // Assert
+    expect(nav.find((e) => e.label === "Companies").items.map((i) => i.href)).toEqual([
+      "/dashboard/companies", "/dashboard/permissions", "/dashboard/plans",
+    ]);
+  });
+
+  it("leaves out Reports and Attendance when the company has neither module", () => {
+    // Arrange / Act
+    const nav = buildNav(t, "MANAGER", {}, ["PEOPLE", "CLIENTS", "VISITS"]);
+
+    // Assert
+    expect(labels(nav)).toEqual(["Dashboard", "Team", "T:account.plural", "T:activity.plural"]);
+  });
+
+  it("lists only the Attendance pages the company has", () => {
+    // Arrange / Act
+    const nav = buildNav(t, "EMPLOYEE", {}, ["ATTENDANCE"]);
+
+    // Assert
+    expect(nav.find((e) => e.label === "Attendance").items)
+      .toEqual([{ label: "Attendance", href: "/dashboard/attendance" }]);
+  });
+
+  it("needs both the territory feature and the Territory module", () => {
+    // Arrange / Act
+    const withoutModule = buildNav(t, "ADMIN", { territory: true }, ["REPORTS"]);
+    const withModule = buildNav(t, "ADMIN", { territory: true }, ["TERRITORY"]);
+
+    // Assert
+    expect(labels(withoutModule)).not.toContain("Territory");
+    expect(labels(withModule)).toContain("Territory");
+  });
+
   it("shows only the dashboard while the role is unknown", () => {
     // Arrange / Act
     const nav = buildNav(t, undefined);

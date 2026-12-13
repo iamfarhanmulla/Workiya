@@ -33,35 +33,50 @@ function managerTeam(features) {
   };
 }
 
-const ATTENDANCE = {
-  label: "Attendance",
+// Attendance and Leaves, each only when the company has its module.
+function attendance(has) {
+  const items = [
+    ...(has("ATTENDANCE") ? [{ label: "Attendance", href: "/dashboard/attendance" }] : []),
+    ...(has("LEAVES") ? [{ label: "Leaves", href: "/dashboard/leaves" }] : []),
+  ];
+  return items.length > 0 ? [{ label: "Attendance", items }] : [];
+}
+
+// WorKiya's own pages: every company, what each can use, and the plans.
+const COMPANIES = {
+  label: "Companies",
   items: [
-    { label: "Attendance", href: "/dashboard/attendance" },
-    { label: "Leaves", href: "/dashboard/leaves" },
+    { label: "Companies", href: "/dashboard/companies" },
+    { label: "Permissions", href: "/dashboard/permissions" },
+    { label: "Plans", href: "/dashboard/plans" },
   ],
 };
 
-export function buildNav(t, roleCode, features = {}) {
+// modules: keys of the modules the company can use (see useCompanySetup); null shows every
+// module (the SUPER_ADMIN, who works on any company).
+export function buildNav(t, roleCode, features = {}, modules = null) {
+  const has = (key) => modules === null || modules.includes(key);
   const dashboard = { label: "Dashboard", href: "/dashboard" };
   const accounts = { label: t("account.plural"), href: "/dashboard/accounts" };
   const activities = { label: t("activity.plural"), href: "/dashboard/activities" };
-  const reports = { label: "Reports", href: "/dashboard/reports" };
-  const territory = features.territory
+  const reports = has("REPORTS") ? [{ label: "Reports", href: "/dashboard/reports" }] : [];
+  const territory = features.territory && has("TERRITORY")
     ? [{ label: "Territory", href: "/dashboard/territory" }] : [];
 
   switch (roleCode) {
     case "SUPER_ADMIN":
       // The WorKiya admin works on any company, so the company pages are always there.
-      return [dashboard, { label: "Companies", href: "/dashboard/companies" },
-        people({ teamLevels: true }), accounts,
-        { label: "Territory", href: "/dashboard/territory" }, activities, ATTENDANCE, reports];
+      return [dashboard, COMPANIES, people({ teamLevels: true }), accounts,
+        { label: "Territory", href: "/dashboard/territory" }, activities, ...attendance(has),
+        ...reports];
     case "ADMIN":
-      return [dashboard, people(features), accounts, ...territory, activities, ATTENDANCE,
-        reports];
+      return [dashboard, people(features), accounts, ...territory, activities,
+        ...attendance(has), ...reports];
     case "MANAGER":
-      return [dashboard, managerTeam(features), accounts, activities, ATTENDANCE, reports];
+      return [dashboard, managerTeam(features), accounts, activities, ...attendance(has),
+        ...reports];
     case "EMPLOYEE":
-      return [dashboard, accounts, activities, ATTENDANCE];
+      return [dashboard, accounts, activities, ...attendance(has)];
     default:
       // The user is still loading: show nothing that a role might not be allowed.
       return [dashboard];

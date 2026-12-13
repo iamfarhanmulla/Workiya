@@ -174,8 +174,14 @@ export default function TopNav() {
   const user = useSelector(selectUser);
   const { t } = useTerminology();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { features } = useCompanySetup();
-  const entries = buildNav(t, user?.roleCode, features);
+  const { features, modules } = useCompanySetup();
+  // WorKiya's own admin sees every module; everyone else only their company's.
+  const entries = buildNav(
+    t,
+    user?.roleCode,
+    features,
+    user?.roleCode === "SUPER_ADMIN" ? null : modules,
+  );
   const showSettings = SETTINGS_ROLES.includes(user?.roleCode);
 
   return (

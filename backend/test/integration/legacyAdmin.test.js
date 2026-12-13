@@ -227,7 +227,7 @@ describe("company.repository", () => {
 
     // Assert
     expect(own).toEqual([{
-      Id: 2, Name: "Globex", Key: "globex", City: null, Country: null, Plan: null,
+      Id: 2, Name: "Globex", Key: "globex", City: null, Country: null, Plan: "STARTUP",
     }]);
     expect(ids(all)).toEqual([1, 2]);
   });

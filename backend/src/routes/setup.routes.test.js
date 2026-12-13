@@ -4,12 +4,14 @@ jest.mock("../config/db", () => jest.requireActual("../../test/helpers/mockDb").
 jest.mock("../services/companySetup.service");
 jest.mock("../services/designation.service");
 jest.mock("../services/clientType.service");
+jest.mock("../services/companyModule.service");
 
 const db = require("../config/db");
 const app = require("../app");
 const companySetupService = require("../services/companySetup.service");
 const designationService = require("../services/designation.service");
 const clientTypeService = require("../services/clientType.service");
+const companyModuleService = require("../services/companyModule.service");
 const AppError = require("../utils/AppError");
 const { XHR, USERS, authCookie } = require("../../test/helpers/apiHarness");
 
@@ -30,6 +32,7 @@ const SUPER_CTX = expect.objectContaining({
 
 beforeEach(() => {
   db.reset();
+  companyModuleService.enabledKeys.mockResolvedValue(["PEOPLE", "REPORTS"]);
 });
 
 describe("setup routes: reads", () => {
@@ -48,6 +51,18 @@ describe("setup routes: reads", () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ success: true, data, errorCode: null });
     expect(read).toHaveBeenCalledWith(2);
+  });
+
+  it("adds the keys of the company's modules to its setup", async () => {
+    // Arrange
+    companySetupService.getSetup.mockResolvedValue({ industry: "PHARMA" });
+
+    // Act
+    const res = await send("get", "/", USERS.manager);
+
+    // Assert
+    expect(res.body.data).toEqual({ industry: "PHARMA", modules: ["PEOPLE", "REPORTS"] });
+    expect(companyModuleService.enabledKeys).toHaveBeenCalledWith(2);
   });
 
   it("reads the company a SUPER_ADMIN names", async () => {

@@ -1,8 +1,10 @@
 jest.mock("../config/db", () => jest.requireActual("../../test/helpers/mockDb").mockDb());
+jest.mock("../services/companyModule.service");
 
 const request = require("supertest");
 const db = require("../config/db");
 const app = require("../app");
+const companyModuleService = require("../services/companyModule.service");
 const { XHR, USERS, authCookie } = require("../../test/helpers/apiHarness");
 
 const VALID = Object.freeze({ role: "EMPLOYEE", email: "new@globex.test", firstName: "New" });
@@ -13,6 +15,7 @@ function post(url, body, user) {
 }
 
 beforeEach(() => {
+  companyModuleService.isEnabled.mockResolvedValue(true);
   db.reset();
 });
 

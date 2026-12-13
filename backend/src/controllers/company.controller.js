@@ -1,5 +1,6 @@
 const companies = require("../repositories/company.repository");
 const newCompany = require("../services/newCompany.service");
+const companyModuleService = require("../services/companyModule.service");
 const AppError = require("../utils/AppError");
 const { isUniqueViolation } = require("../config/dbErrors");
 const logger = require("../utils/logger");
@@ -37,6 +38,16 @@ async function getById(req, res) {
   }
 }
 
+const planCodeOf = (plan) => (typeof plan === "string" && plan.trim()
+  ? plan.trim().toUpperCase() : "STARTUP");
+
+const contextOf = (req, companyId) => ({
+  companyId: Number(companyId),
+  userId: req.user.id,
+  ip: req.ip,
+  userAgent: (req.get("user-agent") || "").slice(0, 500),
+});
+
 function insertFields(body, key, actor) {
   return {
     name: body.name,
@@ -47,7 +58,7 @@ function insertFields(body, key, actor) {
     address: body.address || null,
     city: body.city || null,
     country: body.country || null,
-    plan: body.plan || "STARTUP",
+    plan: planCodeOf(body.plan),
     actorId: actor.id,
   };
 }
@@ -63,12 +74,13 @@ async function create(req, res) {
 
   try {
     const admin = await newCompany.checkNewCompany(req.body);
+    const plan = await companyModuleService.findPlan(planCodeOf(req.body.plan));
     if (await companies.keyInUse(derivedKey)) {
       return res.status(409).json(DUPLICATE_KEY);
     }
     const id = await companies.insert(insertFields(req.body, derivedKey, req.user));
     const result = await newCompany.setUp(req.user, ctx, id, {
-      industry: req.body.industry, admin,
+      industry: req.body.industry, admin, plan: plan.code,
     });
     return res.status(201).json({
       success: true, message: newCompany.messageFor(result, admin), id, adminInvite: result.invite,
@@ -94,21 +106,28 @@ function updateFields(body, actor) {
     address: body.address ?? null,
     city: body.city ?? null,
     country: body.country ?? null,
-    plan: body.plan ?? null,
     isActive: body.isActive,
     actorId: actor.id,
   };
 }
 
 // PUT /api/v1/companies/:id
+// A new plan moves the company to it: its modules become the plan's (see companyModule).
 async function update(req, res) {
   try {
-    if (!(await companies.exists(req.params.id))) {
-      return res.status(404).json(NOT_FOUND);
-    }
+    const current = await companies.findById(req.params.id);
+    if (!current) return res.status(404).json(NOT_FOUND);
+    const newPlan = req.body.plan ? planCodeOf(req.body.plan) : null;
+    if (newPlan && newPlan !== current.Plan) await companyModuleService.findPlan(newPlan);
     await companies.update(req.params.id, updateFields(req.body, req.user));
+    if (newPlan && newPlan !== current.Plan) {
+      await companyModuleService.changePlan(contextOf(req, req.params.id), newPlan);
+    }
     return res.json({ success: true, message: "Company updated." });
   } catch (err) {
+    if (err instanceof AppError) {
+      return res.status(err.status).json({ success: false, message: err.message });
+    }
     logger.error({ err }, "companies update error");
     return res.status(500).json(DB_ERROR);
   }

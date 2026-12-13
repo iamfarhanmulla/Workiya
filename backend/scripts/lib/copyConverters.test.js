@@ -1,8 +1,20 @@
 const {
-  ConversionError, asIs, toInteger, utc, updatedAt, json, jsonObject, jsonOrString,
+  ConversionError, asIs, toInteger, utc, updatedAt, json, jsonObject, jsonOrString, planCode,
 } = require("./copyConverters");
 
 describe("copyConverters", () => {
+  it.each([
+    ["Enterprise", "ENTERPRISE"],
+    [" professional ", "PROFESSIONAL"],
+    ["STARTUP", "STARTUP"],
+    ["Gold", "STARTUP"],
+    ["", "STARTUP"],
+    [null, "STARTUP"],
+  ])("maps the plan %p to %p", (value, expected) => {
+    // Act / Assert
+    expect(planCode(value)).toBe(expected);
+  });
+
   it("converts dates to UTC Date copies and rejects invalid dates", () => {
     // Arrange
     const source = new Date("2026-10-21T09:49:26.475Z");

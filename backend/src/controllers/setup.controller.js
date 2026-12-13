@@ -1,4 +1,5 @@
 const companySetupService = require("../services/companySetup.service");
+const companyModuleService = require("../services/companyModule.service");
 const designationService = require("../services/designation.service");
 const clientTypeService = require("../services/clientType.service");
 const { requireCompanyId } = require("../services/companyContext");
@@ -23,8 +24,13 @@ function contextOf(req) {
 const idOf = (req) => req.validated.params.id;
 
 module.exports = {
+  // Includes the keys of the modules the company can use, so the app shows only those.
   async getSetup(req, res) {
-    return ok(res, await companySetupService.getSetup(companyOf(req)));
+    const companyId = companyOf(req);
+    const [setup, modules] = await Promise.all([
+      companySetupService.getSetup(companyId), companyModuleService.enabledKeys(companyId),
+    ]);
+    return ok(res, { ...setup, modules });
   },
   async applyIndustry(req, res) {
     const result = await companySetupService.applyIndustry(contextOf(req), req.body);

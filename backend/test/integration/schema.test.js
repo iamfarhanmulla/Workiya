@@ -11,9 +11,10 @@ const EXPECTED_TABLES = [
   "account_assignments", "account_assignments_history", "accounts", "accounts_history",
   "activities", "activities_history", "activity_types", "area_assignments",
   "area_assignments_history", "areas", "areas_history", "audit_logs", "branches",
-  "client_categories", "client_types", "companies", "company_terminology",
+  "client_categories", "client_types", "companies", "company_modules",
+  "company_modules_history", "company_terminology",
   "custom_field_definitions", "designations", "genders", "password_reset_codes",
-  "refresh_tokens", "roles",
+  "plan_modules", "plans", "plans_history", "refresh_tokens", "roles",
   "schema_migrations", "submissions", "submissions_history", "users",
 ];
 

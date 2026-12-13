@@ -3,7 +3,9 @@ const { z } = require("zod");
 const controller = require("../controllers/invite.controller");
 const { authorize } = require("../middleware/authorize");
 const { validate } = require("../middleware/validate");
+const { requireModule } = require("../middleware/requireModule");
 const { ROLES } = require("../constants/roles");
+const { MODULE_KEYS } = require("../constants/modules");
 const { MAX_ROWS, CHUNK_ROWS } = require("../services/importRules");
 
 const optionalText = (max) => z.string().trim().max(max).optional()
@@ -62,8 +64,9 @@ router.post("/", validate(inviteSchema), controller.create);
 
 // Importing people and sending saved invites: admins only.
 const admins = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN);
-router.post("/import/check", admins, validate(checkSchema), controller.checkImport);
-router.post("/import", admins, validate(importSchema), controller.importPeople);
+const excelImport = requireModule(MODULE_KEYS.EXCEL_IMPORT);
+router.post("/import/check", admins, excelImport, validate(checkSchema), controller.checkImport);
+router.post("/import", admins, excelImport, validate(importSchema), controller.importPeople);
 router.post("/send-pending", admins, controller.sendPending);
 router.post("/:id/resend", idParams, controller.resend);
 router.delete("/:id", idParams, controller.cancel);

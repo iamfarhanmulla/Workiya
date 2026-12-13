@@ -3,9 +3,11 @@ const request = require("supertest");
 jest.mock("../config/db", () => jest.requireActual("../../test/helpers/mockDb").mockDb());
 jest.mock("../services/clientImport.service");
 jest.mock("../services/account.service");
+jest.mock("../services/companyModule.service");
 
 const db = require("../config/db");
 const app = require("../app");
+const companyModuleService = require("../services/companyModule.service");
 const clientImportService = require("../services/clientImport.service");
 const accountService = require("../services/account.service");
 const { XHR, USERS, authCookie } = require("../../test/helpers/apiHarness");
@@ -26,6 +28,7 @@ const ADMIN_CTX = {
 };
 
 beforeEach(() => {
+  companyModuleService.isEnabled.mockResolvedValue(true);
   db.reset();
 });
 

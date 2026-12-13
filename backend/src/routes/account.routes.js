@@ -1,7 +1,9 @@
 const express = require("express");
 const { authorize } = require("../middleware/authorize");
 const { validate } = require("../middleware/validate");
+const { requireModule } = require("../middleware/requireModule");
 const { ROLES } = require("../constants/roles");
+const { MODULE_KEYS } = require("../constants/modules");
 const controller = require("../controllers/account.controller");
 const schemas = require("../validators/account.schemas");
 
@@ -13,13 +15,21 @@ const idParams = validate(schemas.idParamsSchema, "params");
 router.get("/", validate(schemas.accountListQuerySchema, "query"), controller.list);
 // Client import (admins): missing HQs / areas first, then rows in batches.
 const admins = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN);
+const excelImport = requireModule(MODULE_KEYS.EXCEL_IMPORT);
 router.post(
   "/import/areas",
   admins,
+  excelImport,
   validate(schemas.importAreasSchema),
   controller.importAreas,
 );
-router.post("/import", admins, validate(schemas.clientImportSchema), controller.importClients);
+router.post(
+  "/import",
+  admins,
+  excelImport,
+  validate(schemas.clientImportSchema),
+  controller.importClients,
+);
 router.get(
   "/type-counts",
   validate(schemas.accountListQuerySchema, "query"),

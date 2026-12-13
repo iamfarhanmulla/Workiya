@@ -5,7 +5,8 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useCompanyScope } from "@/hooks/companyScope";
 import { getSetup, listClientTypes, listDesignations } from "@/lib/companySetup";
 
-// A company's setup: industry, features, client types and designations. Loaded once and
+// A company's setup: industry, features, modules (keys of what it can use), client types and
+// designations. Loaded once and
 // shared by every component; reload() after a settings change. Everyone reads their own
 // company; a SUPER_ADMIN reads the company they chose (companyId, else the page's company
 // scope), and nothing without one.
@@ -14,6 +15,7 @@ const EMPTY = Object.freeze({
   ownerKey: null,
   industry: null,
   features: Object.freeze({ territory: false, teamLevels: false, categories: false }),
+  modules: Object.freeze([]),
   industries: Object.freeze([]),
   clientTypes: Object.freeze([]),
   designations: Object.freeze([]),
@@ -50,6 +52,7 @@ export async function loadCompanySetup(ownerKey, companyId = null) {
       ownerKey,
       industry: setup.industry,
       features: setup.features,
+      modules: setup.modules ?? [],
       industries: setup.industries,
       clientTypes,
       designations,

@@ -2,9 +2,11 @@ const request = require("supertest");
 
 jest.mock("../config/db", () => jest.requireActual("../../test/helpers/mockDb").mockDb());
 jest.mock("../services/territory.service");
+jest.mock("../services/companyModule.service");
 
 const db = require("../config/db");
 const app = require("../app");
+const companyModuleService = require("../services/companyModule.service");
 const territoryService = require("../services/territory.service");
 const { XHR, USERS, authCookie } = require("../../test/helpers/apiHarness");
 
@@ -19,6 +21,7 @@ const ADMIN_CTX = expect.objectContaining({ companyId: 2, userId: USERS.admin.id
 const AREA = { branchId: 3, name: "Ozar" };
 
 beforeEach(() => {
+  companyModuleService.isEnabled.mockResolvedValue(true);
   db.reset();
 });
 
