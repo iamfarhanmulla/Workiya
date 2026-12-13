@@ -5,6 +5,7 @@ import { selectUser } from "@/store/authSlice";
 import { useTerminology } from "@/hooks/useTerminology";
 import StaffDashboard from "./_components/StaffDashboard";
 import MyDay from "./_components/MyDay";
+import PlatformDashboard from "./_components/platform/PlatformDashboard";
 
 function greeting(hour) {
   if (hour < 12) return "Good morning";
@@ -21,6 +22,17 @@ export default function DashboardPage() {
   const { t } = useTerminology();
   const now = new Date();
   const name = user?.firstName ? `, ${user.firstName}` : "";
+
+  // WorKiya's own admin sees every company at once.
+  if (user?.roleCode === "SUPER_ADMIN") {
+    return (
+      <div className="wk-app">
+        <div className="wk-main">
+          <PlatformDashboard title={`${greeting(now.getHours())}${name}`} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="wk-app">

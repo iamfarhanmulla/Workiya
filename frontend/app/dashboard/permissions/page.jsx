@@ -19,7 +19,14 @@ const TABS = Object.freeze([
   { key: "history", label: "Change history" },
 ]);
 
-// Every company, loaded once (only for WorKiya); the first one is chosen when nothing is yet.
+// The company a link asked for (/dashboard/permissions?company=7), if it is in the list.
+function companyFromLink(list) {
+  const wanted = Number(new URLSearchParams(window.location.search).get("company"));
+  return list.some((c) => c.Id === wanted) ? wanted : null;
+}
+
+// Every company, loaded once (only for WorKiya). onFirst(id): the company to open: the one in
+// the link, else the first.
 function useCompanies(enabled, onFirst) {
   const [companies, setCompanies] = useState([]);
   useEffect(() => {
@@ -30,7 +37,8 @@ function useCompanies(enabled, onFirst) {
         if (!active) return;
         const list = res.data?.data || [];
         setCompanies(list);
-        if (list[0]) onFirst(list[0].Id);
+        const first = companyFromLink(list) ?? list[0]?.Id;
+        if (first) onFirst(first);
       })
       .catch(() => {});
     return () => {

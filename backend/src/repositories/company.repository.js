@@ -22,12 +22,51 @@ const COUNT_COLUMNS = `
 
 const COUNT_PARAMS = Object.freeze({ employeeCode: ROLES.EMPLOYEE, managerCode: ROLES.MANAGER });
 
+const NOT_SUPER_ADMIN = "u.role_id NOT IN (SELECT id FROM roles WHERE code = @superAdminCode)";
+
+// For the Super Admin's lists: the plan's limit, active people (the Super Admin not counted),
+// the latest sign-in, and the state of the Company Admin: ACTIVE (one can sign in), PENDING
+// (only an invite that still works), EXPIRED (only invites that lapsed or were never sent)
+// or NONE. AdminUserId: the oldest admin still to accept, for Resend invite.
+const HEALTH_COLUMNS = `
+  c.industry AS "Industry", p.name AS "PlanName", p.user_limit AS "UserLimit",
+  (SELECT count(*)::int FROM users u WHERE u.company_id = c.id AND NOT u.is_deleted
+    AND u.is_active AND ${NOT_SUPER_ADMIN}) AS "SeatCount",
+  (SELECT max(u.last_login_at) FROM users u WHERE u.company_id = c.id AND NOT u.is_deleted
+    AND ${NOT_SUPER_ADMIN}) AS "LastSignInAt",
+  COALESCE(adm.state, 'NONE') AS "AdminState", adm.pending_id AS "AdminUserId"`;
+
+const HEALTH_JOINS = `
+  LEFT JOIN plans p ON p.code = c.plan
+  LEFT JOIN LATERAL (
+    SELECT CASE
+        WHEN bool_or(a.invited_at IS NULL OR a.invite_accepted_at IS NOT NULL) THEN 'ACTIVE'
+        WHEN bool_or(inv.works) THEN 'PENDING'
+        WHEN count(*) > 0 THEN 'EXPIRED'
+      END AS state,
+      min(a.id) FILTER (WHERE a.invited_at IS NOT NULL AND a.invite_accepted_at IS NULL)
+        AS pending_id
+    FROM users a
+    LEFT JOIN LATERAL (
+      SELECT bool_or(r.expires_at > now() AND r.used_at IS NULL AND NOT r.is_deleted) AS works
+      FROM password_reset_codes r WHERE r.user_id = a.id AND r.purpose = 'INVITE'
+    ) inv ON true
+    WHERE a.company_id = c.id AND NOT a.is_deleted AND a.is_active
+      AND a.role_id IN (SELECT id FROM roles WHERE code = @adminCode)
+  ) adm ON true`;
+
+const LIST_PARAMS = Object.freeze({
+  ...COUNT_PARAMS, superAdminCode: ROLES.SUPER_ADMIN, adminCode: ROLES.ADMIN,
+});
+
 async function list() {
   const { rows } = await db.query(`
-    SELECT ${COMPANY_COLUMNS}, c.updated_at AS "UpdatedAtUtc", ${COUNT_COLUMNS}
+    SELECT ${COMPANY_COLUMNS}, c.updated_at AS "UpdatedAtUtc", ${COUNT_COLUMNS},
+      ${HEALTH_COLUMNS}
     FROM companies c
+    ${HEALTH_JOINS}
     WHERE NOT c.is_deleted
-    ORDER BY c.created_at DESC`, { ...COUNT_PARAMS });
+    ORDER BY c.created_at DESC`, { ...LIST_PARAMS });
   return rows;
 }
 

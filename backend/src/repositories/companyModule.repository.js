@@ -1,5 +1,25 @@
 const db = require("../config/db");
 
+const STATE_COLUMNS = `
+    c.id AS "companyId", c.plan AS "planCode", c.feature_territory AS "featureTerritory",
+      c.feature_team_levels AS "featureTeamLevels",
+      p.name AS "planName", p.description AS "planDescription",
+      p.price_per_user AS "planPricePerUser", p.user_limit AS "planUserLimit",
+      COALESCE((SELECT array_agg(pm.module_key) FROM plan_modules pm
+        WHERE pm.plan_id = p.id), '{}') AS "planModules",
+      COALESCE((SELECT json_object_agg(cm.module_key, cm.enabled) FROM company_modules cm
+        WHERE cm.company_id = c.id AND NOT cm.is_deleted), '{}') AS choices`;
+
+// The same for every company, for the Super Admin's lists.
+async function loadAllStates() {
+  const { rows } = await db.query(`
+    SELECT ${STATE_COLUMNS}
+    FROM companies c
+    LEFT JOIN plans p ON p.code = c.plan AND NOT p.is_deleted
+    WHERE NOT c.is_deleted`, {});
+  return rows;
+}
+
 // Everything needed to work out a company's modules, in one read: its plan, the plan's
 // modules, the company's own choices and the two feature columns.
 async function loadState(companyId, tx = db) {
@@ -40,4 +60,6 @@ async function setPlan(companyId, planCode, userId, tx = db) {
     WHERE id = @companyId AND NOT is_deleted`, { companyId, planCode, userId });
 }
 
-module.exports = { loadState, saveChoices, setPlan };
+module.exports = {
+  loadState, loadAllStates, saveChoices, setPlan,
+};

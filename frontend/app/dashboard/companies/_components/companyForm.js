@@ -49,7 +49,30 @@ export const EMPTY_FORM = {
   ...EMPTY_ADMIN,
 };
 
-export const ALL_FILTERS = { search: "", plan: "All", status: "All" };
+// view: the chip above the list (all / active / attention / inactive).
+export const ALL_FILTERS = {
+  search: "", plan: "All", industry: "All", module: "All", view: "all",
+};
+
+const VIEWS = Object.freeze({
+  all: () => true,
+  active: (c) => Boolean(c.IsActive),
+  attention: (c) => (c.Attention || []).length > 0,
+  inactive: (c) => !c.IsActive,
+});
+
+export const VIEW_CHIPS = Object.freeze([
+  { value: "all", label: "All" },
+  { value: "active", label: "Active" },
+  { value: "attention", label: "Needs attention" },
+  { value: "inactive", label: "Inactive" },
+]);
+
+// How many companies each chip shows.
+export function viewCounts(companies) {
+  return Object.fromEntries(Object.entries(VIEWS)
+    .map(([key, test]) => [key, companies.filter(test).length]));
+}
 
 export function toForm(company) {
   return {
@@ -113,13 +136,14 @@ export function userCount(company) {
 
 export function filterCompanies(companies, filters) {
   const term = filters.search.toLowerCase();
+  const inView = VIEWS[filters.view] || VIEWS.all;
   return companies.filter((c) => {
     const text = `${c.Name || ""} ${c.City || ""} ${c.Country || ""}`.toLowerCase();
-    const statusOk = filters.status === "All"
-      || (filters.status === "Active" ? Boolean(c.IsActive) : !c.IsActive);
     return text.includes(term)
+      && inView(c)
       && (filters.plan === "All" || c.Plan === filters.plan)
-      && statusOk;
+      && (filters.industry === "All" || c.Industry === filters.industry)
+      && (filters.module === "All" || (c.Modules || []).includes(filters.module));
   });
 }
 

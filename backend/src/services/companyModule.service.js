@@ -80,6 +80,15 @@ async function enabledKeys(companyId) {
   ];
 }
 
+// Every company's switched-on optional modules: Map companyId -> [keys].
+async function enabledByCompany() {
+  const states = await companyModuleRepository.loadAllStates();
+  return new Map(states.map((state) => {
+    const enabled = enabledMap(state);
+    return [state.companyId, OPTIONAL_KEYS.filter((key) => enabled[key])];
+  }));
+}
+
 async function isEnabled(companyId, key) {
   const module = MODULES.find((m) => m.key === key);
   if (!module) return false;
@@ -185,6 +194,7 @@ async function startFromPlan(ctx, planCode) {
 module.exports = {
   getCompanyModules,
   enabledKeys,
+  enabledByCompany,
   isEnabled,
   saveModules,
   resetToPlan,

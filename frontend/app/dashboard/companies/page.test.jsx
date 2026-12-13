@@ -67,7 +67,20 @@ describe("CompaniesPage", () => {
     expect(within(table).getByText("Blue Labs")).toBeInTheDocument();
     expect(within(table).queryByText("Sunrise Pharma")).not.toBeInTheDocument();
     expect(screen.getByText("Showing 1 of 2 companies")).toBeInTheDocument();
-    expect(screen.getByText("15")).toBeInTheDocument();
+  });
+
+  it("shows only inactive companies from the chips", async () => {
+    // Arrange
+    const user = await renderPage();
+
+    // Act
+    await user.click(screen.getByRole("button", { name: /^Inactive/ }));
+
+    // Assert
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("Blue Labs")).toBeInTheDocument();
+    expect(within(table).queryByText("Sunrise Pharma")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^All/ })).toHaveTextContent("2");
   });
 
   it("asks for a name and the company admin when adding, then creates the company", async () => {
