@@ -1,5 +1,5 @@
 import {
-  EMPTY_FORM, filterUsers, formProblem, managerOptions, toBody, toForm, userCounts,
+  EMPTY_FORM, filterUsers, formProblem, managerOptions, toBody, toForm, userCounts, statusOf,
 } from "./userForm";
 
 const USERS = [
@@ -37,7 +37,7 @@ const USERS = [
 ];
 
 const ALL = {
-  search: "", role: "All", company: "All", manager: "All",
+  search: "", role: "All", company: "All", status: "All",
 };
 
 describe("formProblem", () => {
@@ -94,8 +94,9 @@ describe("filterUsers", () => {
     [{ ...ALL, search: "KUMAR" }, [2]],
     [{ ...ALL, role: "Employee" }, [2, 3]],
     [{ ...ALL, company: "6" }, [3]],
-    [{ ...ALL, manager: "1", company: "5" }, [2]],
-  ])("filters by search, role, company and manager (%#)", (filters, ids) => {
+    [{ ...ALL, status: "INACTIVE", company: "5" }, [2]],
+    [{ ...ALL, status: "ACTIVE" }, [1, 3]],
+  ])("filters by search, role, company and status (%#)", (filters, ids) => {
     // Arrange / Act
     const result = filterUsers(USERS, filters);
 
@@ -113,7 +114,52 @@ describe("managerOptions and userCounts", () => {
     // Assert
     expect(options).toEqual([{ value: "1", label: "Asha Rao" }]);
     expect(counts).toEqual({
-      total: 3, active: 2, managers: 1, employees: 2,
+      total: 3,
+      companies: 2,
+      active: 2,
+      admins: 0,
+      managers: 1,
+      employees: 2,
+      waiting: 0,
+      expired: 0,
+      tempPassword: 0,
     });
+  });
+});
+
+describe("statusOf", () => {
+  it.each([
+    [{ InviteStatus: "Invited", IsActive: true }, "INVITED"],
+    [{ InviteStatus: "NotSent", IsActive: true }, "NOT_SENT"],
+    [{ InviteStatus: "Expired", IsActive: true }, "EXPIRED"],
+    [{ IsActive: false }, "INACTIVE"],
+    [{ IsActive: true, MustChangePassword: true }, "TEMP_PASSWORD"],
+    [{ IsActive: true }, "ACTIVE"],
+  ])("reads %p as %s", (user, expected) => {
+    // Act / Assert
+    expect(statusOf(user)).toBe(expected);
+  });
+
+  it("counts people waiting to join and on a temporary password", () => {
+    // Act
+    const counts = userCounts([
+      { RoleCode: "ADMIN", InviteStatus: "Expired", CompanyId: 1 },
+      { RoleCode: "EMPLOYEE", InviteStatus: "Invited", CompanyId: 1 },
+      {
+        RoleCode: "EMPLOYEE", IsActive: true, MustChangePassword: true, CompanyId: 1,
+      },
+    ]);
+
+    // Assert
+    expect(counts).toMatchObject({
+      admins: 1, waiting: 2, expired: 1, tempPassword: 1, companies: 1,
+    });
+  });
+
+  it("finds people by phone", () => {
+    // Act / Assert
+    expect(filterUsers([{ Id: 9, PhoneNumber: "98765 43210", IsActive: true }], {
+      ...ALL, search: "43210",
+    }).map((u) => u.Id)).toEqual([9]);
   });
 });

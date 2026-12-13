@@ -5,7 +5,7 @@ import { api } from "@/lib/apiClient";
 import { useToast } from "@/components/Toast";
 import useRecordList from "@/hooks/useRecordList";
 import useInviteActions from "@/components/invites/useInviteActions";
-import { ALL_FILTERS, filterUsers, managerOptions } from "./userForm";
+import { ALL_FILTERS, filterUsers } from "./userForm";
 
 // Everything the Users page holds: the lists, filters, the open dialog, delete and invite flows.
 export default function useUsersPage() {
@@ -48,7 +48,6 @@ export default function useUsersPage() {
     filters,
     setFilter: (key) => (value) => setFilters((f) => ({ ...f, [key]: value })),
     shown: filterUsers(users.items, filters),
-    managers: managerOptions(users.items),
     dialog,
     openAdd: () => setDialog({ user: null }),
     openEdit: (user) => setDialog({ user }),
