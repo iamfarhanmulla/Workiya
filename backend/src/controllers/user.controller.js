@@ -6,6 +6,8 @@ const passwordReset = require("../services/passwordReset.service");
 const { toId, isSuperAdmin, resolveCompanyId } = require("../services/tenantScope");
 const logger = require("../utils/logger");
 const changeAudit = require("../services/changeAudit");
+const seatLimit = require("../services/seatLimit.service");
+const AppError = require("../utils/AppError");
 const companyMove = require("../services/companyMove.service");
 const placement = require("./placement");
 
@@ -59,6 +61,19 @@ async function getById(req, res) {
   }
 }
 
+// A save that failed: a known refusal (plan limit ...) or a taken username answers with its
+// own message; anything else is logged as a database error.
+function saveFailed(res, err, what) {
+  if (err instanceof AppError) {
+    return res.status(err.status).json({
+      success: false, message: err.message, errorCode: err.errorCode,
+    });
+  }
+  if (usernameTaken(err)) return res.status(409).json(USERNAME_TAKEN);
+  logger.error({ err }, what);
+  return res.status(500).json(DB_ERROR);
+}
+
 // New passwords are stored as Argon2id.
 async function insertUser(body, companyId, actor, managerId) {
   const hashed = await passwordService.hashPassword(body.password);
@@ -110,13 +125,12 @@ async function create(req, res) {
       managerId: req.body.managerId,
     });
     if (!boss) return res;
+    await seatLimit.assertSeatsFree(company.companyId);
     const id = await insertUser(req.body, company.companyId, req.user, boss.managerId);
     await changeAudit.person(req, "created", id);
     return res.status(201).json({ success: true, message: "User created.", id });
   } catch (err) {
-    if (usernameTaken(err)) return res.status(409).json(USERNAME_TAKEN);
-    logger.error({ err }, "create user error");
-    return res.status(500).json(DB_ERROR);
+    return saveFailed(res, err, "create user error");
   }
 }
 
@@ -134,6 +148,13 @@ function updateValues(body, companyId) {
     phoneNumber: body.phoneNumber,
     isActive: body.isActive,
   };
+}
+
+// Moving someone into a company, or switching them back on, takes a place on its plan.
+async function checkSeat(move, before, values, companyId) {
+  if (move.moving || (before && !before.isActive && seatLimit.turnsOn(values.isActive))) {
+    await seatLimit.assertSeatsFree(companyId ?? before?.companyId);
+  }
 }
 
 // PUT /api/v1/users/:id
@@ -170,6 +191,7 @@ async function update(req, res) {
     });
     if (!boss) return res;
     values.managerId = boss.managerId;
+    await checkSeat(move, before, values, company.companyId);
     if (!(await adminUsers.update(USER, req.user, id, values))) {
       return res.status(404).json(NOT_FOUND);
     }
@@ -180,9 +202,7 @@ async function update(req, res) {
     const message = passwordReset.updatedMessage("User", Boolean(newPassword.password));
     return res.json({ success: true, message });
   } catch (err) {
-    if (usernameTaken(err)) return res.status(409).json(USERNAME_TAKEN);
-    logger.error({ err }, "update user error");
-    return res.status(500).json(DB_ERROR);
+    return saveFailed(res, err, "update user error");
   }
 }
 

@@ -6,6 +6,7 @@ const { validate } = require("../middleware/validate");
 const { ROLES } = require("../constants/roles");
 const companyModuleService = require("../services/companyModule.service");
 const permissionService = require("../services/permission.service");
+const companyPage = require("../services/companyPage.service");
 const permissionSchemas = require("../validators/permission.schemas");
 const {
   planIdParams, companyModulesBody, companyPlanBody,
@@ -26,6 +27,12 @@ router.delete("/:id", remove);
 
 // A company's modules and plan: WorKiya decides what each company can use.
 const byId = validate(planIdParams, "params");
+
+// Everything the company's page shows at once.
+router.get("/:id/overview", byId, async (req, res) => ok(
+  res,
+  await companyPage.overview(req.validated.params.id),
+));
 const contextOf = (req) => ({
   companyId: req.validated.params.id,
   userId: req.user.id,

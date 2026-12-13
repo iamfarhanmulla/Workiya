@@ -8,8 +8,8 @@ const SHOWN = 6;
 // Where a fix button goes (Resend acts here instead).
 const FIX_LINKS = Object.freeze({
   users: () => "/dashboard/users",
-  modules: (company) => `/dashboard/permissions?company=${company.Id}`,
-  open: (company) => `/dashboard/permissions?company=${company.Id}`,
+  modules: (company) => `/dashboard/companies/${company.Id}?tab=plan`,
+  open: (company) => `/dashboard/companies/${company.Id}`,
 });
 
 function FixButton({

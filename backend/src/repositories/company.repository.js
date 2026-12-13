@@ -59,15 +59,61 @@ const LIST_PARAMS = Object.freeze({
   ...COUNT_PARAMS, superAdminCode: ROLES.SUPER_ADMIN, adminCode: ROLES.ADMIN,
 });
 
-async function list() {
+async function listRows(where, params) {
   const { rows } = await db.query(`
     SELECT ${COMPANY_COLUMNS}, c.updated_at AS "UpdatedAtUtc", ${COUNT_COLUMNS},
       ${HEALTH_COLUMNS}
     FROM companies c
     ${HEALTH_JOINS}
-    WHERE NOT c.is_deleted
-    ORDER BY c.created_at DESC`, { ...LIST_PARAMS });
+    WHERE NOT c.is_deleted${where}
+    ORDER BY c.created_at DESC`, { ...LIST_PARAMS, ...params });
   return rows;
+}
+
+const list = () => listRows("", {});
+
+// One company with the same columns as list(), for its page.
+async function findWithHealth(id) {
+  return (await listRows(" AND c.id = @id", { id }))[0] || null;
+}
+
+// The company's plan limit and active people (the Super Admin not counted), for the limit.
+async function seatUsage(companyId, tx = db) {
+  const { rows } = await tx.query(
+    `
+    SELECT c.name AS "companyName", p.name AS "planName", p.user_limit AS "userLimit",
+      (SELECT count(*)::int FROM users u WHERE u.company_id = c.id AND NOT u.is_deleted
+        AND u.is_active AND ${NOT_SUPER_ADMIN}) AS "seats"
+    FROM companies c LEFT JOIN plans p ON p.code = c.plan
+    WHERE c.id = @companyId AND NOT c.is_deleted`,
+    { companyId, superAdminCode: ROLES.SUPER_ADMIN },
+  );
+  return rows[0] || null;
+}
+
+// What the company page shows: clients, completed visits this month, people per role.
+async function pageCounts(id) {
+  const { rows } = await db.query(
+    `
+    SELECT
+      (SELECT count(*)::int FROM accounts a WHERE a.company_id = @id AND NOT a.is_deleted)
+        AS "clients",
+      (SELECT count(*)::int FROM activities a WHERE a.company_id = @id AND NOT a.is_deleted
+        AND a.status = 'Completed' AND a.completed_at >= date_trunc('month', now()))
+        AS "visitsThisMonth",
+      (SELECT count(*)::int FROM activities a WHERE a.company_id = @id AND NOT a.is_deleted
+        AND a.status = 'Completed') AS "visitsDone",
+      (SELECT count(*)::int FROM users u JOIN roles r ON r.id = u.role_id
+        WHERE u.company_id = @id AND NOT u.is_deleted AND r.code = @adminCode) AS "admins",
+      (SELECT count(*)::int FROM users u JOIN roles r ON r.id = u.role_id
+        WHERE u.company_id = @id AND NOT u.is_deleted AND r.code = @managerCode) AS "managers",
+      (SELECT count(*)::int FROM users u JOIN roles r ON r.id = u.role_id
+        WHERE u.company_id = @id AND NOT u.is_deleted AND r.code = @employeeCode) AS "employees"`,
+    {
+      id, adminCode: ROLES.ADMIN, managerCode: ROLES.MANAGER, employeeCode: ROLES.EMPLOYEE,
+    },
+  );
+  return rows[0];
 }
 
 async function findById(id) {
@@ -155,5 +201,16 @@ async function softDelete(id, actorId) {
 }
 
 module.exports = {
-  list, findById, listOptions, keyInUse, exists, insert, update, setActive, softDelete,
+  list,
+  findById,
+  findWithHealth,
+  seatUsage,
+  pageCounts,
+  listOptions,
+  keyInUse,
+  exists,
+  insert,
+  update,
+  setActive,
+  softDelete,
 };

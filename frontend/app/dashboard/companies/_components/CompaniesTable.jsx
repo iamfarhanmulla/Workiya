@@ -16,7 +16,15 @@ function CompanyActions({ company, actions }) {
   return (
     <div className="wk-row-actions">
       <Link
-        href={`/dashboard/permissions?company=${company.Id}`}
+        href={`/dashboard/companies/${company.Id}`}
+        className="wk-btn wk-btn--ghost wk-btn--icon wk-btn--sm"
+        aria-label={`Open ${company.Name}`}
+        title="Open"
+      >
+        <span className="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+      </Link>
+      <Link
+        href={`/dashboard/companies/${company.Id}?tab=access`}
         className="wk-btn wk-btn--ghost wk-btn--icon wk-btn--sm"
         aria-label={`Modules of ${company.Name}`}
         title="Modules & access"
@@ -106,7 +114,11 @@ export default function CompaniesTable({ companies, actions }) {
         <tbody>
           {companies.map((c) => (
             <tr key={c.Id}>
-              <td><PersonCell name={c.Name} sub={subline(c)} square /></td>
+              <td>
+                <Link href={`/dashboard/companies/${c.Id}`} className="wk-row-link">
+                  <PersonCell name={c.Name} sub={subline(c)} square />
+                </Link>
+              </td>
               <td>{c.PlanName || planLabel(c.Plan)}</td>
               <td><ModuleTags modules={c.Modules} /></td>
               <td><Seats count={c.SeatCount ?? c.TotalUsers} limit={c.UserLimit} /></td>
