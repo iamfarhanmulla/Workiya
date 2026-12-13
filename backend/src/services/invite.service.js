@@ -15,6 +15,7 @@ const { inviteEmail } = require("./inviteEmail");
 const { siteUrl } = require("./emailLayout");
 const { resolveCompanyId, toId } = require("./tenantScope");
 const AppError = require("../utils/AppError");
+const seatLimit = require("./seatLimit.service");
 const logger = require("../utils/logger");
 const { ROLES } = require("../constants/roles");
 const { ERROR_CODES } = require("../constants/errorCodes");
@@ -157,6 +158,7 @@ async function invite(actor, body, ctx) {
     throw new AppError(403, ERROR_CODES.FORBIDDEN, "You can't invite someone with this role.");
   }
   const place = await placement(actor, body);
+  await seatLimit.assertSeatsFree(place.companyId);
   await ensureEmailFree(body.email);
   const { token, tokenHash } = newToken();
   const userId = await createInvitedUser(actor, body, place, linkFields(tokenHash, ctx));

@@ -176,3 +176,30 @@
 .wk-chart-hit { fill: transparent; }
 .wk-chart-hit:hover + .wk-chart-bar { fill: var(--color-primary-hover); }
 .wk-chart-value { fill: var(--color-text); font-size: 11px; font-weight: var(--weight-semibold); }
+
+/* Company page. */
+.wk-company-hero { display: flex; flex-direction: column; gap: 10px; }
+.wk-back-link { display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-muted); font-size: var(--text-sm); width: fit-content; }
+.wk-back-link .material-symbols-outlined { font-size: 18px; }
+.wk-company-hero-main { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.wk-company-hero-text { flex: 1; min-width: 220px; }
+.wk-company-hero-text .wk-page-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wk-company-avatar {
+  display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: var(--radius-md);
+  background: var(--color-primary-subtle); color: var(--color-primary-text);
+  font-size: var(--text-lg); font-weight: var(--weight-semibold);
+}
+.wk-checklist { list-style: none; margin: 0; padding: 6px 16px 10px; }
+.wk-checklist li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--color-divider); font-size: var(--text-sm); }
+.wk-checklist li:last-child { border-bottom: 0; }
+.wk-checklist li > .material-symbols-outlined { color: var(--color-text-disabled); }
+.wk-checklist li.is-done > .material-symbols-outlined { color: var(--color-success); }
+.wk-checklist small { display: block; color: var(--color-text-muted); font-size: var(--text-xs); }
+.wk-plan-tab { display: flex; flex-direction: column; gap: 14px; }
+.wk-plan-tab > p { margin: 0; color: var(--color-text-secondary); }
+.wk-seat-meter { display: flex; flex-direction: column; gap: 8px; max-width: 520px; }
+.wk-seat-meter-top { display: flex; justify-content: space-between; font-size: var(--text-sm); }
+.wk-seat-meter-top span { color: var(--color-text-muted); }
+.wk-seats-bar--wide { width: 100%; height: 10px; }
+.wk-row-link { color: inherit; text-decoration: none; display: block; }
+.wk-row-link:hover b, .wk-row-link:hover .wk-person-name { color: var(--color-link); }

@@ -5,6 +5,8 @@ const passwordReset = require("../services/passwordReset.service");
 const { resolveCompanyId, toId } = require("../services/tenantScope");
 const logger = require("../utils/logger");
 const changeAudit = require("../services/changeAudit");
+const seatLimit = require("../services/seatLimit.service");
+const AppError = require("../utils/AppError");
 const placement = require("./placement");
 
 const { EMPLOYEE } = adminUsers.KINDS;
@@ -88,11 +90,17 @@ async function create(req, res) {
     if (!(await placement.checkOrReject(res, company.companyId, "employee", null, place))) {
       return res;
     }
+    await seatLimit.assertSeatsFree(company.companyId);
     const id = await insertEmployee(req.body, company.companyId, req.user);
     await placement.saveAreas(req, company.companyId, id, place.areaIds);
     await changeAudit.person(req, "created", id);
     return res.status(201).json({ success: true, message: "Employee created.", id });
   } catch (err) {
+    if (err instanceof AppError) {
+      return res.status(err.status).json({
+        success: false, message: err.message, errorCode: err.errorCode,
+      });
+    }
     logger.error({ err }, "employees create error");
     return res.status(500).json(DB_ERROR);
   }
@@ -132,6 +140,9 @@ async function update(req, res) {
     }
     const values = updateValues(req.body, company.companyId);
     const before = await changeAudit.personBefore(id);
+    if (before && !before.isActive && seatLimit.turnsOn(values.isActive)) {
+      await seatLimit.assertSeatsFree(companyId);
+    }
     if (!(await adminUsers.update(EMPLOYEE, req.user, id, values))) {
       return res.status(404).json(NOT_FOUND);
     }
@@ -143,6 +154,11 @@ async function update(req, res) {
     const message = passwordReset.updatedMessage("Employee", Boolean(newPassword.password));
     return res.json({ success: true, message });
   } catch (err) {
+    if (err instanceof AppError) {
+      return res.status(err.status).json({
+        success: false, message: err.message, errorCode: err.errorCode,
+      });
+    }
     logger.error({ err }, "employees update error");
     return res.status(500).json(DB_ERROR);
   }
@@ -156,6 +172,9 @@ async function toggleStatus(req, res) {
   }
   try {
     const before = await changeAudit.personBefore(req.params.id);
+    if (before && !before.isActive && isActive) {
+      await seatLimit.assertSeatsFree(before.companyId);
+    }
     if (!(await adminUsers.setActive(EMPLOYEE, req.user, req.params.id, Boolean(isActive)))) {
       return res.status(404).json(NOT_FOUND);
     }
@@ -165,6 +184,11 @@ async function toggleStatus(req, res) {
       message: isActive ? "Employee activated." : "Employee deactivated.",
     });
   } catch (err) {
+    if (err instanceof AppError) {
+      return res.status(err.status).json({
+        success: false, message: err.message, errorCode: err.errorCode,
+      });
+    }
     logger.error({ err }, "employees toggleStatus error");
     return res.status(500).json(DB_ERROR);
   }

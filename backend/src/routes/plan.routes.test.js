@@ -261,3 +261,21 @@ describe("company Role access routes", () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe("company page route", () => {
+  it("gives the Super Admin a company's page and refuses others", async () => {
+    // Arrange
+    const companyPage = jest.requireActual("../services/companyPage.service");
+    const spy = jest.spyOn(companyPage, "overview").mockResolvedValue({ company: { Id: 5 } });
+
+    // Act
+    const res = await send("get", "/companies/5/overview");
+    const refused = await send("get", "/companies/2/overview", USERS.admin);
+
+    // Assert
+    expect(res.status).toBe(200);
+    expect(spy).toHaveBeenCalledWith(5);
+    expect(refused.status).toBe(403);
+    spy.mockRestore();
+  });
+});

@@ -110,7 +110,7 @@ describe("Super Admin dashboard", () => {
     const list = within(await screen.findByRole("region", { name: "Needs attention" }));
     expect(list.getByText(/at 48 of 50 users/)).toBeInTheDocument();
     expect(list.getByRole("link", { name: "Change plan" }))
-      .toHaveAttribute("href", "/dashboard/permissions?company=1");
+      .toHaveAttribute("href", "/dashboard/companies/1?tab=plan");
     expect(list.getByRole("link", { name: "Add admin" }))
       .toHaveAttribute("href", "/dashboard/users");
   });

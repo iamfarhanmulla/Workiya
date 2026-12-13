@@ -1,4 +1,5 @@
 jest.mock("../config/db", () => jest.requireActual("../../test/helpers/mockDb").mockDb());
+jest.mock("../services/seatLimit.service");
 
 const request = require("supertest");
 const db = require("../config/db");

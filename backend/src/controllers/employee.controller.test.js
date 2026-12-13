@@ -1,4 +1,5 @@
 jest.mock("../config/db", () => jest.requireActual("../../test/helpers/mockDb").mockDb());
+jest.mock("../services/seatLimit.service");
 jest.mock("../services/changeAudit");
 // No change of company in these tests (the move rule has its own tests).
 jest.mock("../services/companyMove.service", () => ({

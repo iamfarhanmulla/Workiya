@@ -12,6 +12,7 @@ const {
   normalizeRow, checkRows, summarize,
 } = require("./importRules");
 const AppError = require("../utils/AppError");
+const seatLimit = require("./seatLimit.service");
 const { ROLES } = require("../constants/roles");
 const { ERROR_CODES } = require("../constants/errorCodes");
 const { AUDIT_EVENTS } = require("../constants/auditEvents");
@@ -155,6 +156,7 @@ async function importBatch(actor, body, request) {
   const known = await lookups(companyId, rows);
   const results = checkRows(rows, known);
   const ready = rows.filter((_, i) => results[i].status === "ready");
+  await seatLimit.assertSeatsFree(companyId, ready.length);
   const secrets = await passwordsFor(body.access, ready.length);
   const ctx = {
     actor, companyId, access: body.access, request, roleIds: await roleIds(), ...known,
