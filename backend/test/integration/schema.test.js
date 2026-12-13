@@ -14,7 +14,8 @@ const EXPECTED_TABLES = [
   "client_categories", "client_types", "companies", "company_modules",
   "company_modules_history", "company_terminology",
   "custom_field_definitions", "designations", "genders", "password_reset_codes",
-  "plan_modules", "plans", "plans_history", "refresh_tokens", "roles",
+  "plan_modules", "plans", "plans_history", "refresh_tokens", "role_permissions",
+  "role_permissions_history", "roles",
   "schema_migrations", "submissions", "submissions_history", "users",
 ];
 

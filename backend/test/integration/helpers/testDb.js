@@ -14,7 +14,8 @@ const DATA_TABLES = Object.freeze([
   "client_categories", "client_types",
   "activity_types", "custom_field_definitions", "company_terminology",
   "password_reset_codes", "refresh_tokens", "users", "designations",
-  "company_modules_history", "company_modules", "companies",
+  "company_modules_history", "company_modules", "role_permissions_history", "role_permissions",
+  "companies",
   "roles", "genders",
 ]);
 

@@ -1,6 +1,7 @@
 const express = require("express");
 const { authorize } = require("../middleware/authorize");
 const { validate } = require("../middleware/validate");
+const { requirePermission } = require("../middleware/requirePermission");
 const { requireModule } = require("../middleware/requireModule");
 const { ROLES } = require("../constants/roles");
 const { MODULE_KEYS } = require("../constants/modules");
@@ -9,10 +10,14 @@ const schemas = require("../validators/account.schemas");
 
 const router = express.Router();
 
-const staff = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER);
+// Role access: what a Manager / Employee may do with clients (services apply whose data).
+const view = requirePermission("CLIENTS", "VIEW");
+const add = requirePermission("CLIENTS", "ADD");
+const edit = requirePermission("CLIENTS", "EDIT");
+const remove = requirePermission("CLIENTS", "DELETE");
 const idParams = validate(schemas.idParamsSchema, "params");
 
-router.get("/", validate(schemas.accountListQuerySchema, "query"), controller.list);
+router.get("/", view, validate(schemas.accountListQuerySchema, "query"), controller.list);
 // Client import (admins): missing HQs / areas first, then rows in batches.
 const admins = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN);
 const excelImport = requireModule(MODULE_KEYS.EXCEL_IMPORT);
@@ -32,34 +37,35 @@ router.post(
 );
 router.get(
   "/type-counts",
+  view,
   validate(schemas.accountListQuerySchema, "query"),
   controller.typeCounts,
 );
-router.post("/", staff, validate(schemas.accountCreateSchema), controller.create);
+router.post("/", add, validate(schemas.accountCreateSchema), controller.create);
 
 // Static path first, so "assignments" is never read as an account id.
 router.post(
   "/assignments/transfer",
-  staff,
+  edit,
   validate(schemas.assignmentTransferSchema),
   controller.transferAssignments,
 );
 
-router.get("/:id", idParams, controller.getById);
-router.put("/:id", staff, idParams, validate(schemas.accountUpdateSchema), controller.update);
+router.get("/:id", view, idParams, controller.getById);
+router.put("/:id", edit, idParams, validate(schemas.accountUpdateSchema), controller.update);
 router.patch(
   "/:id/status",
-  staff,
+  edit,
   idParams,
   validate(schemas.accountStatusSchema),
   controller.setStatus,
 );
-router.delete("/:id", staff, idParams, controller.remove);
+router.delete("/:id", remove, idParams, controller.remove);
 
-router.get("/:id/assignments", staff, idParams, controller.listAssignments);
+router.get("/:id/assignments", edit, idParams, controller.listAssignments);
 router.put(
   "/:id/assignments",
-  staff,
+  edit,
   idParams,
   validate(schemas.accountAssignmentsSchema),
   controller.replaceAssignments,

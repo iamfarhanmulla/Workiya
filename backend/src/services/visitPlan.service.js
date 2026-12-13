@@ -26,7 +26,7 @@ async function planContext(user, body) {
     timeZone: clock.time_zone,
     today: clock.today,
     range: monthRange(body.month),
-    teamManagerId: teamManagerId(user),
+    teamManagerId: teamManagerId(user, "VISIT_PLANS"),
   };
 }
 

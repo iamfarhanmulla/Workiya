@@ -61,7 +61,8 @@ describe("setup routes: reads", () => {
     const res = await send("get", "/", USERS.manager);
 
     // Assert
-    expect(res.body.data).toEqual({ industry: "PHARMA", modules: ["PEOPLE", "REPORTS"] });
+    expect(res.body.data).toMatchObject({ industry: "PHARMA", modules: ["PEOPLE", "REPORTS"] });
+    expect(res.body.data.access.REPORTS).toEqual({ actions: ["VIEW"], scope: "TEAM" });
     expect(companyModuleService.enabledKeys).toHaveBeenCalledWith(2);
   });
 

@@ -1,6 +1,7 @@
 const { ROLES } = require("../constants/roles");
 const {
   toId, isSuperAdmin, resolveCompanyId, companyFilter, manageableUserFilter, roleFilter,
+  teamManagerId, ownUserId, teamFilter,
 } = require("./tenantScope");
 
 const SUPER = { id: 1, companyId: null, roleCode: ROLES.SUPER_ADMIN };
@@ -107,5 +108,46 @@ describe("tenantScope", () => {
     expect(unprefixed).toBe("role_id IN (SELECT id FROM roles WHERE code = @roleCode)");
     expect(prefixed).toBe("u.role_id IN (SELECT id FROM roles WHERE code = @roleCode)");
     expect(params).toEqual({ roleCode: ROLES.EMPLOYEE });
+  });
+});
+
+describe("tenantScope team and own limits", () => {
+  const MANAGER = { id: 20, companyId: 2, roleCode: ROLES.MANAGER };
+  const EMPLOYEE = { id: 30, companyId: 2, roleCode: ROLES.EMPLOYEE };
+  const custom = (user, moduleKey, scope) => ({
+    ...user, access: { [moduleKey]: { actions: ["VIEW"], scope } },
+  });
+
+  it("limits a manager to their team and an employee to their own by default", () => {
+    // Act / Assert
+    expect(teamManagerId(MANAGER, "CLIENTS")).toBe(20);
+    expect(ownUserId(MANAGER, "CLIENTS")).toBeNull();
+    expect(ownUserId(EMPLOYEE, "VISITS")).toBe(30);
+    expect(teamManagerId(EMPLOYEE, "VISITS")).toBeNull();
+    expect(teamManagerId(ADMIN, "CLIENTS")).toBeNull();
+    expect(ownUserId(SUPER, "CLIENTS")).toBeNull();
+    expect(teamManagerId(null, "CLIENTS")).toBeNull();
+    expect(ownUserId(null, "CLIENTS")).toBeNull();
+  });
+
+  it("follows the company's Role access", () => {
+    // Act / Assert
+    expect(teamManagerId(custom(MANAGER, "CLIENTS", "COMPANY"), "CLIENTS")).toBeNull();
+    expect(ownUserId(custom(MANAGER, "CLIENTS", "OWN"), "CLIENTS")).toBe(20);
+    expect(ownUserId(custom(EMPLOYEE, "VISITS", "COMPANY"), "VISITS")).toBeNull();
+  });
+
+  it("filters a column to the team only when the access is TEAM", () => {
+    // Arrange
+    const params = {};
+
+    // Act
+    const team = teamFilter(MANAGER, "PEOPLE", "u.id", params);
+    const all = teamFilter(custom(MANAGER, "PEOPLE", "COMPANY"), "PEOPLE", "u.id", {});
+
+    // Assert
+    expect(team).toContain("user_team(@teamCompanyId::int, @teamManagerId::int)");
+    expect(params).toEqual({ teamManagerId: 20, teamCompanyId: 2 });
+    expect(all).toBe("TRUE");
   });
 });

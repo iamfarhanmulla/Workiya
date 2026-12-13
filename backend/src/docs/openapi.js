@@ -54,14 +54,17 @@ function parameters(path, inputs) {
   return [...pathParams, ...queryParams];
 }
 
-function access({ roles, isPublic, cron }) {
+function access({
+  roles, isPublic, cron, permission,
+}) {
   if (cron) return "Vercel Cron only: `Authorization: Bearer <CRON_SECRET>`.";
   if (isPublic) return "Public: no login needed.";
+  if (permission) return `Super Admin, Company Admin, or Role access ${permission}.`;
   return roles ? `Roles: ${roles.join(", ")}.` : "Any signed-in user.";
 }
 
 function responses({
-  inputs, isPublic, roles, method, module,
+  inputs, isPublic, roles, method, module, permission,
 }) {
   const wrapper = (description) => ({
     description,
@@ -70,7 +73,7 @@ function responses({
   const result = { 200: wrapper("Success (201 for creates)") };
   if (inputs.body || inputs.query || inputs.params) result[400] = wrapper("VALIDATION_FAILED");
   if (!isPublic) result[401] = wrapper("Not signed in or session expired");
-  if (roles || module || UNSAFE_METHODS.has(method)) {
+  if (roles || module || permission || UNSAFE_METHODS.has(method)) {
     result[403] = wrapper(module
       ? "FORBIDDEN, CSRF_HEADER_MISSING or MODULE_DISABLED"
       : "FORBIDDEN or CSRF_HEADER_MISSING");
@@ -89,6 +92,8 @@ function operation(mount, route, method, routerGuards) {
   const handlers = route.stack.map((layer) => layer.handle);
   const roles = handlers.find((handler) => handler.roles)?.roles || routerGuards.roles;
   const module = handlers.find((handler) => handler.module)?.module || routerGuards.module;
+  const permission = handlers.find((handler) => handler.permission)?.permission
+    || routerGuards.permission;
   const inputs = inputsOf(handlers);
   const cron = mount.tag === "Jobs";
   const isPublic = mount.isPublic && !handlers.some((handler) => handler.name === "authenticate");
@@ -96,11 +101,15 @@ function operation(mount, route, method, routerGuards) {
     tags: [mount.tag],
     summary: humanize(handlers[handlers.length - 1].name),
     description: module
-      ? `${access({ roles, isPublic, cron })} Needs the ${module} module.`
-      : access({ roles, isPublic, cron }),
+      ? `${access({
+        roles, isPublic, cron, permission,
+      })} Needs the ${module} module.`
+      : access({
+        roles, isPublic, cron, permission,
+      }),
     parameters: parameters(route.path, inputs),
     responses: responses({
-      inputs, isPublic, roles, method, module,
+      inputs, isPublic, roles, method, module, permission,
     }),
     security: security({ isPublic, cron }),
   };
@@ -118,11 +127,12 @@ function toOpenApiPath(prefix, path) {
 // [path, method, operation] for each route of one router. A router-level authorize() or
 // requireModule() (router.use(...)) applies to the routes after it.
 function mountOperations(mount) {
-  const guards = { roles: null, module: null };
+  const guards = { roles: null, module: null, permission: null };
   return mount.router.stack.flatMap((layer) => {
     if (!layer.route) {
       if (layer.handle.roles) guards.roles = layer.handle.roles;
       if (layer.handle.module) guards.module = layer.handle.module;
+      if (layer.handle.permission) guards.permission = layer.handle.permission;
       return [];
     }
     const path = toOpenApiPath(mount.prefix, layer.route.path);

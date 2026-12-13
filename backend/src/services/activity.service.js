@@ -3,23 +3,18 @@ const { isForeignKeyViolation } = require("../repositories/sqlErrors");
 const audit = require("./audit.service");
 const { requireCompanyId } = require("./companyContext");
 const {
-  isSuperAdmin, resolveCompanyId, toId, teamManagerId,
+  isSuperAdmin, resolveCompanyId, teamManagerId, ownUserId,
 } = require("./tenantScope");
+const { can } = require("./access");
 const { toActivityDto } = require("./dto/activity.dto");
-const { ROLES } = require("../constants/roles");
 const { ERROR_CODES } = require("../constants/errorCodes");
 const { AUDIT_EVENTS } = require("../constants/auditEvents");
 const AppError = require("../utils/AppError");
 
 const ENTITY_TYPE = "Activity";
-const STAFF_ROLES = new Set([ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER]);
 const ALL_STATUSES = new Set(["Pending", "InProgress", "Completed", "Cancelled", "Missed"]);
 // Field users may only start an activity or put it back; completion happens by submitting.
 const EMPLOYEE_TRANSITIONS = Object.freeze({ Pending: ["InProgress"], InProgress: ["Pending"] });
-
-function isStaff(user) {
-  return Boolean(user) && STAFF_ROLES.has(user.roleCode);
-}
 
 // Rows the caller may see: SUPER_ADMIN everything (or one company), staff their company,
 // a MANAGER only their own and their team's rows, everyone else only rows tied to themselves
@@ -32,13 +27,15 @@ function buildScope(user, requestedCompanyId) {
   return {
     companyId,
     unrestricted: isSuperAdmin(user) && companyId === null,
-    userId: isStaff(user) ? null : toId(user.id),
-    teamManagerId: teamManagerId(user),
+    userId: ownUserId(user, "VISITS"),
+    teamManagerId: teamManagerId(user, "VISITS"),
   };
 }
 
-function canTransition(roleCode, fromStatus, toStatus) {
-  if (STAFF_ROLES.has(roleCode)) {
+// Anyone who may edit visits may set any status; everyone else only starts their own visit or
+// puts it back (completion happens by submitting the report).
+function canTransition(user, fromStatus, toStatus) {
+  if (can(user, "VISITS", "EDIT")) {
     return ALL_STATUSES.has(toStatus);
   }
   return (EMPLOYEE_TRANSITIONS[fromStatus] || []).includes(toStatus);
@@ -83,7 +80,11 @@ async function assertReferences(companyId, references, user) {
   if (Object.values(references).every((value) => value === null || value === undefined)) {
     return;
   }
-  const team = teamManagerId(user);
+  const own = ownUserId(user, "VISITS");
+  if (own !== null && references.assignedTo && Number(references.assignedTo) !== own) {
+    throw crossCompanyReference();
+  }
+  const team = teamManagerId(user, "VISITS");
   if (!(await activityRepository.checkReferences(companyId, references, team))) {
     throw crossCompanyReference();
   }
@@ -179,7 +180,7 @@ async function updateActivity(context, id, body) {
 
 async function changeActivityStatus(context, id, status) {
   const existing = await requireActivity(context.user, id);
-  if (!canTransition(context.user.roleCode, existing.status, status)) {
+  if (!canTransition(context.user, existing.status, status)) {
     throw new AppError(
       422,
       ERROR_CODES.INVALID_STATUS_TRANSITION,

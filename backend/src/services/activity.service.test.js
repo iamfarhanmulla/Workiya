@@ -237,3 +237,55 @@ describe("activity.service foreign key violations", () => {
     expect(failed.message).toBe("connection lost");
   });
 });
+
+describe("activity.service with Role access", () => {
+  // An employee whose company lets them add visits for themselves.
+  const OWN_ADDER = {
+    ...USERS.employee,
+    access: { VISITS: { actions: ["VIEW", "ADD"], scope: "OWN" } },
+  };
+
+  it("lets someone with own access add a visit only for themselves", async () => {
+    // Arrange
+    requireCompanyId.mockReturnValue(2);
+    activityRepository.checkReferences.mockResolvedValue(true);
+    activityRepository.insert.mockResolvedValue(5);
+    activityRepository.findById.mockResolvedValue(activityRow());
+
+    // Act
+    await activityService.createActivity(context(OWN_ADDER), { ...FIELDS, assignedTo: 30 });
+    const other = activityService.createActivity(context(OWN_ADDER), { ...FIELDS, assignedTo: 31 });
+
+    // Assert
+    expect(activityRepository.checkReferences)
+      .toHaveBeenCalledWith(2, { ...FIELDS, assignedTo: 30 }, null);
+    await expect(other).rejects.toMatchObject({ errorCode: "CROSS_COMPANY_REFERENCE" });
+  });
+
+  it("lets anyone who may edit visits set any status, and nobody else", () => {
+    // Arrange
+    const editor = { ...USERS.employee, access: { VISITS: { actions: ["EDIT"], scope: "OWN" } } };
+    const noEdit = { ...USERS.manager, access: { VISITS: { actions: ["VIEW"], scope: "TEAM" } } };
+
+    // Act / Assert
+    expect(activityService.canTransition(editor, "Pending", "Cancelled")).toBe(true);
+    expect(activityService.canTransition(noEdit, "Pending", "Cancelled")).toBe(false);
+    expect(activityService.canTransition(noEdit, "Pending", "InProgress")).toBe(true);
+  });
+
+  it("shows a manager the whole company's visits when that is their access", async () => {
+    // Arrange
+    const companyWide = {
+      ...USERS.manager, access: { VISITS: { actions: ["VIEW"], scope: "COMPANY" } },
+    };
+    activityRepository.list.mockResolvedValue({ total: 0, rows: [] });
+
+    // Act
+    await activityService.listActivities(companyWide, {});
+
+    // Assert
+    expect(activityRepository.list).toHaveBeenCalledWith(expect.objectContaining({
+      userId: null, teamManagerId: null,
+    }), expect.anything());
+  });
+});

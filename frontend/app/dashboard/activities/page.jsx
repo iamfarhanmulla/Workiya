@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useToast, ToastContainer } from "@/components/Toast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useCan } from "@/hooks/useCan";
 import { useTerminology } from "@/hooks/useTerminology";
 import TeamScopeNote from "@/components/people/TeamScopeNote";
 import ActivityHeader from "./_components/ActivityHeader";
@@ -32,7 +33,9 @@ export default function ActivitiesPage() {
   const { toasts, showToast } = useToast();
   const labels = useLabels();
   const user = useCurrentUser();
-  const isStaff = !!user && user.roleCode !== "EMPLOYEE";
+  const can = useCan();
+  // Staff tools (assign, edit, plan) for whoever may add or edit visits.
+  const isStaff = can("VISITS", "ADD") || can("VISITS", "EDIT");
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [view, setView] = useState("kanban");
   const data = useActivities(filters);

@@ -1,6 +1,7 @@
 const express = require("express");
 const { z } = require("zod");
 const { authorize } = require("../middleware/authorize");
+const { requirePermission } = require("../middleware/requirePermission");
 const { validate } = require("../middleware/validate");
 const { ROLES } = require("../constants/roles");
 const teamService = require("../services/team.service");
@@ -21,9 +22,12 @@ const takeOverSchema = z.object({
 
 router.get(
   "/",
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER),
+  requirePermission("PEOPLE", "VIEW"),
   validate(companyQuerySchema, "query"),
-  async (req, res) => ok(res, await teamService.tree(companyOf(req), teamManagerId(req.user))),
+  async (req, res) => ok(
+    res,
+    await teamService.tree(companyOf(req), teamManagerId(req.user, "PEOPLE")),
+  ),
 );
 
 // GET /team/reports-to?role=EMPLOYEE|MANAGER[&personId][&companyId]: who a person may report

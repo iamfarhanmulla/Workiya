@@ -33,8 +33,8 @@ describe("OpenAPI spec of the real API", () => {
     const preview = ops["POST /visit-plans/preview"];
 
     // Assert
-    expect(preview.description)
-      .toBe("Roles: SUPER_ADMIN, ADMIN, MANAGER. Needs the VISIT_PLANS module.");
+    expect(preview.description).toBe("Super Admin, Company Admin, or Role access "
+      + "VISIT_PLANS.ADD. Needs the VISIT_PLANS module.");
     expect(preview.responses[403].description)
       .toBe("FORBIDDEN, CSRF_HEADER_MISSING or MODULE_DISABLED");
     expect(preview.requestBody.content["application/json"].schema.properties.month).toBeDefined();
@@ -46,8 +46,10 @@ describe("OpenAPI spec of the real API", () => {
     // Assert
     expect(ops["GET /reports/coverage"].parameters.map((p) => p.name)).toContain("month");
     expect(ops["GET /reports/coverage"].description)
-      .toBe("Any signed-in user. Needs the REPORTS module.");
-    expect(ops["GET /accounts"].description).toBe("Any signed-in user.");
+      .toBe("Super Admin, Company Admin, or Role access REPORTS.VIEW. Needs the REPORTS module.");
+    expect(ops["GET /accounts"].description)
+      .toBe("Super Admin, Company Admin, or Role access CLIENTS.VIEW.");
+    expect(ops["PATCH /activities/{id}/status"].description).toBe("Any signed-in user.");
     expect(ops["GET /accounts/{id}"].parameters[0]).toMatchObject({ name: "id", in: "path", required: true });
   });
 

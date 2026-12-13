@@ -2,6 +2,7 @@ const express = require("express");
 const { z } = require("zod");
 const controller = require("../controllers/invite.controller");
 const { authorize } = require("../middleware/authorize");
+const { requirePermission } = require("../middleware/requirePermission");
 const { validate } = require("../middleware/validate");
 const { requireModule } = require("../middleware/requireModule");
 const { ROLES } = require("../constants/roles");
@@ -57,10 +58,11 @@ const idParams = validate(z.object({ id: z.coerce.number().int().positive() }), 
 
 const router = express.Router();
 
-// Admins invite managers and employees; managers invite employees into their own team.
-router.use(authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER));
+// Admins invite managers and employees; managers invite employees into their own team, when
+// Role access lets them add people (the service keeps a manager to employees in their team).
+const invite = requirePermission("PEOPLE", "ADD");
 
-router.post("/", validate(inviteSchema), controller.create);
+router.post("/", invite, validate(inviteSchema), controller.create);
 
 // Importing people and sending saved invites: admins only.
 const admins = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN);
@@ -68,7 +70,7 @@ const excelImport = requireModule(MODULE_KEYS.EXCEL_IMPORT);
 router.post("/import/check", admins, excelImport, validate(checkSchema), controller.checkImport);
 router.post("/import", admins, excelImport, validate(importSchema), controller.importPeople);
 router.post("/send-pending", admins, controller.sendPending);
-router.post("/:id/resend", idParams, controller.resend);
-router.delete("/:id", idParams, controller.cancel);
+router.post("/:id/resend", invite, idParams, controller.resend);
+router.delete("/:id", invite, idParams, controller.cancel);
 
 module.exports = router;

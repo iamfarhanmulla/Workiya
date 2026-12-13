@@ -1,37 +1,39 @@
 const express = require("express");
-const { authorize } = require("../middleware/authorize");
 const { validate } = require("../middleware/validate");
 const { requireModule } = require("../middleware/requireModule");
-const { ROLES } = require("../constants/roles");
+const { requirePermission } = require("../middleware/requirePermission");
 const { MODULE_KEYS } = require("../constants/modules");
 const controller = require("../controllers/territory.controller");
 const { idParamsSchema, companyQuerySchema } = require("../validators/settings.schemas");
 const schemas = require("../validators/territory.schemas");
 
-// Branches (HQs) and areas. Everyone signed in may read them; only admins change them.
-// Only for companies with the Territory module on.
+// Branches (HQs) and areas, for companies with the Territory module on. Role access decides
+// who may read and change them (by default: everyone reads, only admins change).
 const router = express.Router();
 router.use(requireModule(MODULE_KEYS.TERRITORY));
-const admins = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN);
+const view = requirePermission("TERRITORY", "VIEW");
+const add = requirePermission("TERRITORY", "ADD");
+const edit = requirePermission("TERRITORY", "EDIT");
+const remove = requirePermission("TERRITORY", "DELETE");
 const byId = validate(idParamsSchema, "params");
 const companyQuery = validate(companyQuerySchema, "query");
 
-router.get("/summary", companyQuery, controller.summary);
+router.get("/summary", view, companyQuery, controller.summary);
 
-router.get("/branches", companyQuery, controller.listBranches);
-router.post("/branches", admins, validate(schemas.branchSchema), controller.createBranch);
+router.get("/branches", view, companyQuery, controller.listBranches);
+router.post("/branches", add, validate(schemas.branchSchema), controller.createBranch);
 router.put(
   "/branches/:id",
-  admins,
+  edit,
   byId,
   validate(schemas.branchSchema),
   controller.updateBranch,
 );
-router.delete("/branches/:id", admins, byId, companyQuery, controller.deleteBranch);
+router.delete("/branches/:id", remove, byId, companyQuery, controller.deleteBranch);
 
-router.get("/areas", validate(schemas.areaQuerySchema, "query"), controller.listAreas);
-router.post("/areas", admins, validate(schemas.areaSchema), controller.createArea);
-router.put("/areas/:id", admins, byId, validate(schemas.areaSchema), controller.updateArea);
-router.delete("/areas/:id", admins, byId, companyQuery, controller.deleteArea);
+router.get("/areas", view, validate(schemas.areaQuerySchema, "query"), controller.listAreas);
+router.post("/areas", add, validate(schemas.areaSchema), controller.createArea);
+router.put("/areas/:id", edit, byId, validate(schemas.areaSchema), controller.updateArea);
+router.delete("/areas/:id", remove, byId, companyQuery, controller.deleteArea);
 
 module.exports = router;

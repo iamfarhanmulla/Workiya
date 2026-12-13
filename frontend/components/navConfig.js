@@ -1,3 +1,5 @@
+import { canWith } from "@/lib/accessDefaults";
+
 // Top navigation per role. An entry is a link { label, href } or a group
 // { label, items } shown as a dropdown. Hiding a link is only a convenience;
 // the API still enforces what each role may read or change.
@@ -54,15 +56,23 @@ const COMPANIES = {
 };
 
 // modules: keys of the modules the company can use (see useCompanySetup); null shows every
-// module (the SUPER_ADMIN, who works on any company).
-export function buildNav(t, roleCode, features = {}, modules = null) {
+// module (the SUPER_ADMIN, who works on any company). can(module, action): the person's Role
+// access (see useCan); left out, the role's default access.
+export function buildNav(t, roleCode, features = {}, modules = null, can = null) {
+  const allowed = can || ((key, action) => canWith(roleCode, null, key, action));
   const has = (key) => modules === null || modules.includes(key);
+  const sees = (key) => allowed(key, "VIEW");
   const dashboard = { label: "Dashboard", href: "/dashboard" };
   const accounts = { label: t("account.plural"), href: "/dashboard/accounts" };
   const activities = { label: t("activity.plural"), href: "/dashboard/activities" };
-  const reports = has("REPORTS") ? [{ label: "Reports", href: "/dashboard/reports" }] : [];
-  const territory = features.territory && has("TERRITORY")
+  const reports = has("REPORTS") && sees("REPORTS")
+    ? [{ label: "Reports", href: "/dashboard/reports" }] : [];
+  const territory = features.territory && has("TERRITORY") && sees("TERRITORY")
     ? [{ label: "Territory", href: "/dashboard/territory" }] : [];
+  // A Manager reads territory in forms; the page is in their menu only when they may change it.
+  const managesTerritory = allowed("TERRITORY", "ADD") || allowed("TERRITORY", "EDIT");
+  const clients = sees("CLIENTS") ? [accounts] : [];
+  const visits = sees("VISITS") ? [activities] : [];
 
   switch (roleCode) {
     case "SUPER_ADMIN":
@@ -74,10 +84,10 @@ export function buildNav(t, roleCode, features = {}, modules = null) {
       return [dashboard, people(features), accounts, ...territory, activities,
         ...attendance(has), ...reports];
     case "MANAGER":
-      return [dashboard, managerTeam(features), accounts, activities, ...attendance(has),
-        ...reports];
+      return [dashboard, ...(sees("PEOPLE") ? [managerTeam(features)] : []), ...clients,
+        ...(managesTerritory ? territory : []), ...visits, ...attendance(has), ...reports];
     case "EMPLOYEE":
-      return [dashboard, accounts, activities, ...attendance(has)];
+      return [dashboard, ...clients, ...visits, ...attendance(has)];
     default:
       // The user is still loading: show nothing that a role might not be allowed.
       return [dashboard];

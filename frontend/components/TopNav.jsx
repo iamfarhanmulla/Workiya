@@ -7,6 +7,7 @@ import { useSelector } from "react-redux";
 import { selectUser } from "@/store/authSlice";
 import { useTerminology } from "@/hooks/useTerminology";
 import { useCompanySetup } from "@/hooks/useCompanySetup";
+import { useCan } from "@/hooks/useCan";
 import { useTheme } from "@/components/ThemeProvider";
 import Dropdown from "@/components/Dropdown";
 import UserMenu from "@/components/UserMenu";
@@ -175,12 +176,14 @@ export default function TopNav() {
   const { t } = useTerminology();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { features, modules } = useCompanySetup();
+  const can = useCan();
   // WorKiya's own admin sees every module; everyone else only their company's.
   const entries = buildNav(
     t,
     user?.roleCode,
     features,
     user?.roleCode === "SUPER_ADMIN" ? null : modules,
+    can,
   );
   const showSettings = SETTINGS_ROLES.includes(user?.roleCode);
 

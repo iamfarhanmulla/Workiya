@@ -1,7 +1,6 @@
 const express = require("express");
-const { authorize } = require("../middleware/authorize");
 const { validate } = require("../middleware/validate");
-const { ROLES } = require("../constants/roles");
+const { requirePermission } = require("../middleware/requirePermission");
 const submissionController = require("../controllers/submission.controller");
 const { idParams } = require("../validators/activity.schemas");
 const {
@@ -9,14 +8,14 @@ const {
 } = require("../validators/submission.schemas");
 
 const router = express.Router();
-const staff = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER);
+const view = requirePermission("VISITS", "VIEW");
 const withId = validate(idParams, "params");
 
-router.get("/", validate(listSubmissionsQuery, "query"), submissionController.getAll);
-router.get("/:id", withId, submissionController.getById);
+router.get("/", view, validate(listSubmissionsQuery, "query"), submissionController.getAll);
+router.get("/:id", view, withId, submissionController.getById);
 router.patch(
   "/:id/review",
-  staff,
+  requirePermission("VISITS", "APPROVE"),
   withId,
   validate(reviewSubmissionBody),
   submissionController.review,

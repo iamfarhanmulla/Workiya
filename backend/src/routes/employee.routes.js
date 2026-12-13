@@ -2,20 +2,24 @@ const express = require("express");
 
 const router = express.Router();
 const { authorize } = require("../middleware/authorize");
+const { requirePermission } = require("../middleware/requirePermission");
 const { ROLES } = require("../constants/roles");
 const {
   getAll, getById, create, update, toggleStatus, remove, getManagersList,
 } = require("../controllers/employee.controller");
 
-const staff = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER);
+// Role access (People): a Manager's employees are their team's unless the company says the
+// whole company. Adding with a temporary password stays Company Admin only (managers invite).
+const view = requirePermission("PEOPLE", "VIEW");
+const edit = requirePermission("PEOPLE", "EDIT");
 const admins = authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN);
 
-router.get("/managers-list", staff, getManagersList);
-router.get("/", staff, getAll);
-router.get("/:id", staff, getById);
+router.get("/managers-list", view, getManagersList);
+router.get("/", view, getAll);
+router.get("/:id", view, getById);
 router.post("/", admins, create);
-router.put("/:id", staff, update);
-router.patch("/:id/status", staff, toggleStatus);
-router.delete("/:id", admins, remove);
+router.put("/:id", edit, update);
+router.patch("/:id/status", edit, toggleStatus);
+router.delete("/:id", requirePermission("PEOPLE", "DELETE"), remove);
 
 module.exports = router;

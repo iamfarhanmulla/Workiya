@@ -63,7 +63,7 @@ function scopeClause(params, scope) {
     Object.assign(params, { me: scope.assignedUserId });
     clauses.push(ASSIGNED_TO_ME);
   }
-  const managerId = teamManagerId(scope.user);
+  const managerId = teamManagerId(scope.user, "CLIENTS");
   if (managerId !== null) {
     Object.assign(params, { teamManagerId: managerId, teamCompanyId: toId(scope.user.companyId) });
     clauses.push(TEAM_CLIENT);

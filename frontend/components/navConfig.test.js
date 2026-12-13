@@ -133,6 +133,20 @@ describe("buildNav", () => {
     expect(labels(withModule)).toContain("Territory");
   });
 
+  it("follows a company's Role access for managers and employees", () => {
+    // Arrange
+    const allowed = new Set(["CLIENTS.VIEW", "TERRITORY.VIEW", "TERRITORY.EDIT"]);
+    const can = (key, action) => allowed.has(`${key}.${action}`);
+
+    // Act
+    const manager = buildNav(t, "MANAGER", { territory: true }, null, can);
+    const employee = buildNav(t, "EMPLOYEE", {}, null, () => false);
+
+    // Assert
+    expect(labels(manager)).toEqual(["Dashboard", "T:account.plural", "Territory", "Attendance"]);
+    expect(labels(employee)).toEqual(["Dashboard", "Attendance"]);
+  });
+
   it("shows only the dashboard while the role is unknown", () => {
     // Arrange / Act
     const nav = buildNav(t, undefined);

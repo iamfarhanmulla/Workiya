@@ -8,6 +8,7 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTerminology } from "@/hooks/useTerminology";
 import { useCompanySetup } from "@/hooks/useCompanySetup";
 import { useHasModule } from "@/hooks/useHasModule";
+import { useCan } from "@/hooks/useCan";
 import { CompanyScopeProvider } from "@/hooks/companyScope";
 import CompanyChooser from "@/components/CompanyChooser";
 import { useCustomFields } from "@/hooks/useCustomFields";
@@ -19,7 +20,7 @@ import AccountStats from "./_components/AccountStats";
 import AccountTable from "./_components/AccountTable";
 import AccountsHeader from "./_components/AccountsHeader";
 import AccountsToolbar from "./_components/AccountsToolbar";
-import { fieldsForType, isStaff } from "./_components/accountForm";
+import { fieldsForType } from "./_components/accountForm";
 import useAccountMutations from "./_components/useAccountMutations";
 import useAccounts from "./_components/useAccounts";
 import useCompanies from "./_components/useCompanies";
@@ -214,7 +215,8 @@ function ResultsCard({
 function ClientsWorkspace({ companyId, chooser }) {
   const page = useAccountsPage(companyId);
   const { terms, list, clientType } = page;
-  const canManage = isStaff(page.user);
+  const can = useCan();
+  const canManage = can("CLIENTS", "EDIT");
   const hasTypes = clientType.types.length > 0;
   const hasModule = useHasModule();
   const [chosenView, setView] = useState(null);
@@ -239,6 +241,7 @@ function ClientsWorkspace({ companyId, chooser }) {
           singular={terms.singular}
           plural={hasTypes ? "Clients" : terms.plural}
           canManage={canManage}
+          canAdd={can("CLIENTS", "ADD")}
           canImport={hasTypes && hasModule("EXCEL_IMPORT")
             && ["SUPER_ADMIN", "ADMIN"].includes(page.user?.roleCode)}
           onImport={() => page.setModal({ type: "import" })}

@@ -6,6 +6,7 @@ module.exports = {
   testEnvironment: "node",
   roots: ["<rootDir>/src", "<rootDir>/scripts", "<rootDir>/test/helpers", "<rootDir>/api"],
   setupFiles: ["<rootDir>/test/setupEnv.js"],
+  setupFilesAfterEnv: ["<rootDir>/test/setupMocks.js"],
   clearMocks: true,
   collectCoverageFrom: [
     "src/config/env.js",

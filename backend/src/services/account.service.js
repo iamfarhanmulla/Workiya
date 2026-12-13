@@ -6,12 +6,11 @@ const clientTypeRepository = require("../repositories/clientType.repository");
 const territoryRepository = require("../repositories/territory.repository");
 const { getFeatures } = require("./companySetup.service");
 const { requireCompanyId } = require("./companyContext");
-const { isSuperAdmin, resolveCompanyId } = require("./tenantScope");
+const { isSuperAdmin, resolveCompanyId, ownUserId } = require("./tenantScope");
 const { toAccountDto, toExtraFields } = require("./dto/account.dto");
 const AppError = require("../utils/AppError");
 const { ERROR_CODES } = require("../constants/errorCodes");
 const { AUDIT_EVENTS } = require("../constants/auditEvents");
-const { ROLES } = require("../constants/roles");
 
 const ENTITY_TYPE = "Account";
 const CUSTOM_FIELD_ENTITY = "ACCOUNT";
@@ -30,13 +29,14 @@ function readScope(user, requestedCompanyId) {
   return {
     user,
     companyId: isSuperAdmin(user) ? company.companyId : null,
-    assignedUserId: user.roleCode === ROLES.EMPLOYEE ? user.id : null,
+    assignedUserId: ownUserId(user, "CLIENTS"),
   };
 }
 
-// Rows a staff member may change: their own company (SUPER_ADMIN: any).
+// Rows a person may change: their own company (SUPER_ADMIN: any), limited to their team or
+// their own clients when that is their access to clients.
 function writeScope(user) {
-  return { user, companyId: null, assignedUserId: null };
+  return { user, companyId: null, assignedUserId: ownUserId(user, "CLIENTS") };
 }
 
 function groupByAccount(assignmentRows) {

@@ -2,7 +2,7 @@ const accountRepository = require("../repositories/account.repository");
 const assignmentRepository = require("../repositories/accountAssignment.repository");
 const auditService = require("./audit.service");
 const { requireCompanyId } = require("./companyContext");
-const { teamManagerId } = require("./tenantScope");
+const { teamManagerId, ownUserId } = require("./tenantScope");
 const { toAssignmentDto } = require("./dto/account.dto");
 const { isUniqueViolation } = require("../repositories/sqlErrors");
 const AppError = require("../utils/AppError");
@@ -39,10 +39,19 @@ async function loadAccount(user, accountId) {
   return account;
 }
 
-// Every user must be an active EMPLOYEE or MANAGER of the company (a MANAGER assigning: of
-// their own team).
+// Someone whose access to clients is OWN may only assign themselves.
+function ensureOnlySelf(userIds, user) {
+  const own = ownUserId(user, "CLIENTS");
+  if (own === null) return;
+  const others = userIds.filter((id) => Number(id) !== own);
+  if (others.length > 0) throw crossCompany("You can only assign clients to yourself.");
+}
+
+// Every user must be an active EMPLOYEE or MANAGER of the company (someone whose access to
+// clients is TEAM: of their own team).
 async function ensureAssignable(companyId, userIds, user) {
-  const team = teamManagerId(user);
+  ensureOnlySelf(userIds, user);
+  const team = teamManagerId(user, "CLIENTS");
   const assignable = new Set(
     await assignmentRepository.findAssignableUserIds(companyId, userIds, team),
   );
@@ -53,9 +62,16 @@ async function ensureAssignable(companyId, userIds, user) {
   }
 }
 
-// A MANAGER edits only their team's part of a client's reps: everyone else stays.
+// Someone limited to their team (or their own clients) edits only that part of a client's
+// reps: everyone else stays.
 async function withOthersKept(user, companyId, current, assignments) {
-  const team = teamManagerId(user);
+  const own = ownUserId(user, "CLIENTS");
+  if (own !== null) {
+    const others = current.filter((row) => Number(row.user_id) !== own)
+      .map((row) => ({ userId: row.user_id, visitsPerMonth: row.visits_per_month ?? null }));
+    return [...assignments, ...others];
+  }
+  const team = teamManagerId(user, "CLIENTS");
   if (!team || current.length === 0) return assignments;
   const ids = current.map((row) => row.user_id);
   const inTeam = new Set(await assignmentRepository.findAssignableUserIds(companyId, ids, team));
@@ -174,7 +190,8 @@ async function moveAssignments(companyId, { fromUserId, toUserId }, performedBy,
 
 async function transfer(user, body, ctx) {
   const companyId = requireCompanyId(user, body.companyId);
-  const team = teamManagerId(user);
+  ensureOnlySelf([body.fromUserId], user);
+  const team = teamManagerId(user, "CLIENTS");
   if (!(await assignmentRepository.isCompanyUser(companyId, body.fromUserId, team))) {
     throw crossCompany(team
       ? "You can only transfer clients from someone in your team."
