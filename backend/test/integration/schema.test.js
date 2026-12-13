@@ -9,7 +9,8 @@ const {
 
 const EXPECTED_TABLES = [
   "account_assignments", "account_assignments_history", "accounts", "accounts_history",
-  "activities", "activities_history", "activity_types", "area_assignments",
+  "activities", "activities_history", "activity_types", "announcement_dismissals",
+  "announcements", "announcements_history", "area_assignments",
   "area_assignments_history", "areas", "areas_history", "audit_logs", "branches",
   "client_categories", "client_types", "companies", "company_modules",
   "company_modules_history", "company_terminology",

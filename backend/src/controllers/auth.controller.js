@@ -4,6 +4,7 @@ const forgotPasswordService = require("../services/forgotPassword.service");
 const inviteService = require("../services/invite.service");
 const passwordChangeService = require("../services/passwordChange.service");
 const viewAsService = require("../services/viewAs.service");
+const authSessions = require("../services/authSessions.service");
 const { verifyViewAsToken } = require("../services/token.service");
 const { ok } = require("../utils/apiResponse");
 const {
@@ -74,6 +75,20 @@ async function logout(req, res) {
     clearAuthCookies(res);
   }
   return ok(res, null, "Logged out.");
+}
+
+async function sessions(req, res) {
+  return ok(res, await authSessions.list(req.user, readRefreshCookie(req)));
+}
+
+async function revokeOtherSessions(req, res) {
+  const ended = await authSessions.revokeOthers(
+    req.user,
+    readRefreshCookie(req),
+    requestContext(req),
+  );
+  const message = ended === 1 ? "1 other session ended." : `${ended} other sessions ended.`;
+  return ok(res, { ended }, message);
 }
 
 // POST /auth/view-as/exit: back to the Super Admin's own view.
@@ -151,4 +166,6 @@ module.exports = {
   acceptInvite,
   changePassword,
   exitViewAs,
+  sessions,
+  revokeOtherSessions,
 };

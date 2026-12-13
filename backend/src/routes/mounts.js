@@ -14,6 +14,8 @@ const teamRoutes = require("./team.routes");
 const planRoutes = require("./plan.routes");
 const auditLogRoutes = require("./auditLog.routes");
 const platformRoutes = require("./platform.routes");
+const systemRoutes = require("./system.routes");
+const announcementRoutes = require("./announcement.routes");
 const { visitPlanRouter, reportRouter, jobRouter } = require("./visitPlan.routes");
 
 // Where each router lives under /api/v1. index.js mounts these and the API docs read them,
@@ -30,6 +32,8 @@ const PRIVATE_MOUNTS = Object.freeze([
   { prefix: "/plans", router: planRoutes, tag: "Plans" },
   { prefix: "/audit-logs", router: auditLogRoutes, tag: "Audit log" },
   { prefix: "/platform", router: platformRoutes, tag: "Platform" },
+  { prefix: "/system", router: systemRoutes, tag: "System" },
+  { prefix: "/announcements", router: announcementRoutes, tag: "Announcements" },
   { prefix: "/users", router: userRoutes, tag: "Users" },
   { prefix: "/managers", router: managerRoutes, tag: "Managers" },
   { prefix: "/employees", router: employeeRoutes, tag: "Employees" },

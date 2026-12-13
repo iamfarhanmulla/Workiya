@@ -103,6 +103,7 @@ describe("buildNav", () => {
     // Assert
     expect(nav.find((e) => e.label === "Companies").items.map((i) => i.href)).toEqual([
       "/dashboard/companies", "/dashboard/permissions", "/dashboard/plans", "/dashboard/audit-log",
+      "/dashboard/system",
     ]);
   });
 

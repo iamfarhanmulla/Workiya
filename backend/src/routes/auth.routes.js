@@ -2,7 +2,7 @@ const express = require("express");
 const { z } = require("zod");
 const authController = require("../controllers/auth.controller");
 const {
-  authenticateForPasswordChange, authenticateViewAsExit,
+  authenticate, authenticateForPasswordChange, authenticateViewAsExit,
 } = require("../middleware/authenticate");
 const { validate } = require("../middleware/validate");
 const {
@@ -83,5 +83,9 @@ router.post("/logout", authController.logout);
 router.get("/me", authenticateForPasswordChange, authController.me);
 // Ends "View as admin" (the one change allowed while viewing).
 router.post("/view-as/exit", authenticateViewAsExit, authController.exitViewAs);
+// Your own signed-in browsers, and signing out everywhere else (the refresh cookie is sent only
+// to /auth, which is how "this browser" is known).
+router.get("/sessions", authenticate, authController.sessions);
+router.post("/sessions/revoke-others", authenticate, authController.revokeOtherSessions);
 
 module.exports = router;
