@@ -80,14 +80,14 @@ describe("authCookies", () => {
     // Assert
     const options = [...res.cookie.mock.calls, ...res.clearCookie.mock.calls]
       .map((call) => call[call.length - 1]);
-    expect(options).toHaveLength(6);
+    expect(options).toHaveLength(7);
     options.forEach((option) => {
       expect(option).toMatchObject({ secure: true, domain: ".example.com" });
     });
     jest.dontMock("../config/env");
   });
 
-  it("clears all three cookies on their original paths", () => {
+  it("clears every auth cookie on its original path", () => {
     // Arrange
     const res = mockResponse();
 
@@ -100,6 +100,7 @@ describe("authCookies", () => {
       ["wk_at", "/"],
       ["wk_rt", REFRESH_PATH],
       ["wk_session", "/"],
+      ["wk_va", "/"],
     ]);
   });
 });

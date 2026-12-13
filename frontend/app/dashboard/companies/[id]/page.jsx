@@ -17,6 +17,7 @@ import OverviewTab from "./_components/OverviewTab";
 import PeopleTab from "./_components/PeopleTab";
 import PlanTab from "./_components/PlanTab";
 import useCompanyPage from "./_components/useCompanyPage";
+import ViewAsModal from "./_components/ViewAsModal";
 
 const TABS = Object.freeze([
   { key: "overview", label: "Overview" },
@@ -83,6 +84,7 @@ function useStatusToggle(company, notify, reload) {
 function CompanyBody({ id, page, notify }) {
   const [tab, setTab] = useState(tabFromLink);
   const [editing, setEditing] = useState(false);
+  const [viewing, setViewing] = useState(false);
   const modules = useCompanyModules(id, notify);
   const { company } = page.data;
   const status = useStatusToggle(company, notify, page.reload);
@@ -92,6 +94,7 @@ function CompanyBody({ id, page, notify }) {
         company={company}
         busy={status.busy}
         onEdit={() => setEditing(true)}
+        onViewAs={() => setViewing(true)}
         onToggle={status.toggle}
       />
       <Tabs value={tab} onChange={setTab} />
@@ -103,6 +106,7 @@ function CompanyBody({ id, page, notify }) {
         notify={notify}
         reload={page.reload}
       />
+      {viewing && <ViewAsModal company={company} onClose={() => setViewing(false)} />}
       {editing && (
         <CompanyFormModal
           company={company}

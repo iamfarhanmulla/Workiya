@@ -219,3 +219,31 @@ describe("auth.service.login", () => {
     expect(userRepository.updatePasswordHash).not.toHaveBeenCalled();
   });
 });
+
+describe("auth.service.startSession", () => {
+  it("signs in someone who proved who they are another way, for this browser only", async () => {
+    // Arrange
+    userRepository.findActiveById.mockResolvedValue(userRow());
+
+    // Act
+    const session = await authService.startSession(11, CTX, "invite");
+
+    // Assert
+    expect(session.isPersistent).toBe(false);
+    expect(tokenService.verifyAccessToken(session.accessToken).sub).toBe("11");
+    expect(userRepository.recordSuccessfulLogin).toHaveBeenCalledWith(11);
+    const entry = auditService.log.mock.calls.at(-1)[0];
+    expect(entry).toMatchObject({
+      eventType: AUDIT_EVENTS.AUTH_LOGIN_SUCCESS, newValue: { via: "invite" },
+    });
+  });
+
+  it("refuses someone who can no longer sign in", async () => {
+    // Arrange
+    userRepository.findActiveById.mockResolvedValue(null);
+
+    // Act / Assert
+    await expect(authService.startSession(11, CTX, "invite"))
+      .rejects.toMatchObject({ status: 401 });
+  });
+});

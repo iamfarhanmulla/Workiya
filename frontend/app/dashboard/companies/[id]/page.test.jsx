@@ -4,6 +4,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { api } from "@/lib/apiClient";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { goTo } from "@/lib/navigate";
 import CompanyPage from "./page";
 
 jest.mock("next/navigation", () => ({
@@ -17,6 +18,7 @@ jest.mock("@/lib/apiClient", () => ({
     get: jest.fn(), post: jest.fn(), put: jest.fn(), patch: jest.fn(),
   },
 }));
+jest.mock("@/lib/navigate", () => ({ goTo: jest.fn() }));
 jest.mock("@/hooks/useCurrentUser", () => ({
   ...jest.requireActual("@/hooks/useCurrentUser"),
   useCurrentUser: jest.fn(),
@@ -34,6 +36,7 @@ const PAGE = {
     Plan: "STARTUP",
     PlanName: "Startup",
     IsActive: true,
+    AdminState: "ACTIVE",
     Health: "INVITED",
     ContactEmail: "hello@medilife.test",
     CreatedAtUtc: "2026-11-01T10:00:00Z",
@@ -207,5 +210,35 @@ describe("CompanyPage", () => {
     // Assert
     expect(screen.getByText("Only WorKiya can open a company's page")).toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalled();
+  });
+
+  it("opens the company as its admin after a reason", async () => {
+    // Arrange
+    const user = await renderPage();
+    api.post.mockResolvedValue({ data: { success: true } });
+    await user.click(screen.getByRole("button", { name: "View as admin" }));
+    const dialog = within(screen.getByRole("dialog", { name: "View as admin" }));
+
+    // Act
+    await user.click(dialog.getByRole("button", { name: /Start viewing/ }));
+    expect(dialog.getByRole("alert")).toHaveTextContent("Say why you are viewing");
+    await user.type(dialog.getByRole("textbox", { name: /Why are you viewing/ }), "Import help");
+    await user.click(dialog.getByRole("button", { name: /Start viewing/ }));
+
+    // Assert
+    expect(api.post).toHaveBeenCalledWith("/companies/7/view-as", { reason: "Import help" });
+    expect(goTo).toHaveBeenCalledWith("/dashboard");
+  });
+
+  it("cannot view a company whose admin has not joined", async () => {
+    // Arrange
+    api.get.mockImplementation((url) => (url === "/companies/7/overview"
+      ? ok({ ...PAGE, company: { ...PAGE.company, AdminState: "PENDING" } }) : answer(url)));
+
+    // Act
+    await renderPage();
+
+    // Assert
+    expect(screen.getByRole("button", { name: "View as admin" })).toBeDisabled();
   });
 });
