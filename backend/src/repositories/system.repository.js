@@ -49,7 +49,7 @@ async function healthNumbers() {
               AND new_value->>'emailSent' = 'false')
           OR (event_type = 'AUTH_PASSWORD_RESET_REQUESTED' AND new_value->>'sent' = 'false'
               AND new_value->>'reason' IS NULL))) AS "emailsFailed24h",
-      (SELECT max(performed_at) FROM audit_logs WHERE event_type = 'MISSED_VISITS_MARKED')
+      (SELECT max(performed_at) FROM audit_logs WHERE event_type = 'NIGHTLY_JOB_RAN')
         AS "nightlyLastRun"`, {});
   return rows[0];
 }

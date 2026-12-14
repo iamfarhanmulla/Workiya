@@ -53,7 +53,8 @@ async function cronMissedVisits(req, res) {
   if (!secretMatches(req.get("authorization"), config.cronSecret)) {
     return fail(res, 401, ERROR_CODES.AUTH_REQUIRED, "Authentication required.");
   }
-  return ok(res, await missedVisitsService.markMissed(), "Missed visits job finished.");
+  const result = await missedVisitsService.markMissed({ nightly: true });
+  return ok(res, result, "Missed visits job finished.");
 }
 
 module.exports = {

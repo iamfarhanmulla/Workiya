@@ -116,7 +116,7 @@ describe("cron job route", () => {
 
     // Assert
     expect(res.status).toBe(200);
-    expect(missedVisitsService.markMissed).toHaveBeenCalledWith();
+    expect(missedVisitsService.markMissed).toHaveBeenCalledWith({ nightly: true });
   });
 
   it.each([undefined, "Bearer wrong", "test-cron-secret"])("rejects authorization %p", async (header) => {

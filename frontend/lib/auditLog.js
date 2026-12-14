@@ -146,6 +146,7 @@ const SPECIFIC = Object.freeze({
   COMPANY_DELETED: (item) => `Deleted ${item.oldValue?.name || "the company"}`,
   COMPANY_PLAN_CHANGED: (item) => `Plan ${item.oldValue?.plan} → ${item.newValue?.plan}`,
   MISSED_VISITS_MARKED: (item) => `${item.newValue?.count ?? 0} visits marked missed`,
+  NIGHTLY_JOB_RAN: (item) => `Nightly job ran · ${item.newValue?.marked ?? 0} visits marked missed`,
   AUDIT_LOG_EXPORTED: (item) => `${item.newValue?.rows ?? 0} entries exported`,
 });
 
