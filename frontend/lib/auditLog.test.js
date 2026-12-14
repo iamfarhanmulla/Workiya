@@ -88,6 +88,8 @@ describe("audit log details line", () => {
     }), "Plan STARTUP → ENTERPRISE"],
     [entry({ eventType: "MISSED_VISITS_MARKED", newValue: { count: 3 } }),
       "3 visits marked missed"],
+    [entry({ eventType: "NIGHTLY_JOB_RAN", newValue: { marked: 0 } }),
+      "Nightly job ran · 0 visits marked missed"],
     [entry({ eventType: "AUDIT_LOG_EXPORTED", newValue: { rows: 40 } }), "40 entries exported"],
   ])("describes %#", (item, expected) => {
     // Act / Assert

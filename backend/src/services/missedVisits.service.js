@@ -5,8 +5,12 @@ const { AUDIT_EVENTS } = require("../constants/auditEvents");
 const MAX_IDS_IN_AUDIT = 200;
 
 // Marks every overdue Pending / InProgress visit as Missed (companyId null = all companies, used
-// by the nightly cron) and writes one audit entry per affected company.
-async function markMissed({ companyId = null, performedBy = null, requestCtx = {} } = {}) {
+// by the nightly cron) and writes one audit entry per affected company. The nightly run also
+// writes NIGHTLY_JOB_RAN every time, even when nothing was overdue, so System health can tell
+// "ran, nothing to do" from "did not run".
+async function markMissed({
+  companyId = null, performedBy = null, requestCtx = {}, nightly = false,
+} = {}) {
   const rows = await visitPlanRepository.markMissed(companyId);
   const byCompany = new Map();
   rows.forEach((row) => {
@@ -24,7 +28,20 @@ async function markMissed({ companyId = null, performedBy = null, requestCtx = {
     ipAddress: requestCtx.ipAddress || null,
     userAgent: requestCtx.userAgent || null,
   })));
-  return { marked: rows.length, companies: byCompany.size };
+  const result = { marked: rows.length, companies: byCompany.size };
+  if (nightly) {
+    await auditService.log({
+      eventType: AUDIT_EVENTS.NIGHTLY_JOB_RAN,
+      entityType: "Job",
+      entityId: null,
+      companyId: null,
+      performedBy: null,
+      newValue: { job: "missed-visits", ...result },
+      ipAddress: requestCtx.ipAddress || null,
+      userAgent: requestCtx.userAgent || null,
+    });
+  }
+  return result;
 }
 
 module.exports = { markMissed };

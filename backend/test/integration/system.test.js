@@ -2,6 +2,7 @@ const { useTestDb, closeTestDb, seedBasics } = require("./helpers/testDb");
 const { USERS } = require("../helpers/apiHarness");
 const announcements = require("../../src/services/announcement.service");
 const systemService = require("../../src/services/system.service");
+const missedVisits = require("../../src/services/missedVisits.service");
 const systemRepository = require("../../src/repositories/system.repository");
 const { hashRefreshToken } = require("../../src/services/token.service");
 
@@ -146,5 +147,19 @@ describe("system health and security against PostgreSQL", () => {
     expect(list.filter((s) => s.current)).toHaveLength(1);
     expect(ended).toBe(1);
     expect(left.map((s) => s.current)).toEqual([true]);
+  });
+
+  it("shows the nightly job as running after a quiet night with nothing overdue", async () => {
+    // Arrange
+    const before = Date.now() - 1000;
+
+    // Act
+    const result = await missedVisits.markMissed({ nightly: true });
+    const { nightly } = await systemService.health();
+
+    // Assert
+    expect(result).toEqual({ marked: 0, companies: 0 });
+    expect(nightly.state).toBe("OK");
+    expect(new Date(nightly.lastRun).getTime()).toBeGreaterThanOrEqual(before);
   });
 });

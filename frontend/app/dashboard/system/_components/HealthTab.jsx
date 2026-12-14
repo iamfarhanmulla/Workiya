@@ -51,7 +51,7 @@ function Cards({ health }) {
         title="Nightly jobs"
         card={nightly}
         text={nightly.lastRun
-          ? `Missed visits ran ${whenLabel(nightly.lastRun)}` : "Has not run yet"}
+          ? `Missed visits ran ${whenLabel(nightly.lastRun)}` : "No run recorded yet"}
       />
     </div>
   );
