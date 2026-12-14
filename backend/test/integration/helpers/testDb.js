@@ -5,6 +5,7 @@ const SCHEMA_PATTERN = /^it_\d+_\d+$/;
 // Data tables in delete order. audit_logs is append-only (TRUNCATE is rejected by a trigger),
 // so tests must filter it by their own entity ids instead of clearing it.
 const DATA_TABLES = Object.freeze([
+  "announcement_dismissals", "announcements_history", "announcements",
   "submissions_history", "submissions",
   "activities_history", "activities",
   "account_assignments_history", "account_assignments",

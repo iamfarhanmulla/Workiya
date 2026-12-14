@@ -214,3 +214,22 @@
 .wk-viewas .material-symbols-outlined { font-size: 18px; }
 .wk-viewas-exit { background: var(--color-surface); color: var(--color-danger-fg); border: 0; }
 .wk-viewas-exit:hover { background: var(--color-surface-hover); }
+
+/* System page. */
+.wk-health { display: flex; align-items: center; gap: 12px; padding: 16px; }
+.wk-health > div { flex: 1; min-width: 0; }
+.wk-health b { display: block; }
+.wk-health span:not(.material-symbols-outlined) { color: var(--color-text-muted); font-size: var(--text-sm); }
+.wk-health-state { font-size: 22px; }
+.wk-health--success .wk-health-state { color: var(--color-success); }
+.wk-health--warning .wk-health-state { color: var(--color-warning); }
+.wk-health--danger .wk-health-state { color: var(--color-danger); }
+.wk-level--info { background: var(--color-info-bg); color: var(--color-info-fg); }
+.wk-level--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+.wk-level--danger { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.wk-check--inline { align-self: end; padding-bottom: 10px; }
+
+/* Announcement banners above each page. */
+.wk-announcements { display: flex; flex-direction: column; gap: 8px; max-width: var(--content-max); margin: 16px auto 0; padding: 0 24px; }
+.wk-announcement { align-items: center; }
+.wk-announcement > span:nth-child(2) { flex: 1; }

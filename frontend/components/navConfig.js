@@ -52,6 +52,7 @@ const COMPANIES = {
     { label: "Permissions", href: "/dashboard/permissions" },
     { label: "Plans", href: "/dashboard/plans" },
     { label: "Audit log", href: "/dashboard/audit-log" },
+    { label: "System", href: "/dashboard/system" },
   ],
 };
 
