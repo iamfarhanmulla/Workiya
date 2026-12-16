@@ -1,6 +1,7 @@
 "use client";
 
 import Modal from "@/components/Modal";
+import Icon from "@/components/Icon";
 
 // Six dashboard pages import { ConfirmModal } by name.
 // eslint-disable-next-line import-x/prefer-default-export -- named export is the public API
@@ -13,7 +14,7 @@ export function ConfirmModal({
     <>
       <button type="button" className="wk-btn wk-btn--secondary" onClick={onCancel}>Cancel</button>
       <button type="button" className="wk-btn wk-btn--danger" onClick={onConfirm}>
-        <span className="material-symbols-outlined" aria-hidden="true">{confirmIcon}</span>
+        <Icon name={confirmIcon} />
         {confirmLabel}
       </button>
     </>

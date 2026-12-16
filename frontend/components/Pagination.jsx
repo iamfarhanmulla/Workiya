@@ -1,5 +1,7 @@
 "use client";
 
+import Icon from "@/components/Icon";
+
 // Previous / next paging, shown only when there is more than one page.
 export default function Pagination({
   page, pageSize, total, onPage,
@@ -19,7 +21,7 @@ export default function Pagination({
           disabled={page <= 1}
           onClick={() => onPage(page - 1)}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+          <Icon name="chevron_left" size={16} />
         </button>
         <span className="wk-page" aria-current="page">{`${page} / ${pages}`}</span>
         <button
@@ -29,7 +31,7 @@ export default function Pagination({
           disabled={page >= pages}
           onClick={() => onPage(page + 1)}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+          <Icon name="chevron_right" size={16} />
         </button>
       </div>
     </div>

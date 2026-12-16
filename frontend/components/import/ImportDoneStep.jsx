@@ -104,7 +104,7 @@ export default function ImportDoneStep({ flow, companyName, onDownloaded }) {
           <b>{`${outcome.managers} + ${outcome.employees}`}</b>
         </ResultLine>
         {sending && (
-          <ResultLine icon={sending[0]} tone="var(--color-primary)" label={sending[1]}>
+          <ResultLine icon={sending[0]} tone="var(--color-primary-text)" label={sending[1]}>
             <b>{sending[2]}</b>
           </ResultLine>
         )}

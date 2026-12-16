@@ -18,7 +18,7 @@ describe("ComingSoon", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Reports" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Coming soon" })).toBeInTheDocument();
     expect(screen.getAllByRole("listitem").map((li) => li.textContent))
-      .toEqual(["check_circleWeekly totals.", "check_circleExport to Excel."]);
+      .toEqual(["Weekly totals.", "Export to Excel."]);
     expect(screen.getByRole("link", { name: "Open the dashboard" }))
       .toHaveAttribute("href", "/dashboard");
   });

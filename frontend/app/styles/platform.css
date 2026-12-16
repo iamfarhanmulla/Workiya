@@ -22,8 +22,8 @@
 
 .wk-tile-icon {
   display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px;
-  border-radius: var(--radius-md); background: var(--color-primary-subtle);
-  color: var(--color-primary-text);
+  border-radius: 12px; background: var(--accent-soft);
+  color: var(--accent-text);
 }
 .wk-tile-icon .material-symbols-outlined { font-size: 20px; }
 .wk-tile-icon--muted { background: var(--color-surface-sunken); color: var(--color-text-muted); }
@@ -54,13 +54,14 @@
   background: var(--color-surface); border: 1px solid var(--color-border);
   border-radius: var(--radius-lg); box-shadow: var(--shadow-xs);
 }
-.wk-plan-card.is-featured { border: 2px solid var(--color-primary); }
+.wk-plan-card.is-featured { border: 2px solid var(--color-primary-text); }
 .wk-plan-card.is-inactive { opacity: .7; }
 .wk-plan-badge {
   position: absolute; top: -11px; left: 22px; padding: 2px 10px; border-radius: var(--radius-full);
-  background: var(--color-primary); color: var(--color-on-primary);
+  background: var(--data-1); color: #FFFFFF;
   font-size: var(--text-xs); font-weight: var(--weight-semibold);
 }
+[data-theme="dark"] .wk-plan-badge { background: var(--accent); color: var(--on-accent); }
 .wk-plan-card h3 { margin: 0; font-size: var(--text-lg); }
 .wk-plan-card > p { margin: 2px 0 14px; color: var(--color-text-muted); font-size: var(--text-sm); }
 .wk-plan-price { font-size: 28px; font-weight: var(--weight-bold); letter-spacing: var(--tracking-tight); }
@@ -80,7 +81,7 @@
 /* Plan form: modules as a checklist. */
 .wk-check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
 .wk-check { display: flex; align-items: center; gap: 8px; font-size: var(--text-sm); cursor: pointer; }
-.wk-check input { accent-color: var(--color-primary); }
+.wk-check input { accent-color: var(--data-1); }
 
 
 .wk-fieldset { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
@@ -110,7 +111,7 @@
 .wk-access-module b { display: flex; align-items: center; gap: 6px; font-weight: var(--weight-semibold); }
 .wk-access-module span { display: block; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: var(--weight-regular); }
 .wk-access-grid tr.is-off th, .wk-access-grid tr.is-off td { color: var(--color-text-muted); }
-.wk-check-input { width: 18px; height: 18px; accent-color: var(--color-primary); cursor: pointer; }
+.wk-check-input { width: 18px; height: 18px; accent-color: var(--data-1); cursor: pointer; }
 .wk-check-input:disabled { cursor: default; }
 .wk-cell-na {
   display: inline-block; width: 18px; height: 18px; border: 1px dashed var(--color-border-strong);
@@ -123,20 +124,11 @@
 .wk-access-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Companies: view chips, module tags and the users-against-limit bar. */
-.wk-filter-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.wk-filter-chip {
-  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px;
-  border: 1px solid var(--color-border); border-radius: var(--radius-full);
-  background: var(--color-surface); color: var(--color-text-secondary);
-  font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer;
-}
-.wk-filter-chip:hover { background: var(--color-surface-hover); }
-.wk-filter-chip[aria-pressed="true"] { background: var(--color-text); border-color: var(--color-text); color: var(--color-text-inverse); }
-.wk-filter-chip-count { font-size: var(--text-xs); opacity: .75; }
+/* .wk-filter-chip(s) live in ui-cards-tables.css. */
 .wk-tag-row { display: flex; flex-wrap: wrap; gap: 4px; }
 .wk-seats { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .wk-seats-bar { width: 72px; height: 6px; border-radius: var(--radius-full); background: var(--color-surface-sunken); overflow: hidden; }
-.wk-seats-bar > span { display: block; height: 100%; border-radius: var(--radius-full); background: var(--color-primary); }
+.wk-seats-bar > span { display: block; height: 100%; border-radius: var(--radius-full); background: var(--data-1); }
 .wk-seats-bar > span.is-near { background: var(--color-warning); }
 
 /* Super Admin dashboard. */
@@ -172,9 +164,9 @@
 .wk-chart { width: 100%; height: auto; display: block; }
 .wk-chart-grid { stroke: var(--chart-grid, var(--color-divider)); stroke-width: 1; }
 .wk-chart-axis { fill: var(--chart-axis, var(--color-text-muted)); font-size: 11px; }
-.wk-chart-bar { fill: var(--color-primary); }
+.wk-chart-bar { fill: var(--data-1); }
 .wk-chart-hit { fill: transparent; }
-.wk-chart-hit:hover + .wk-chart-bar { fill: var(--color-primary-hover); }
+.wk-chart-hit:hover + .wk-chart-bar { fill: var(--accent-2); }
 .wk-chart-value { fill: var(--color-text); font-size: 11px; font-weight: var(--weight-semibold); }
 
 /* Company page. */
@@ -206,12 +198,11 @@
 
 /* View as admin: a red bar over every page while viewing. */
 .wk-viewas {
-  position: sticky; top: 0; z-index: calc(var(--z-topbar, 50) + 1);
+  position: sticky; top: 0; z-index: calc(var(--z-sidebar) + 1); min-height: 44px; box-sizing: border-box;
   display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
-  padding: 8px 16px; background: var(--color-danger); color: var(--color-on-primary);
+  padding: 6px 16px; background: var(--color-danger); color: #FFFFFF;
   font-size: var(--text-sm);
 }
-.wk-viewas .material-symbols-outlined { font-size: 18px; }
 .wk-viewas-exit { background: var(--color-surface); color: var(--color-danger-fg); border: 0; }
 .wk-viewas-exit:hover { background: var(--color-surface-hover); }
 
@@ -230,6 +221,6 @@
 .wk-check--inline { align-self: end; padding-bottom: 10px; }
 
 /* Announcement banners above each page. */
-.wk-announcements { display: flex; flex-direction: column; gap: 8px; max-width: var(--content-max); margin: 16px auto 0; padding: 0 24px; }
+.wk-announcements { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; }
 .wk-announcement { align-items: center; }
 .wk-announcement > span:nth-child(2) { flex: 1; }

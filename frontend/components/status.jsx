@@ -1,4 +1,6 @@
-// Display names and pill classes (workiya-ui.css) for activity and review statuses.
+import Icon from "@/components/Icon";
+
+// Display names and pill classes (app/styles/ui-badges.css) for activity and review statuses.
 // Every status shows a text label, never colour alone.
 
 export const ACTIVITY_STATUS = {
@@ -27,7 +29,7 @@ export function PriorityTag({ priority }) {
   const meta = PRIORITY[priority] ?? PRIORITY.Medium;
   return (
     <span className={meta.cls}>
-      <span className="material-symbols-outlined" aria-hidden="true">{meta.icon}</span>
+      <Icon name={meta.icon} size={16} />
       {priority || "Medium"}
     </span>
   );

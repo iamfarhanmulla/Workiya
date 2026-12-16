@@ -1,5 +1,5 @@
-﻿/* Base element rules only. Colours, fonts and spacing come from styles/tokens.css;
-   components and pages are styled by styles/workiya-ui.css. */
+﻿/* Base element rules only. Colours, fonts and spacing come from styles/tokens-*.css;
+   components and pages are styled by styles/ui-*.css. */
 
 * {
   box-sizing: border-box;

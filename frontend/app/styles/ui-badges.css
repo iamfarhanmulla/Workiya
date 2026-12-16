@@ -1,0 +1,93 @@
+/* ==========================================================================
+   WorKiya UI v2: pills, tags, counts, priority, avatars, people, icon tiles, deltas.
+   ========================================================================== */
+
+/* ---- Status pills ----------------------------------------------------------
+   12.5px/600 · radius 7 · 6px dot. Tones: ok, warn, bad, info, neutral, accent.
+   Every status pairs colour with a text label (never colour alone).
+   ------------------------------------------------------------------------ */
+.wk-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
+  font-size: 12.5px; font-weight: var(--weight-semibold); line-height: 1.3; white-space: nowrap;
+  border-radius: var(--radius-pill); background: var(--color-neutral-bg); color: var(--color-neutral-fg);
+}
+.wk-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.wk-pill--plain::before { display: none; }
+.wk-pill--ok, .wk-pill--completed, .wk-pill--approved { background: var(--color-success-bg); color: var(--color-success-fg); }
+.wk-pill--warn, .wk-pill--pending, .wk-pill--review { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+.wk-pill--bad, .wk-pill--missed, .wk-pill--rejected { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.wk-pill--info, .wk-pill--inprogress { background: var(--color-info-bg); color: var(--color-info-fg); }
+.wk-pill--neutral, .wk-pill--cancelled { background: var(--color-neutral-bg); color: var(--color-neutral-fg); }
+.wk-pill--accent, .wk-pill--primary { background: var(--accent-soft); color: var(--accent-text); }
+
+/* Active / Inactive: text + dot, no fill (lighter in dense tables) */
+.wk-state { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--color-text-secondary); }
+.wk-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--record-inactive-dot); }
+.wk-state--active { color: var(--color-text); }
+.wk-state--active::before { background: var(--record-active-dot); box-shadow: 0 0 0 3px var(--color-success-bg); }
+
+.wk-tag {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+  font-size: var(--text-xs); font-weight: var(--weight-semibold); border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border); color: var(--color-text-secondary); background: var(--color-surface-2);
+}
+
+.wk-count { display: inline-grid; place-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 6px; font-size: 11.5px; font-weight: var(--weight-semibold); background: var(--color-surface-2); color: var(--color-text-secondary); }
+.wk-count--primary { background: var(--accent); color: var(--on-accent); }
+
+.wk-priority { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--color-text-secondary); }
+.wk-priority .material-symbols-outlined { font-size: 16px; }
+.wk-priority--high .material-symbols-outlined { color: var(--priority-high); }
+.wk-priority--medium .material-symbols-outlined { color: var(--priority-medium); }
+.wk-priority--low .material-symbols-outlined { color: var(--priority-low); }
+.wk-priority--high svg.wk-icon { color: var(--priority-high); }
+.wk-priority--medium svg.wk-icon { color: var(--priority-medium); }
+.wk-priority--low svg.wk-icon { color: var(--priority-low); }
+
+/* ---- Avatars: 24 / 30 / 32 / 40 / 56 -------------------------------------- */
+.wk-avatar {
+  display: inline-grid; place-content: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%;
+  font-size: 11.5px; font-weight: var(--weight-bold); letter-spacing: 0.02em;
+  background: var(--accent-soft); color: var(--accent-text); position: relative;
+}
+.wk-avatar--xs { width: 24px; height: 24px; font-size: 10px; }
+.wk-avatar--sm { width: 30px; height: 30px; font-size: 11px; }
+.wk-avatar--lg { width: 40px; height: 40px; font-size: 14px; }
+.wk-avatar--xl { width: 56px; height: 56px; font-size: 18px; }
+.wk-avatar--teal  { background: var(--color-success-bg); color: var(--color-success-fg); }
+.wk-avatar--amber { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+.wk-avatar--slate { background: var(--color-neutral-bg); color: var(--color-neutral-fg); }
+.wk-avatar--blue  { background: var(--color-info-bg); color: var(--color-info-fg); }
+.wk-avatar--rose  { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.wk-avatar--square { border-radius: 10px; }
+.wk-avatars { display: inline-flex; align-items: center; }
+.wk-avatars .wk-avatar { box-shadow: 0 0 0 2px var(--color-surface); }
+.wk-avatars .wk-avatar + .wk-avatar { margin-left: -7px; }
+
+.wk-person { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.wk-person-name { font-weight: var(--weight-semibold); color: var(--color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-person-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.wk-person-meta { font-size: 12.5px; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- Icon tiles (KPI cards, lists) with tones ----------------------------- */
+.wk-tile { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none; }
+.wk-tile svg.wk-icon { width: 19px; height: 19px; }
+.wk-tile .material-symbols-outlined { font-size: 19px; }
+.wk-tile--lg { width: 42px; height: 42px; border-radius: 12px; }
+.wk-tile--sm { width: 28px; height: 28px; border-radius: 9px; }
+.wk-tile--sm svg.wk-icon { width: 15px; height: 15px; }
+.wk-tile--acc { background: var(--accent-soft); color: var(--accent-text); }
+.wk-tile--or  { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+.wk-tile--gr  { background: var(--color-surface-2); color: var(--color-text-secondary); }
+.wk-tile--bl  { background: var(--color-info-bg); color: var(--color-info-fg); }
+.wk-tile--rd  { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.wk-tile--ok  { background: var(--color-success-bg); color: var(--color-success-fg); }
+
+/* ---- Delta pills (KPI change) --------------------------------------------- */
+.wk-delta { display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: var(--weight-semibold); padding: 2px 8px; border-radius: var(--radius-pill); }
+.wk-delta svg.wk-icon { width: 13px; height: 13px; }
+.wk-delta .material-symbols-outlined { font-size: 14px; }
+.wk-delta--up { background: var(--color-success-bg); color: var(--color-success-fg); }
+.wk-delta--down { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.wk-delta--flat { background: var(--color-surface-2); color: var(--color-text-secondary); }
+.wk-delta--warn { background: var(--color-warning-bg); color: var(--color-warning-fg); }

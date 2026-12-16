@@ -1,0 +1,84 @@
+/* ==========================================================================
+   WorKiya UI v2: base layer, utilities, icons and motion.
+   Prefix: wk-   States: :hover, :focus-visible, [disabled]/[aria-disabled],
+   .is-invalid, .is-loading, .is-active / [aria-selected="true"].
+   ========================================================================== */
+
+body { transition: background-color var(--duration-slow), color var(--duration-slow); }
+
+.wk-app {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "tnum" 1; /* tabular numbers for data */
+}
+/* :where() keeps these base rules at zero specificity so any component class wins */
+:where(.wk-app) *, :where(.wk-app) *::before, :where(.wk-app) *::after { box-sizing: border-box; }
+:where(.wk-app) :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+:where(.wk-app) :where(h1, h2, h3, h4, p) { margin: 0; }
+:where(.wk-app) a { color: var(--color-link); text-decoration: none; }
+:where(.wk-app a:hover) { text-decoration: underline; }
+:where(.wk-app) :where(b, strong) { font-weight: var(--weight-semibold); }
+
+/* Icons: Tabler SVGs (components/Icon.jsx) and, until every page moves over,
+   Google's .material-symbols-outlined font. */
+.wk-icon { flex-shrink: 0; vertical-align: middle; }
+.wk-icon--sm { font-size: 16px; font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20; }
+.wk-icon--lg { font-size: 24px; font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; }
+.wk-icon--fill { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 20; }
+svg.wk-icon--sm { width: 16px; height: 16px; }
+svg.wk-icon--lg { width: 24px; height: 24px; }
+
+.wk-mono { font-family: var(--font-mono); font-size: 0.95em; }
+.wk-muted { color: var(--color-text-muted); }
+.wk-secondary { color: var(--color-text-secondary); }
+.wk-caps { font-size: 11.5px; font-weight: var(--weight-semibold); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-text-muted); }
+.wk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Highlighter stroke behind a word (prototype .hl, for the dashboard greeting in the page stage). */
+.wk-hl {
+  padding: 0 2px;
+  background: linear-gradient(transparent 56%, color-mix(in srgb, var(--accent) 80%, transparent) 56%, color-mix(in srgb, var(--accent) 80%, transparent) 94%, transparent 94%);
+}
+
+.wk-kbd {
+  font: var(--weight-semibold) 11px var(--font-sans); color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-xs); padding: 2px 6px;
+  background: var(--color-surface-2);
+}
+
+/* ---- Theme switch: circular reveal (View Transitions API) ---------------- */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) {
+  -webkit-mask: radial-gradient(circle closest-side, #000 82%, transparent 100%) no-repeat;
+  mask: radial-gradient(circle closest-side, #000 82%, transparent 100%) no-repeat;
+}
+
+/* ---- Motion ---------------------------------------------------------------- */
+@keyframes wk-spin { to { transform: rotate(360deg); } }
+@keyframes wk-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes wk-pop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes wk-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes wk-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes wk-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes wk-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(86, 211, 100, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(86, 211, 100, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(86, 211, 100, 0); }
+}
+@keyframes wk-slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* "backwards" (not "both"): a filled transform would trap position:fixed modals inside. */
+.wk-main > * { animation: wk-rise 0.5s var(--ease-out) backwards; }
+.wk-main > *:nth-child(2) { animation-delay: 0.04s; }
+.wk-main > *:nth-child(3) { animation-delay: 0.08s; }
+.wk-main > *:nth-child(4) { animation-delay: 0.12s; }
+.wk-main > *:nth-child(5) { animation-delay: 0.16s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

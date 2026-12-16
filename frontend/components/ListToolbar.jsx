@@ -1,5 +1,7 @@
 "use client";
 
+import Icon from "@/components/Icon";
+
 // Search box plus filter dropdowns above a list.
 // filters: [{ key, label, value, onChange(value), allLabel, options: [{ value, label }] }].
 export default function ListToolbar({
@@ -8,7 +10,7 @@ export default function ListToolbar({
   return (
     <div className="wk-toolbar">
       <div className="wk-input-wrap wk-toolbar-search">
-        <span className="material-symbols-outlined" aria-hidden="true">search</span>
+        <Icon name="search" />
         <input
           type="text"
           className="wk-input"

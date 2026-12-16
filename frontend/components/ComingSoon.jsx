@@ -1,5 +1,6 @@
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
+import Icon from "@/components/Icon";
 
 // An honest page for a feature that has no backend yet: what it will do, no fake numbers.
 // points: short sentences; link: optional { href, label } to where related data lives today.
@@ -13,9 +14,7 @@ export default function ComingSoon({
         <section className="wk-card wk-coming-soon" aria-labelledby="coming-soon-title">
           <div className="wk-empty">
             <div className="wk-empty-icon">
-              <span className="material-symbols-outlined wk-icon--lg" aria-hidden="true">
-                {icon}
-              </span>
+              <Icon name={icon} size={24} />
             </div>
             <h2 className="wk-empty-title" id="coming-soon-title">Coming soon</h2>
             <p className="wk-empty-text">{`${title} is being built. Here is what it will do:`}</p>
@@ -23,7 +22,7 @@ export default function ComingSoon({
           <ul className="wk-coming-list">
             {points.map((point) => (
               <li key={point}>
-                <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                <Icon name="check_circle" />
                 {point}
               </li>
             ))}

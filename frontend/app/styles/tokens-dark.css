@@ -1,0 +1,83 @@
+/* ==========================================================================
+   WorKiya design tokens v2: dark theme, via [data-theme="dark"] on <html>.
+   There is no prefers-color-scheme copy of this block: the early script in
+   app/layout.jsx applies the OS setting before paint when nothing is saved.
+   ========================================================================== */
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg:               #0E0F12;
+  --color-surface:          #16181C;
+  --color-surface-2:        #1D2025;
+  --color-surface-3:        #24272D;
+  --color-surface-raised:   #1D2025;
+  --color-surface-sunken:   #1D2025;
+  --color-surface-hover:    #1D2025;
+  --color-overlay:          rgba(0, 0, 0, 0.64);
+
+  --color-text:             #F1F2F4;
+  --color-text-secondary:   #C9CBD1;
+  --color-text-muted:       #8D9099;
+  --color-text-disabled:    #5C5F67;
+  --color-text-inverse:     #0E0F12;
+
+  --color-border:           #25282F;
+  --color-border-strong:    #33363E;
+  --color-border-input:     #33363E;
+  --color-divider:          #25282F;
+  --color-grid:             #262930;
+
+  --ink:          var(--accent);
+  --on-ink:       #14160F;
+  --sidebar-bg:   #16181C;
+  --sidebar-bg-2: #1F2227;
+  --sidebar-bg-3: #2A2D33;
+  --sidebar-text: #E6E7EA;
+  --sidebar-muted: #7D8088;
+  --sidebar-icon: #B9BCC4;
+  --hero-bg:      #1A1C21;
+  --hero-bg-2:    #2A2D33;
+  --hero-muted:   #A6A9B1;
+
+  --color-success:          #8FD14F;
+  --color-success-fg:       #8FD14F;
+  --color-success-bg:       rgba(143, 209, 79, 0.13);
+  --color-success-border:   rgba(143, 209, 79, 0.3);
+
+  --color-warning:          #F2B04D;
+  --color-warning-fg:       #F2B04D;
+  --color-warning-bg:       rgba(242, 176, 77, 0.13);
+  --color-warning-border:   rgba(242, 176, 77, 0.3);
+
+  --color-danger:           #F07468;
+  --color-danger-hover:     #F38A80;
+  --color-danger-fg:        #F07468;
+  --color-danger-bg:        rgba(240, 116, 104, 0.13);
+  --color-danger-border:    rgba(240, 116, 104, 0.32);
+
+  --color-info:             #7FA8F5;
+  --color-info-fg:          #7FA8F5;
+  --color-info-bg:          rgba(127, 168, 245, 0.13);
+  --color-info-border:      rgba(127, 168, 245, 0.3);
+
+  --color-neutral-fg:       #C9CBD1;
+  --color-neutral-bg:       #1D2025;
+  --color-neutral-border:   #33363E;
+
+  --status-cancelled-dot:   #6B6E76;
+  --record-inactive-dot:    #6B6E76;
+  --priority-low:           #6B6E76;
+
+  --data-orange: #F2A93F;
+  --data-dark:   #D9DBD2;
+  --chart-3: #2BB3B5;
+  --chart-5: #E070AC;
+
+  --shadow-xs: none;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 12px 28px -14px rgba(0, 0, 0, 0.7);
+  --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.5);
+  --shadow-xl: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
+  --shadow-ink: 0 6px 14px -6px rgba(0, 0, 0, 0.6);
+}

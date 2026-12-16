@@ -1,5 +1,7 @@
 "use client";
 
+import Icon from "@/components/Icon";
+
 // Icon-only action button for cards and table rows; the label is its accessible name.
 export default function RowButton({
   icon, label, onClick, danger = false, disabled = false,
@@ -14,7 +16,7 @@ export default function RowButton({
       disabled={disabled}
       onClick={onClick}
     >
-      <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>
+      <Icon name={icon} size={17} />
     </button>
   );
 }
