@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { ACTIVITY_STATUS } from "@/components/status";
 import { STATUSES } from "./activityConfig";
 import ActivityCard from "./ActivityCard";
@@ -11,7 +12,7 @@ function BoardColumn({ status, activities, board }) {
     <section className="wk-board-col" aria-label={meta.label}>
       <div className="wk-board-col-hd">
         <span className={meta.pill}>{meta.label}</span>
-        <span className="wk-count">{cards.length}</span>
+        <span className="wk-board-n">{cards.length}</span>
       </div>
       {cards.length > 0 && (
         // Cards scroll inside the column; the header and Add stay in view.
@@ -38,7 +39,7 @@ function BoardColumn({ status, activities, board }) {
           className="wk-btn wk-btn--ghost wk-btn--sm wk-board-add"
           onClick={board.onAdd}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">add</span>
+          <Icon name="add" />
           Add
         </button>
       )}
@@ -46,7 +47,8 @@ function BoardColumn({ status, activities, board }) {
   );
 }
 
-// Status columns; `board` carries isStaff, movesFor, emptyLabel and the card handlers.
+// Status columns (a kanban board); `board` carries isStaff, movesFor, emptyLabel and the
+// card handlers.
 export default function ActivityBoard({ activities, board }) {
   return (
     <div className="wk-board">

@@ -78,6 +78,19 @@ describe("ClientTable", () => {
     expect(patil.getByText("Not tagged")).toBeInTheDocument();
   });
 
+  it("shows the type's name under a client with no field values, and a tinted icon tile", () => {
+    // Arrange / Act
+    renderTable();
+
+    // Assert
+    const patil = rowOf("Dr. Patil");
+    expect(patil.getByText("Doctor")).toHaveClass("wk-person-meta");
+    expect(rowOf("Dr. Shinde").getByText("A")).toHaveClass("wk-class-pill");
+    const tile = screen.getByText("Dr. Patil").closest("td").querySelector(".wk-tile");
+    expect(tile).toHaveClass("wk-tile--acc");
+    expect(tile).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("passes the row's client to the action handlers", async () => {
     // Arrange
     const handlers = renderTable();

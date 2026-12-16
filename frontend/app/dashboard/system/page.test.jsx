@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { api } from "@/lib/apiClient";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import SystemPage from "./page";
+import healthCards from "./_components/healthLook";
 
 jest.mock("@/lib/apiClient", () => ({
   ...jest.requireActual("@/lib/apiClient"),
@@ -85,6 +86,15 @@ const DATA = {
     },
   ],
   "/companies": [{ Id: 2, Name: "Globex" }],
+  "/audit-logs": {
+    items: [{
+      id: 9,
+      performedAt: today(),
+      eventType: "NIGHTLY_JOB_RAN",
+      newValue: { marked: 46, companies: 3 },
+    }],
+    total: 1,
+  },
 };
 
 async function openTab(name) {
@@ -116,6 +126,38 @@ describe("SystemPage", () => {
     expect(screen.getByText("2 failed in the last 24 h")).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledWith("/invites/77/resend");
     expect(await screen.findByText("Invite sent again to rahul@king.test.")).toBeInTheDocument();
+  });
+
+  it("shows each health card with its status, the tab counts and the nightly runs", async () => {
+    // Arrange / Act
+    await openTab();
+
+    // Assert
+    const db = within(screen.getByRole("group", { name: "Database" }));
+    expect(db.getByText("Healthy")).toHaveClass("wk-pill--ok");
+    const emails = within(screen.getByRole("group", { name: "Emails" }));
+    expect(emails.getByText("Some failed")).toHaveClass("wk-pill--warn");
+    expect(screen.getByRole("tab", { name: "Health" })).toHaveTextContent("Health2");
+    expect(screen.getByRole("tab", { name: "Announcements" })).toHaveTextContent("Announcements1");
+    expect(screen.getByRole("tab", { name: "Security" })).toHaveTextContent("Security1");
+    expect(await screen.findByText("46 activities marked missed")).toBeInTheDocument();
+    expect(screen.getByText("in 3 companies")).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith("/audit-logs", {
+      params: { page: 1, eventType: "NIGHTLY_JOB_RAN" },
+    });
+  });
+
+  it("checks the health again on Check now", async () => {
+    // Arrange
+    const user = await openTab();
+    const before = api.get.mock.calls.filter(([url]) => url === "/system/health").length;
+
+    // Act
+    await user.click(screen.getByRole("button", { name: "Check now" }));
+
+    // Assert
+    await waitFor(() => expect(api.get.mock.calls.filter(([url]) => url === "/system/health"))
+      .toHaveLength(before + 1));
   });
 
   it("lists announcements and publishes a new one for chosen roles", async () => {
@@ -194,5 +236,43 @@ describe("SystemPage", () => {
     // Assert
     expect(screen.getByText("Only WorKiya can open System")).toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("healthCards", () => {
+  it("shows a database that does not answer as down and a job that never ran", () => {
+    // Arrange
+    const health = {
+      api: { state: "OK" },
+      database: { state: "DOWN", ms: null },
+      emails: { state: "WARN", failed24h: null },
+      nightly: { state: "WARN", lastRun: null },
+    };
+
+    // Act
+    const [, db, emails, nightly] = healthCards(health);
+
+    // Assert
+    expect(db).toMatchObject({
+      value: "—", unit: null, status: "Down", text: "Not answering",
+    });
+    expect(emails).toMatchObject({ value: "—", unit: null, status: "Some failed" });
+    expect(nightly).toMatchObject({
+      value: "—", status: "No run yet", text: "No run recorded yet",
+    });
+  });
+
+  it("says Late for a nightly job that ran but too long ago", () => {
+    // Act
+    const nightly = healthCards({
+      api: { state: "OK" },
+      database: { state: "OK", ms: 5 },
+      emails: { state: "OK", failed24h: 0 },
+      nightly: { state: "WARN", lastRun: "2026-12-10T18:47:00Z" },
+    })[3];
+
+    // Assert
+    expect(nightly.status).toBe("Late");
+    expect(nightly.value).toMatch(/^\d{2}:\d{2}$/);
   });
 });

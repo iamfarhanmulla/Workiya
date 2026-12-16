@@ -7,6 +7,7 @@ import FormError from "@/components/FormError";
 import { TextField } from "@/components/FormFields";
 import ReportsToField from "@/components/people/ReportsToField";
 import PersonCompanyField from "@/components/people/PersonCompanyField";
+import Icon from "@/components/Icon";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 export const INVITE_DAYS = 7;
@@ -79,7 +80,7 @@ function TeamField({ invite, inviteRole, user }) {
       <div className="wk-field">
         <span className="wk-label">Team</span>
         <div className="wk-input-wrap">
-          <span className="material-symbols-outlined" aria-hidden="true">lock</span>
+          <Icon name="lock" />
           <input
             className="wk-input"
             aria-label="Team"
@@ -198,7 +199,7 @@ export default function InviteModal({
         companies={companies}
       />
       <div className="wk-banner wk-banner--info">
-        <span className="material-symbols-outlined" aria-hidden="true">info</span>
+        <Icon name="info" />
         <span>
           {`The link works for ${INVITE_DAYS} days and only once. `}
           {isManager

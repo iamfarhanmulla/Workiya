@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/DataStates";
 import { PriorityTag, StatusPill } from "@/components/status";
 import RowButton from "@/components/RowButton";
 import { fmtDate, initials, isOverdue } from "./activityConfig";
@@ -31,7 +32,7 @@ function ActivityRow({
       </td>
       <td>
         <div className="wk-person">
-          <span className="wk-avatar wk-avatar--xs" aria-hidden="true">
+          <span className="wk-avatar wk-avatar--sm" aria-hidden="true">
             {initials(activity.assignedToName)}
           </span>
           <span>{activity.assignedToName || "—"}</span>
@@ -39,7 +40,7 @@ function ActivityRow({
       </td>
       <td><PriorityTag priority={activity.priority} /></td>
       <td><StatusPill status={activity.status} /></td>
-      <td className={overdue ? "wk-cell-overdue" : undefined}>
+      <td className={overdue ? "wk-cell-overdue" : "wk-muted"}>
         {fmtDate(activity.dueAtUtc) || "—"}
       </td>
       <td className="col-actions">
@@ -58,20 +59,9 @@ function ActivityRow({
 export default function ActivityTable({
   activities, accountLabel, emptyLabel, isStaff, onView, onEdit, onDelete,
 }) {
-  if (!activities.length) {
-    return (
-      <div className="wk-empty">
-        <div className="wk-empty-icon">
-          <span className="material-symbols-outlined wk-icon--lg" aria-hidden="true">
-            search_off
-          </span>
-        </div>
-        <div className="wk-empty-title">{emptyLabel}</div>
-      </div>
-    );
-  }
+  if (!activities.length) return <EmptyState icon="search_off" title={emptyLabel} />;
   return (
-    <div className="wk-table-wrap" style={{ borderTop: 0 }}>
+    <div className="wk-table-wrap">
       <table className="wk-table">
         <thead>
           <tr>

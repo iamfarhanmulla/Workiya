@@ -63,7 +63,6 @@
   font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold); cursor: pointer;
 }
 .wk-filter-chip:hover { background: var(--color-surface-2); }
-.wk-filter-chip .material-symbols-outlined { font-size: 16px; }
 .wk-filter-chip-count { color: var(--color-text-muted); font-weight: var(--weight-medium); }
 .wk-filter-chip[aria-pressed="true"], .wk-filter-chip.is-active { background: var(--data-1); border-color: transparent; color: #FFFFFF; }
 [data-theme="dark"] .wk-filter-chip[aria-pressed="true"], [data-theme="dark"] .wk-filter-chip.is-active { background: var(--accent); color: var(--on-accent); }
@@ -83,7 +82,6 @@
 .wk-table thead th:last-child { border-radius: 0 10px 10px 0; }
 .wk-table th.is-sortable { cursor: pointer; }
 .wk-table th.is-sortable:hover { color: var(--color-text); }
-.wk-table th .material-symbols-outlined { font-size: 14px; vertical-align: -2px; margin-left: 2px; }
 .wk-table th[aria-sort="ascending"], .wk-table th[aria-sort="descending"] { color: var(--color-text); }
 .wk-table tbody th { position: static; text-transform: none; letter-spacing: 0; font-size: 13.5px; color: var(--color-text); background: none; border-bottom: 1px solid var(--color-border); border-radius: 0; }
 .wk-table td { padding: 12px; border-bottom: 1px solid var(--color-border); color: var(--color-text); white-space: nowrap; vertical-align: middle; }

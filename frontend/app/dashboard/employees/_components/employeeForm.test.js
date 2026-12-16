@@ -1,5 +1,5 @@
 import {
-  EMPTY_FORM, employeeCounts, employeeName, filterEmployees, formProblem,
+  EMPTY_FORM, employeeCounts, employeeName, employeeStrip, filterEmployees, formProblem,
   statusChange, taskProgress, toBody, toForm,
 } from "./employeeForm";
 
@@ -99,13 +99,31 @@ describe("display helpers", () => {
 
     // Assert
     expect(counts).toEqual({
-      total: 3, active: 2, inactive: 1, invited: 0, notSent: 0, tasks: 7,
+      total: 3, active: 2, inactive: 1, invited: 0, notSent: 0, tasks: 7, tasksDone: 5, direct: 2,
     });
     expect(employeeName(EMPLOYEES[0])).toBe("Asha Rao");
     expect(employeeName(EMPLOYEES[2])).toBe("Meena");
     expect(employeeName({})).toBe("—");
     expect(taskProgress(EMPLOYEES[1])).toEqual({ done: 1, total: 3, pct: 33 });
     expect(taskProgress(EMPLOYEES[2])).toEqual({ done: 0, total: 0, pct: 0 });
+  });
+});
+
+describe("employeeStrip", () => {
+  it("sums the list into the summary strip and flags expired invites", () => {
+    // Arrange
+    const expired = { Id: 4, InviteStatus: "Expired", IsActive: true };
+    const rows = [...EMPLOYEES, expired];
+
+    // Act
+    const items = employeeStrip(employeeCounts(rows), rows);
+
+    // Assert
+    expect(items.map((i) => [i.label, i.value])).toEqual([
+      ["Employees", 4], ["Tasks done", "5 of 7"], ["Directly under admin", 3], ["Open invites", 1],
+    ]);
+    expect(items[0].note).toBe("2 active");
+    expect(items[3]).toMatchObject({ note: "1 expired", noteTone: "down" });
   });
 });
 

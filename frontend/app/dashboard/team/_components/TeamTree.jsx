@@ -1,27 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { getInitials } from "@/hooks/useCurrentUser";
-
-function initialsOf(name) {
-  const [first = "", last = ""] = name.split(" ");
-  return getInitials({ firstName: first, lastName: last });
-}
-
-function metaOf(person, t) {
-  const parts = [person.branchName];
-  if (person.roleCode === "ADMIN") parts.push("Company admin");
-  if (person.areaCount) parts.push(`${person.areaCount} ${t("area.plural").toLowerCase()}`);
-  if (person.clientCount) parts.push(`${person.clientCount.toLocaleString("en-IN")} clients`);
-  return parts.filter(Boolean).join(" · ");
-}
+import Icon from "@/components/Icon";
+import { initialsOf, metaOf, titleOf } from "./personMeta";
 
 function Node({
   person, shown, open, toggle, t,
 }) {
   const kids = person.children.filter((c) => shown.has(c.id));
   const isOpen = open[person.id] !== false;
-  const title = person.designationName || (person.roleCode === "ADMIN" ? "Admin" : null);
+  const title = titleOf(person);
   const tone = person.roleCode === "EMPLOYEE" ? " wk-desig--employee" : "";
   return (
     <li>
@@ -34,11 +22,7 @@ function Node({
           disabled={kids.length === 0}
           onClick={() => toggle(person.id)}
         >
-          {kids.length > 0 && (
-            <span className="material-symbols-outlined" aria-hidden="true">
-              {isOpen ? "expand_more" : "chevron_right"}
-            </span>
-          )}
+          {kids.length > 0 && <Icon name={isOpen ? "expand_more" : "chevron_right"} />}
         </button>
         <span className="wk-avatar" aria-hidden="true">{initialsOf(person.name)}</span>
         <div className="wk-node-main">

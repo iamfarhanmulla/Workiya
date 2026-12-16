@@ -1,5 +1,5 @@
 import {
-  canSubmitReport, isOverdue, isoToLocalInput, localInputToIso, statusMoves,
+  canSubmitReport, fmtDuration, isOverdue, isoToLocalInput, localInputToIso, statusMoves,
 } from "./activityConfig";
 
 const OWN = { id: 1, assignedTo: 7, status: "Pending" };
@@ -74,5 +74,23 @@ describe("activityConfig", () => {
 
     // Assert
     expect(results).toEqual([true, false, false]);
+  });
+
+  it("formats the time between check-in and check-out", () => {
+    // Arrange
+    const start = "2026-10-21T09:00:00Z";
+
+    // Act
+    const results = [
+      fmtDuration(start, "2026-10-21T09:18:20Z"),
+      fmtDuration(start, "2026-10-21T11:00:00Z"),
+      fmtDuration(start, "2026-10-21T10:10:00Z"),
+      fmtDuration(start, null),
+      fmtDuration(start, "2026-10-21T08:00:00Z"),
+      fmtDuration("not a date", start),
+    ];
+
+    // Assert
+    expect(results).toEqual(["18 min", "2h", "1h 10m", null, null, null]);
   });
 });

@@ -11,12 +11,15 @@ const {
   TEST_PASSWORD: PASSWORD,
   userRow: fixtureUserRow,
   installFakeTokenStore,
+  cookieHeader,
+  cookieValue,
 } = require("../../test/helpers/authFixtures");
 
 const XHR = { "X-Requested-With": "XMLHttpRequest" };
 const ADMIN = {
   id: 21,
   company_id: 4,
+  company_name: "Medilife",
   role_id: 2,
   role_code: "ADMIN",
   role_name: "Admin",
@@ -27,14 +30,6 @@ let tokenStore;
 
 function userRow(overrides = {}) {
   return fixtureUserRow({ ...ADMIN, ...overrides });
-}
-
-function cookieHeader(response, name) {
-  return (response.headers["set-cookie"] || []).find((cookie) => cookie.startsWith(`${name}=`));
-}
-
-function cookieValue(response, name) {
-  return cookieHeader(response, name).split(";")[0];
 }
 
 function login(body = {}) {
@@ -69,7 +64,9 @@ describe("POST /api/v1/auth/login", () => {
     expect(response.body)
       .toMatchObject({ success: true, errorCode: null, message: "Login successful." });
     expect(response.body.data.user)
-      .toMatchObject({ id: 21, roleCode: "ADMIN", email: "admin@example.com" });
+      .toMatchObject({
+        id: 21, roleCode: "ADMIN", email: "admin@example.com", companyName: "Medilife",
+      });
     expect(JSON.stringify(response.body)).not.toMatch(/"password(Hash|Salt|Iterations)?"/i);
     ["wk_at", "wk_rt", "wk_session"].forEach((name) => {
       const cookie = cookieHeader(response, name);
@@ -110,7 +107,7 @@ describe("POST /api/v1/auth/login", () => {
   it("signs in and refreshes a SUPER_ADMIN who has no company", async () => {
     // Arrange
     const superAdmin = userRow({
-      id: 1, company_id: null, role_id: 1, role_code: "SUPER_ADMIN",
+      id: 1, company_id: null, company_name: null, role_id: 1, role_code: "SUPER_ADMIN",
     });
     userRepository.findActiveByEmail.mockResolvedValue(superAdmin);
     userRepository.findActiveById.mockResolvedValue(superAdmin);
@@ -125,7 +122,7 @@ describe("POST /api/v1/auth/login", () => {
     // Assert
     expect(loginResponse.status).toBe(200);
     expect(loginResponse.body.data.user)
-      .toMatchObject({ companyId: null, roleCode: "SUPER_ADMIN" });
+      .toMatchObject({ companyId: null, companyName: null, roleCode: "SUPER_ADMIN" });
     expect(refreshed.status).toBe(200);
     expect(tokenStore.map((t) => t.company_id)).toEqual([null, null]);
   });
@@ -197,7 +194,7 @@ describe("GET /api/v1/auth/me", () => {
 
     // Assert
     expect(response.status).toBe(200);
-    expect(response.body.data.user.id).toBe(21);
+    expect(response.body.data.user).toMatchObject({ id: 21, companyName: "Medilife" });
   });
 });
 
@@ -269,69 +266,5 @@ describe("POST /api/v1/auth/refresh", () => {
     // Assert
     expect(response.status).toBe(401);
     expect(response.body.errorCode).toBe("AUTH_REFRESH_INVALID");
-  });
-});
-
-describe("POST /api/v1/auth/logout", () => {
-  it("clears all cookies and revokes the token family, even without an access token", async () => {
-    // Arrange
-    const loginResponse = await login();
-
-    // Act
-    const response = await request(app)
-      .post("/api/v1/auth/logout")
-      .set(XHR)
-      .set("Cookie", cookieValue(loginResponse, "wk_rt"));
-
-    // Assert
-    expect(response.status).toBe(200);
-    expect(response.body).toMatchObject({ success: true, data: null, message: "Logged out." });
-    ["wk_at", "wk_rt", "wk_session"].forEach((name) => {
-      expect(cookieHeader(response, name)).toMatch(/Expires=Thu, 01 Jan 1970/);
-    });
-    expect(tokenStore[0].revoked_reason).toBe("LOGOUT");
-  });
-
-  it("still clears cookies and returns the error when revocation fails", async () => {
-    // Arrange
-    refreshTokenRepository.findByHash.mockRejectedValue(new Error("db down"));
-
-    // Act
-    const response = await request(app).post("/api/v1/auth/logout").set(XHR)
-      .set("Cookie", "wk_rt=abc");
-
-    // Assert
-    expect(response.status).toBe(500);
-    expect(cookieHeader(response, "wk_at")).toMatch(/Expires=Thu, 01 Jan 1970/);
-  });
-});
-
-describe("protected and unknown routes", () => {
-  it("returns 401 for GET /api/v1/companies without a cookie", async () => {
-    // Arrange / Act
-    const response = await request(app).get("/api/v1/companies");
-
-    // Assert
-    expect(response.status).toBe(401);
-    expect(response.body.errorCode).toBe("AUTH_REQUIRED");
-  });
-
-  it("serves /api/v1/health without authentication", async () => {
-    // Arrange / Act
-    const response = await request(app).get("/api/v1/health");
-
-    // Assert
-    expect(response.status).toBe(200);
-    expect(response.body.success).toBe(true);
-    expect(response.headers["x-powered-by"]).toBeUndefined();
-  });
-
-  it("returns 404 NOT_FOUND outside /api/v1", async () => {
-    // Arrange / Act
-    const response = await request(app).get("/api/companies");
-
-    // Assert
-    expect(response.status).toBe(404);
-    expect(response.body.errorCode).toBe("NOT_FOUND");
   });
 });

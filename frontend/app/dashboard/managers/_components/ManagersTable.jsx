@@ -2,10 +2,10 @@
 
 import RowButton from "@/components/RowButton";
 import PersonCell from "@/components/PersonCell";
-import InviteStatusPill from "@/components/invites/InviteStatusPill";
 import InviteRowActions from "@/components/invites/InviteRowActions";
 import { isPendingInvite } from "@/components/invites/inviteStatus";
 import { fmtDate } from "@/lib/format";
+import { AccountStatus } from "@/app/dashboard/employees/_components/PeopleListParts";
 import { managerName } from "./managerForm";
 
 const muted = (value) => value || <span className="wk-muted">—</span>;
@@ -26,11 +26,6 @@ function ManagerActions({ manager, handlers }) {
       <RowButton icon="visibility" label="View" onClick={() => handlers.onView(manager)} />
       <RowButton icon="edit" label="Edit" onClick={() => handlers.onEdit(manager)} />
       <RowButton
-        icon={manager.IsActive ? "block" : "check_circle"}
-        label={manager.IsActive ? "Deactivate" : "Activate"}
-        onClick={() => handlers.onToggle(manager)}
-      />
-      <RowButton
         icon="delete"
         label="Delete"
         danger
@@ -41,6 +36,7 @@ function ManagerActions({ manager, handlers }) {
 }
 
 // handlers: { onView, onEdit, onToggle, onDelete, onResend, onCancelInvite }.
+// The Status column holds the account switch (activate / deactivate).
 export default function ManagersTable({ managers, handlers }) {
   return (
     <div className="wk-table-wrap">
@@ -61,12 +57,12 @@ export default function ManagersTable({ managers, handlers }) {
           {managers.map((m) => (
             <tr key={m.Id}>
               <td><PersonCell name={managerName(m)} sub={m.Email} /></td>
-              <td>{muted(m.CompanyName)}</td>
-              <td>{muted(m.PhoneNumber)}</td>
+              <td className="wk-po-soft">{muted(m.CompanyName)}</td>
+              <td className="wk-po-soft">{muted(m.PhoneNumber)}</td>
               <td className="num">{m.EmployeeCount || 0}</td>
               <td className="num">{m.TaskCount || 0}</td>
-              <td><InviteStatusPill row={m} /></td>
-              <td>{muted(fmtDate(m.CreatedAtUtc))}</td>
+              <td><AccountStatus row={m} onToggle={handlers.onToggle} /></td>
+              <td className="wk-po-soft">{muted(fmtDate(m.CreatedAtUtc))}</td>
               <td className="col-actions"><ManagerActions manager={m} handlers={handlers} /></td>
             </tr>
           ))}

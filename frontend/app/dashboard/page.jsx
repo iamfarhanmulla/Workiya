@@ -6,52 +6,34 @@ import { useTerminology } from "@/hooks/useTerminology";
 import StaffDashboard from "./_components/StaffDashboard";
 import MyDay from "./_components/MyDay";
 import PlatformDashboard from "./_components/platform/PlatformDashboard";
-
-function greeting(hour) {
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
-}
-
-const TODAY_FORMAT = {
-  weekday: "long", day: "numeric", month: "short", year: "numeric",
-};
+import DashboardHeader from "./_components/staff/DashboardHeader";
+import { greeting } from "./_components/dashboardStats";
 
 export default function DashboardPage() {
   const user = useSelector(selectUser);
   const { t } = useTerminology();
-  const now = new Date();
-  const name = user?.firstName ? `, ${user.firstName}` : "";
+  const firstName = user?.firstName || "";
 
   // WorKiya's own admin sees every company at once.
   if (user?.roleCode === "SUPER_ADMIN") {
+    const name = firstName ? `, ${firstName}` : "";
     return (
       <div className="wk-app">
         <div className="wk-main">
-          <PlatformDashboard title={`${greeting(now.getHours())}${name}`} />
+          <PlatformDashboard title={`${greeting(new Date().getHours())}${name}`} />
         </div>
       </div>
     );
   }
 
+  // No role yet means the user is still loading: only the greeting until it is known.
+  // A field person's My day draws its own page head.
+  let body = <DashboardHeader crumb="Overview" firstName={firstName} />;
+  if (user?.roleCode === "EMPLOYEE") body = <MyDay t={t} />;
+  else if (user) body = <StaffDashboard t={t} roleCode={user.roleCode} firstName={firstName} />;
   return (
     <div className="wk-app">
-      <div className="wk-main">
-        <div className="wk-page-hd">
-          <div>
-            {/* Time-of-day text differs between the prerendered HTML and the browser. */}
-            <h1 className="wk-page-title" suppressHydrationWarning>
-              {`${greeting(now.getHours())}${name}`}
-            </h1>
-            <p className="wk-page-sub" suppressHydrationWarning>
-              {now.toLocaleDateString("en-IN", TODAY_FORMAT)}
-            </p>
-          </div>
-        </div>
-        {/* No role yet means the user is still loading; render nothing until it is known. */}
-        {user?.roleCode === "EMPLOYEE" && <MyDay t={t} />}
-        {user && user.roleCode !== "EMPLOYEE" && <StaffDashboard t={t} />}
-      </div>
+      <div className="wk-main">{body}</div>
     </div>
   );
 }

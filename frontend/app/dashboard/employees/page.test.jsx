@@ -107,7 +107,7 @@ describe("EmployeesPage", () => {
     await user.selectOptions(screen.getByLabelText("Company filter"), "6");
     const afterCompany = screen.getByText("Showing 1 of 2 employees");
     await user.selectOptions(screen.getByLabelText("Company filter"), "All");
-    await user.selectOptions(screen.getByLabelText("Status filter"), "Active");
+    await user.click(screen.getByRole("tab", { name: "Active" }));
 
     // Assert
     expect(afterCompany).toBeInTheDocument();
@@ -115,6 +115,10 @@ describe("EmployeesPage", () => {
     expect(within(table).getByText("Asha Rao")).toBeInTheDocument();
     expect(within(table).queryByText("ravi@x.in")).not.toBeInTheDocument();
     expect(screen.getByText("Waiting to accept")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Active" })).toHaveTextContent("1");
+    expect(screen.getByText("Directly under admin", { selector: ".wk-strip-label" }))
+      .toBeInTheDocument();
+    expect(screen.getByText("5 of 7")).toBeInTheDocument();
   });
 
   it("suggests a temporary password when adding, then creates the employee", async () => {
@@ -179,12 +183,12 @@ describe("EmployeesPage", () => {
     const user = await renderPage();
 
     // Act
-    await user.click(rowOf("asha@x.in").getByRole("button", { name: "Deactivate" }));
+    await user.click(rowOf("asha@x.in").getByRole("switch", { name: "Account active" }));
 
     // Assert
     expect(api.patch).toHaveBeenCalledWith("/employees/1/status", { isActive: 0 });
     expect(await screen.findByText("Employee deactivated.")).toBeInTheDocument();
-    expect(rowOf("ravi@x.in").getByRole("button", { name: "Activate" })).toBeInTheDocument();
+    expect(rowOf("ravi@x.in").getByRole("switch", { name: "Account active" })).not.toBeChecked();
   });
 
   it("deletes an employee after confirmation", async () => {

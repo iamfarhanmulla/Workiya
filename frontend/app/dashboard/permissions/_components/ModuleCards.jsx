@@ -1,12 +1,10 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import {
   MODULE_GROUPS, MODULE_ICONS, moduleSource, userLimitLabel,
 } from "@/lib/plans";
-
-function Icon({ name }) {
-  return <span className="material-symbols-outlined" aria-hidden="true">{name}</span>;
-}
+import { modulesLabel } from "../../plans/_components/usePlans";
 
 // The company's plan: what it includes, with Change plan and Reset to plan defaults.
 export function PlanStrip({
@@ -14,9 +12,11 @@ export function PlanStrip({
 }) {
   const included = modules.filter((m) => !m.core && m.inPlan).map((m) => m.name);
   return (
-    <section className="wk-plan-strip" aria-label="Plan">
-      <span className="wk-tile-icon"><Icon name="workspace_premium" /></span>
-      <div className="wk-plan-strip-main">
+    <section className="wk-card wk-ctl-planstrip" aria-label="Plan">
+      <span className="wk-tile wk-tile--lg wk-tile--acc" aria-hidden="true">
+        <Icon name="workspace_premium" size={20} />
+      </span>
+      <div className="wk-ctl-planstrip-main">
         <b>{`${plan.name} plan`}</b>
         <span>{[...included, userLimitLabel(plan)].join(", ")}</span>
       </div>
@@ -27,6 +27,7 @@ export function PlanStrip({
           onClick={onChangePlan}
           disabled={busy}
         >
+          <Icon name="swap_horiz" />
           Change plan
         </button>
         <button
@@ -35,6 +36,7 @@ export function PlanStrip({
           onClick={onReset}
           disabled={busy}
         >
+          <Icon name="restart_alt" />
           Reset to plan defaults
         </button>
       </div>
@@ -46,11 +48,11 @@ function ModuleCard({ module, onToggle, busy }) {
   const source = moduleSource(module);
   const switchId = `module-${module.key}`;
   return (
-    <div className="wk-module">
-      <span className={`wk-tile-icon${module.enabled ? "" : " wk-tile-icon--muted"}`}>
+    <div className={`wk-card wk-ctl-module${module.enabled ? "" : " is-off"}`}>
+      <span className={`wk-tile wk-tile--${module.enabled ? "acc" : "gr"}`} aria-hidden="true">
         <Icon name={MODULE_ICONS[module.key] || "extension"} />
       </span>
-      <div className="wk-module-main">
+      <div className="wk-ctl-module-main">
         <b>
           <label htmlFor={switchId}>{module.name}</label>
           {module.comingSoon && <span className="wk-tag">Coming soon</span>}
@@ -78,9 +80,12 @@ export function ModuleGroups({ modules, onToggle, busy }) {
     const list = modules.filter((m) => m.group === group.key);
     if (list.length === 0) return null;
     return (
-      <section key={group.key} aria-labelledby={`group-${group.key}`}>
-        <h2 className="wk-group-label" id={`group-${group.key}`}>{group.label}</h2>
-        <div className="wk-module-grid">
+      <section key={group.key} className="wk-ctl-group" aria-labelledby={`group-${group.key}`}>
+        <h2 className="wk-group-label" id={`group-${group.key}`}>
+          {group.label}
+          <span className="wk-ctl-group-n">{` · ${modulesLabel(list.length)}`}</span>
+        </h2>
+        <div className="wk-ctl-modules">
           {list.map((m) => <ModuleCard key={m.key} module={m} onToggle={onToggle} busy={busy} />)}
         </div>
       </section>

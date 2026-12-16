@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/apiClient";
+import Tabs from "@/components/Tabs";
+import { typeIcon } from "./clientTypeLook";
 
 // Clients per type for the tab counts; reloads with the list (version).
 // companyId: the company a SUPER_ADMIN chose (null for other roles).
@@ -23,30 +25,26 @@ export function useTypeCounts(version, enabled, companyId = null) {
   return counts;
 }
 
-// One tab per client type (Doctors / Chemists / Stockists …) with its count.
+export const CLIENT_TABS_ID = "client-type";
+
+// One tab per client type (Doctors / Chemists / Stockists …) with its icon and count.
+// Pair with tabPanelProps(CLIENT_TABS_ID, selectedId) on the list below the tabs.
 export default function ClientTabs({
   types, selectedId, counts, onSelect,
 }) {
+  const items = types.map((t) => ({
+    key: t.id,
+    label: t.plural,
+    icon: typeIcon(t),
+    count: Number(counts[t.id] || 0).toLocaleString("en-IN"),
+  }));
   return (
-    <div className="wk-tabs" role="tablist" aria-label="Client types" style={{ marginBottom: 14 }}>
-      {types.map((t) => {
-        const on = t.id === selectedId;
-        return (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            className="wk-tab"
-            aria-selected={on}
-            onClick={() => onSelect(t.id)}
-          >
-            {t.plural}
-            <span className={`wk-count${on ? " wk-count--primary" : ""}`}>
-              {Number(counts[t.id] || 0).toLocaleString("en-IN")}
-            </span>
-          </button>
-        );
-      })}
-    </div>
+    <Tabs
+      items={items}
+      active={selectedId}
+      onChange={onSelect}
+      label="Client types"
+      idPrefix={CLIENT_TABS_ID}
+    />
   );
 }

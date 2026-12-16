@@ -16,8 +16,8 @@ const NOT_ICONS = new Set(["wk_user"]);
 
 const DIRECT = [
   new RegExp(`material-symbols-outlined[^>]*>\\s*${NAME}\\s*<`, "g"),
-  new RegExp(`\\bicon\\w*=["']${NAME}["']`, "g"),
-  new RegExp(`\\bicon\\w*:\\s*["']${NAME}["']`, "g"),
+  new RegExp(`\\bicon(?!Tone)\\w*=["']${NAME}["']`, "g"),
+  new RegExp(`\\bicon(?!Tone)\\w*:\\s*["']${NAME}["']`, "g"),
   new RegExp(`Icon\\b[^>]*\\bname=["']${NAME}["']`, "g"),
   // Tuples of three or more: [icon, "Label", ...] and [..., "Label", icon].
   new RegExp(`\\[\\s*["']${NAME}["'],\\s*["'\`][A-Z$][^"'\`]*["'\`],`, "g"),
@@ -25,7 +25,7 @@ const DIRECT = [
 ];
 
 const EXPRESSIONS = [
-  /(?:\bicon\w*|Icon\b[^>]*\bname)=\{([^}]*)\}/g,
+  /(?:\bicon(?!Tone)\w*|Icon\b[^>]*\bname)=\{([^}]*)\}/g,
   /material-symbols-outlined[^>]*>\s*\{([^}]*)\}/g,
   /\b[A-Z_]*ICONS?\s*=\s*(?:Object\.freeze\()?\{([\s\S]*?)\}/g,
 ];
@@ -35,7 +35,7 @@ const SNAKE = /["']([a-z][a-z0-9]*(?:_[a-z0-9]+)+)["']/g;
 // Comments hold examples, not icons: drop whole-line and block comments first.
 const COMMENTS = /^\s*\/\/.*$|\/\*[\s\S]*?\*\//gm;
 
-function namesIn(source) {
+export function namesIn(source) {
   const src = source.replace(COMMENTS, "");
   const direct = DIRECT.flatMap((re) => [...src.matchAll(re)].map((m) => m[1]));
   const inExpr = EXPRESSIONS.flatMap((re) => [...src.matchAll(re)]

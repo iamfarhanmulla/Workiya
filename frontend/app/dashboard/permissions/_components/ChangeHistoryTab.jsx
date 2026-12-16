@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Pagination from "@/components/Pagination";
+import PersonCell from "@/components/PersonCell";
 import { EmptyState, LoadError, SkeletonRows } from "@/components/DataStates";
 import { getErrorMessage } from "@/lib/apiClient";
 import { ROLE_LABELS, whenLabel } from "@/lib/auditLog";
@@ -24,10 +25,45 @@ function useHistory(companyId, page) {
   return result.key === key ? result : { data: null, error: "" };
 }
 
+function HistoryTable({ items, companyName }) {
+  return (
+    <div className="wk-table-wrap">
+      <table className="wk-table">
+        <thead>
+          <tr>
+            <th scope="col">When</th>
+            <th scope="col">Who</th>
+            <th scope="col">What changed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <tr key={item.id}>
+              <td className="wk-nowrap">{whenLabel(item.performedAt)}</td>
+              <td>
+                <PersonCell
+                  name={item.actor.name}
+                  sub={item.actor.role && (ROLE_LABELS[item.actor.role] || item.actor.role)}
+                />
+              </td>
+              <td className="wk-ctl-wrap">{describeChange(item, companyName)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 // Permissions → Change history: who changed this company's Role access, newest first.
-export default function ChangeHistoryTab({ companyId, companies }) {
+// onTotal(total): tells the page how many changes there are, for the tab's count.
+export default function ChangeHistoryTab({ companyId, companies, onTotal }) {
   const [page, setPage] = useState(1);
   const { data, error } = useHistory(companyId, page);
+  const total = data?.total;
+  useEffect(() => {
+    if (total !== undefined && onTotal) onTotal(total);
+  }, [total, companyId]); // eslint-disable-line react-hooks/exhaustive-deps -- once per total
   const companyName = (id) => companies.find((c) => c.Id === id)?.Name || `company ${id}`;
   if (error) return <LoadError what="the history" detail={` ${error}`} />;
   if (!data) return <SkeletonRows rows={5} />;
@@ -41,34 +77,14 @@ export default function ChangeHistoryTab({ companyId, companies }) {
     );
   }
   return (
-    <section className="wk-card">
-      <div className="wk-table-wrap">
-        <table className="wk-table">
-          <thead>
-            <tr>
-              <th scope="col">When</th>
-              <th scope="col">Who</th>
-              <th scope="col">What changed</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map((item) => (
-              <tr key={item.id}>
-                <td className="wk-nowrap">{whenLabel(item.performedAt)}</td>
-                <td>
-                  <div className="wk-audit-who">
-                    <b>{item.actor.name}</b>
-                    {item.actor.role && (
-                      <span>{ROLE_LABELS[item.actor.role] || item.actor.role}</span>
-                    )}
-                  </div>
-                </td>
-                <td>{describeChange(item, companyName)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <section className="wk-card wk-ctl-card" aria-labelledby="perm-history-title">
+      <div className="wk-card-hd">
+        <div>
+          <h2 className="wk-card-title" id="perm-history-title">Change history</h2>
+          <p className="wk-card-sub">Who changed this company&apos;s role access, newest first</p>
+        </div>
       </div>
+      <HistoryTable items={data.items} companyName={companyName} />
       <Pagination page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
     </section>
   );

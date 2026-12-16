@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { SelectField } from "@/components/FormFields";
 import { MAX_ROWS, downloadTemplate } from "@/lib/peopleSheet";
+import Icon from "@/components/Icon";
 
 const ACCEPT = [
   ".xlsx",
@@ -20,7 +21,7 @@ const RULES = [
 export function FileIcon({ name }) {
   return (
     <span className="ic">
-      <span className="material-symbols-outlined" aria-hidden="true">{name}</span>
+      <Icon name={name} />
     </span>
   );
 }
@@ -45,7 +46,7 @@ export function DropZone({ onFile, busy, hint }) {
         take(e.dataTransfer.files);
       }}
     >
-      <span className="material-symbols-outlined big" aria-hidden="true">cloud_upload</span>
+      <Icon name="cloud_upload" size={40} className="big" />
       <b>{busy ? "Reading the file…" : "Drop your filled file here, or choose a file"}</b>
       <span className="hint">{hint ?? `.xlsx or .csv · up to ${MAX_ROWS} people per file`}</span>
       <input
@@ -83,7 +84,7 @@ function TemplateCard() {
         <span>Columns: First name, Last name, Email, Phone, Role, Manager email.</span>
       </div>
       <button type="button" className="wk-btn wk-btn--secondary" onClick={downloadTemplate}>
-        <span className="material-symbols-outlined" aria-hidden="true">download</span>
+        <Icon name="download" />
         Download template
       </button>
     </div>
@@ -111,7 +112,7 @@ export default function ImportUploadStep({ flow, companies, needsCompany }) {
       <ul className="wk-import-rules">
         {RULES.map((rule) => (
           <li key={rule}>
-            <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
+            <Icon name="check_circle" />
             {rule}
           </li>
         ))}

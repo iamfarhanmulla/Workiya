@@ -94,6 +94,33 @@ describe("AuditLogPage", () => {
     }));
   });
 
+  it("sums up the entries and shows each area, company and IP", async () => {
+    // Arrange / Act
+    await renderPage();
+
+    // Assert
+    const strip = within(screen.getByRole("region", { name: "Audit log summary" }));
+    expect(strip.getByText("Last 7 days")).toBeInTheDocument();
+    expect(strip.getByText("Failed sign-ins")).toBeInTheDocument();
+    const row = within(within(screen.getByRole("table")).getByText("Globex").closest("tr"));
+    expect(row.getByText("Companies & plans")).toHaveClass("wk-pill--warn");
+    expect(row.getByText("49.36.1.2")).toHaveClass("wk-mono");
+  });
+
+  it("filters by area with the chips", async () => {
+    // Arrange
+    const user = await renderPage();
+
+    // Act
+    await user.click(screen.getByRole("button", { name: "Companies & plans" }));
+
+    // Assert
+    await waitFor(() => expect(lastListQuery()).toMatchObject({ category: "PLATFORM" }));
+    expect(screen.getByRole("button", { name: "Companies & plans" }))
+      .toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("searches after a pause in typing", async () => {
     // Arrange
     const user = await renderPage();

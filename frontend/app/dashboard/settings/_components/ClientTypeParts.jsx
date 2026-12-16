@@ -1,6 +1,7 @@
 "use client";
 
 import { EmptyState } from "@/components/DataStates";
+import Icon from "@/components/Icon";
 import RowButton from "@/components/RowButton";
 
 const KIND = {
@@ -33,13 +34,13 @@ export function TypeList({
           aria-current={t.id === selectedId ? "true" : undefined}
           onClick={() => onSelect(t.id)}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">{t.icon || "label"}</span>
+          <Icon name={t.icon || "label"} size={19} />
           {t.singular}
           <span className="wk-type-count">{t.clientCount.toLocaleString("en-IN")}</span>
         </button>
       ))}
       <button type="button" className="wk-type-add" onClick={onAdd}>
-        <span className="material-symbols-outlined" aria-hidden="true">add</span>
+        <Icon name="add" size={19} />
         Add client type
       </button>
     </nav>

@@ -4,13 +4,14 @@ import { useState } from "react";
 import { ToastContainer } from "@/components/Toast";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { ListBody } from "@/components/DataStates";
+import Icon from "@/components/Icon";
 import ListToolbar from "@/components/ListToolbar";
 import PageHeader from "@/components/PageHeader";
+import StatStrip from "@/components/StatStrip";
 import { useHasModule } from "@/hooks/useHasModule";
-import StatTile from "@/components/StatTile";
 import Paged from "@/components/Paged";
 import InviteModal from "@/components/invites/InviteModal";
-import { PEOPLE_STATUS_OPTIONS, peopleCounts } from "@/components/invites/inviteStatus";
+import { peopleCounts } from "@/components/invites/inviteStatus";
 import ImportModal from "@/components/import/ImportModal";
 import NotSentBanner from "@/components/import/NotSentBanner";
 import TeamScopeNote from "@/components/people/TeamScopeNote";
@@ -18,28 +19,10 @@ import EmployeeFormModal from "./_components/EmployeeFormModal";
 import EmployeeViewModal from "./_components/EmployeeViewModal";
 import EmployeesTable from "./_components/EmployeesTable";
 import useEmployeesPage from "./_components/useEmployeesPage";
-import { employeeCounts } from "./_components/employeeForm";
+import { employeeCounts, employeeStrip } from "./_components/employeeForm";
+import { ListHead, StatusTabs } from "./_components/PeopleListParts";
 
 const ADMIN_ROLES = ["SUPER_ADMIN", "ADMIN"];
-
-function EmployeeStats({ employees }) {
-  const c = employeeCounts(employees);
-  const tiles = [
-    ["group", "Total employees", c.total, "All employees"],
-    ["check_circle", "Active", c.active, "Signed in and working"],
-    ["mark_email_unread", "Invited", c.invited, "Waiting to accept"],
-    ["cancel", "Inactive", c.inactive, "Deactivated"],
-  ];
-  return (
-    <div className="wk-kpis">
-      {tiles.map(([icon, label, value, foot]) => (
-        <StatTile key={label} icon={icon} label={label} value={value.toLocaleString()}>
-          <span className="wk-stat-foot">{foot}</span>
-        </StatTile>
-      ))}
-    </div>
-  );
-}
 
 function EmployeeFilters({ page }) {
   const { filters, setFilter } = page;
@@ -51,21 +34,13 @@ function EmployeeFilters({ page }) {
     onChange: setFilter("company"),
     options: page.companies.map((c) => ({ value: String(c.Id), label: c.Name })),
   };
-  const statusFilter = {
-    key: "status",
-    label: "Status filter",
-    allLabel: "All statuses",
-    value: filters.status,
-    onChange: setFilter("status"),
-    options: PEOPLE_STATUS_OPTIONS,
-  };
   return (
     <ListToolbar
       search={filters.search}
       onSearch={setFilter("search")}
       searchLabel="Search employees"
       placeholder="Name or email…"
-      filters={[companyFilter, statusFilter]}
+      filters={[companyFilter]}
     />
   );
 }
@@ -77,23 +52,23 @@ function HeaderActions({ page, onImport }) {
   return (
     <>
       <button type="button" className="wk-btn wk-btn--secondary" onClick={page.employees.reload}>
-        <span className="material-symbols-outlined" aria-hidden="true">refresh</span>
+        <Icon name="refresh" />
         Refresh
       </button>
       {isAdmin && (
         <button type="button" className="wk-btn wk-btn--secondary" onClick={page.openAdd}>
-          <span className="material-symbols-outlined" aria-hidden="true">key</span>
+          <Icon name="key" />
           Add with password
         </button>
       )}
       {isAdmin && canImport && (
         <button type="button" className="wk-btn wk-btn--secondary" onClick={onImport}>
-          <span className="material-symbols-outlined" aria-hidden="true">upload_file</span>
+          <Icon name="upload_file" />
           Import from Excel
         </button>
       )}
       <button type="button" className="wk-btn wk-btn--primary" onClick={page.invites.openInvite}>
-        <span className="material-symbols-outlined" aria-hidden="true">forward_to_inbox</span>
+        <Icon name="forward_to_inbox" />
         Invite employee
       </button>
     </>
@@ -172,9 +147,42 @@ function ImportParts({ page, importing, onClose }) {
   );
 }
 
+function EmployeeList({ page, actions, isManager }) {
+  return (
+    <section className="wk-card wk-results" aria-label="Employees">
+      <ListHead
+        title={isManager ? "Your team" : "Employee list"}
+        sub={isManager ? "Everyone who reports to you" : "Field employees who can sign in"}
+      >
+        <EmployeeFilters page={page} />
+      </ListHead>
+      <StatusTabs
+        rows={page.searched}
+        status={page.filters.status}
+        onStatus={page.setFilter("status")}
+        idPrefix="emp-status"
+        label="Employee status"
+      >
+        <ListBody
+          list={page.employees}
+          plural="employees"
+          shown={page.shown.length}
+          emptyTitle="No employees match your search"
+          emptyText="Try another name, email or status."
+        >
+          <Paged items={page.shown}>
+            {(rows) => <EmployeesTable employees={rows} actions={actions} />}
+          </Paged>
+        </ListBody>
+      </StatusTabs>
+    </section>
+  );
+}
+
 export default function EmployeesPage() {
   const page = useEmployeesPage();
   const [importing, setImporting] = useState(false);
+  const isManager = page.user?.roleCode === "MANAGER";
   const actions = {
     user: page.user,
     onView: page.openView,
@@ -184,30 +192,25 @@ export default function EmployeesPage() {
     onResend: page.invites.resend,
     onCancelInvite: page.invites.askCancel,
   };
+  const crumbs = [{ label: isManager ? "Team" : "People" }, { label: "Employees" }];
   return (
     <div className="wk-app">
       <div className="wk-main">
         <ToastContainer toasts={page.toasts} />
-        <PageHeader title="Employees" sub="Manage field employees and their assignments">
+        <PageHeader
+          title="Employees"
+          sub="Manage field employees and their assignments"
+          crumbs={crumbs}
+        >
           <HeaderActions page={page} onImport={() => setImporting(true)} />
         </PageHeader>
         <TeamScopeNote />
         <ImportParts page={page} importing={importing} onClose={() => setImporting(false)} />
-        <EmployeeStats employees={page.employees.items} />
-        <section className="wk-card wk-results" aria-label="Employees">
-          <EmployeeFilters page={page} />
-          <ListBody
-            list={page.employees}
-            plural="employees"
-            shown={page.shown.length}
-            emptyTitle="No employees match your search"
-            emptyText="Try another name, email or status."
-          >
-            <Paged items={page.shown}>
-              {(rows) => <EmployeesTable employees={rows} actions={actions} />}
-            </Paged>
-          </ListBody>
-        </section>
+        <StatStrip
+          label="Employee summary"
+          items={employeeStrip(employeeCounts(page.employees.items), page.employees.items)}
+        />
+        <EmployeeList page={page} actions={actions} isManager={isManager} />
         <EmployeeDialogs page={page} />
       </div>
     </div>

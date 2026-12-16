@@ -1,3 +1,4 @@
+import Icon from "@/components/Icon";
 import { ActiveState } from "@/components/PersonCell";
 import {
   EXPIRED, NOT_SENT, hasTemporaryPassword, inviteLabel, inviteState,
@@ -5,13 +6,14 @@ import {
 
 const LOOKS = {
   [EXPIRED]: ["wk-pill--missed", "timer_off"],
-  [NOT_SENT]: ["wk-pill--plain", "hourglass_top"],
+  [NOT_SENT]: ["wk-pill--neutral", "hourglass_top"],
 };
 
+// The icon marks the pill, so the plain variant drops the dot.
 function Pill({ tone, icon, children }) {
   return (
-    <span className={`wk-pill ${tone}`}>
-      <span className="material-symbols-outlined wk-icon--sm" aria-hidden="true">{icon}</span>
+    <span className={`wk-pill wk-pill--plain ${tone}`}>
+      <Icon name={icon} size={14} />
       {children}
     </span>
   );

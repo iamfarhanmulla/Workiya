@@ -1,16 +1,16 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useTerminology } from "@/hooks/useTerminology";
 import AccountActions from "./AccountActions";
-import { AccountState, RepChips } from "./AccountBits";
+import { AccountState, RepChips, TypeTile } from "./AccountBits";
 import { formatLocation } from "./accountForm";
-import { initials } from "../../activities/_components/activityConfig";
 
 function InfoRow({ icon, label, children }) {
   return (
     <div className="wk-account-card-row">
       <dt>
-        <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>
+        <Icon name={icon} size={16} />
         <span className="wk-sr">{label}</span>
       </dt>
       <dd>{children}</dd>
@@ -18,15 +18,16 @@ function InfoRow({ icon, label, children }) {
   );
 }
 
-export default function AccountCard({ account, canManage, handlers }) {
+// One client in the grid view. look: { icon, tone } of the client type.
+export default function AccountCard({
+  account, look, canManage, handlers,
+}) {
   const { t } = useTerminology();
   const location = formatLocation(account);
   return (
     <article className="wk-card wk-account-card">
       <div className="wk-account-card-top">
-        <span className="wk-avatar wk-avatar--lg wk-avatar--slate" aria-hidden="true">
-          {initials(account.name)}
-        </span>
+        <TypeTile look={look} size="lg" />
         <div className="wk-list-main">
           <h3 className="wk-account-card-name">{account.name}</h3>
           {account.email && <div className="wk-person-meta">{account.email}</div>}

@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import Modal from "@/components/Modal";
 import { ActiveState } from "@/components/PersonCell";
 import { fmtDate } from "@/lib/format";
@@ -27,7 +28,7 @@ export default function CompanyViewModal({ company, onClose, onEdit }) {
     <>
       <button type="button" className="wk-btn wk-btn--secondary" onClick={onClose}>Close</button>
       <button type="button" className="wk-btn wk-btn--primary" onClick={onEdit}>
-        <span className="material-symbols-outlined" aria-hidden="true">edit</span>
+        <Icon name="edit" />
         Edit company
       </button>
     </>
@@ -45,9 +46,7 @@ export default function CompanyViewModal({ company, onClose, onEdit }) {
         {detailRows(company).map((row) => (
           <div key={row.label}>
             <dt>
-              <span className="material-symbols-outlined wk-icon--sm" aria-hidden="true">
-                {row.icon}
-              </span>
+              <Icon name={row.icon} size={15} />
               {row.label}
             </dt>
             <dd>{row.val === "" || row.val == null ? "—" : row.val}</dd>

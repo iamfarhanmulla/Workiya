@@ -23,14 +23,8 @@ body { transition: background-color var(--duration-slow), color var(--duration-s
 :where(.wk-app a:hover) { text-decoration: underline; }
 :where(.wk-app) :where(b, strong) { font-weight: var(--weight-semibold); }
 
-/* Icons: Tabler SVGs (components/Icon.jsx) and, until every page moves over,
-   Google's .material-symbols-outlined font. */
+/* Icons: Tabler SVGs (components/Icon.jsx). */
 .wk-icon { flex-shrink: 0; vertical-align: middle; }
-.wk-icon--sm { font-size: 16px; font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20; }
-.wk-icon--lg { font-size: 24px; font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; }
-.wk-icon--fill { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 20; }
-svg.wk-icon--sm { width: 16px; height: 16px; }
-svg.wk-icon--lg { width: 24px; height: 24px; }
 
 .wk-mono { font-family: var(--font-mono); font-size: 0.95em; }
 .wk-muted { color: var(--color-text-muted); }

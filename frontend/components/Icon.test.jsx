@@ -2,7 +2,7 @@ import path from "node:path";
 import { render, screen } from "@testing-library/react";
 import Icon from "./Icon";
 import { FALLBACK_ICON, ICONS } from "./iconMap";
-import collectIconNames from "../test-utils/iconNames";
+import collectIconNames, { namesIn } from "../test-utils/iconNames";
 
 const root = () => path.join(__dirname, "..");
 
@@ -73,5 +73,16 @@ describe("Icon", () => {
 
     // Assert
     expect(expected.filter((n) => !names.has(n))).toEqual([]);
+  });
+
+  it("reads icon props but not iconTone props as icon names", () => {
+    // Arrange
+    const source = '<StatTile icon="groups" iconTone="ok" />; const t = { iconTone: "rd" };';
+
+    // Act
+    const names = namesIn(source);
+
+    // Assert
+    expect(names).toEqual(["groups"]);
   });
 });

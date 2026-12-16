@@ -105,7 +105,9 @@ describe("PermissionsPage", () => {
     // Assert
     expect(api.get).toHaveBeenCalledWith("/companies/7/modules");
     expect(screen.getByRole("combobox", { name: "Company" })).toHaveValue("7");
-    expect(screen.getByRole("heading", { name: "Core · always on" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Core · always on · 1 module" }))
+      .toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Modules" })).toHaveTextContent("Modules3");
     expect(screen.getByRole("switch", { name: "People & teams" })).toBeDisabled();
     expect(screen.getByText("Added for this company")).toBeInTheDocument();
     expect(screen.getByText("Coming soon")).toBeInTheDocument();

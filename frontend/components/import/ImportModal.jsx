@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Modal from "@/components/Modal";
 import FormError from "@/components/FormError";
+import Icon from "@/components/Icon";
 import ImportUploadStep from "./ImportUploadStep";
 import ImportCheckStep from "./ImportCheckStep";
 import ImportDoneStep from "./ImportDoneStep";
@@ -62,7 +63,7 @@ function Button({
       title={title}
       onClick={onClick}
     >
-      {icon && <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>}
+      {icon && <Icon name={icon} />}
       {children}
     </button>
   );

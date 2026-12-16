@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { ACTIVITY_STATUS } from "@/components/status";
 import { STATUSES } from "./activityConfig";
 
@@ -21,7 +22,7 @@ function ViewButtons({ view, onViewChange, isStaff }) {
           aria-pressed={view === v.value}
           onClick={() => onViewChange(v.value)}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">{v.icon}</span>
+          <Icon name={v.icon} />
           {v.title}
         </button>
       ))}
@@ -37,7 +38,7 @@ export default function ActivityToolbar({
   return (
     <div className="wk-toolbar wk-toolbar--bare">
       <div className="wk-input-wrap wk-toolbar-search">
-        <span className="material-symbols-outlined" aria-hidden="true">search</span>
+        <Icon name="search" />
         <input
           type="text"
           className="wk-input"

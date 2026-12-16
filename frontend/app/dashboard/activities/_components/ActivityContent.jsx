@@ -1,6 +1,7 @@
 "use client";
 
 import { SkeletonRows } from "@/components/DataStates";
+import Icon from "@/components/Icon";
 import Paged from "@/components/Paged";
 import ActivityBoard from "./ActivityBoard";
 import ActivityTable from "./ActivityTable";
@@ -13,7 +14,7 @@ function ActivityList({
   const emptyLabel = `No ${labels.activities.toLowerCase()} found.`;
   if (view === "list") {
     return (
-      <section className="wk-card wk-results" aria-label={labels.activities}>
+      <section className="wk-card wk-results wk-field-list" aria-label={labels.activities}>
         <Paged items={activities}>
           {(rows) => (
             <ActivityTable
@@ -62,7 +63,7 @@ export default function ActivityContent({
     <>
       {data.failed && (
         <div className="wk-banner wk-banner--danger">
-          <span className="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+          <Icon name="cloud_off" />
           <div role="alert">{`Failed to load ${labels.activities.toLowerCase()}.`}</div>
         </div>
       )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import Icon from "@/components/Icon";
 
 const WORDS = [
   "Tide", "Mango", "River", "Cedar", "Pearl", "Comet", "Maple", "Coral", "Lotus", "Amber",
@@ -55,11 +56,11 @@ export default function TempPasswordField({ value, onChange, onCopied }) {
           className="wk-btn wk-btn--secondary"
           onClick={() => onChange(suggestPassword())}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">autorenew</span>
+          <Icon name="autorenew" />
           New
         </button>
         <button type="button" className="wk-btn wk-btn--secondary" onClick={copy}>
-          <span className="material-symbols-outlined" aria-hidden="true">content_copy</span>
+          <Icon name="content_copy" />
           Copy
         </button>
       </div>

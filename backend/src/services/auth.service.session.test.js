@@ -253,7 +253,8 @@ describe("auth.service.me", () => {
     const user = await authService.me(11);
 
     // Assert
-    expect(user).toEqual(expect.objectContaining({ id: 11, roleName: "Manager" }));
+    expect(user)
+      .toEqual(expect.objectContaining({ id: 11, roleName: "Manager", companyName: "Globex" }));
     expect(user).not.toHaveProperty("passwordHash");
   });
 

@@ -36,10 +36,6 @@
 .wk-count--primary { background: var(--accent); color: var(--on-accent); }
 
 .wk-priority { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--color-text-secondary); }
-.wk-priority .material-symbols-outlined { font-size: 16px; }
-.wk-priority--high .material-symbols-outlined { color: var(--priority-high); }
-.wk-priority--medium .material-symbols-outlined { color: var(--priority-medium); }
-.wk-priority--low .material-symbols-outlined { color: var(--priority-low); }
 .wk-priority--high svg.wk-icon { color: var(--priority-high); }
 .wk-priority--medium svg.wk-icon { color: var(--priority-medium); }
 .wk-priority--low svg.wk-icon { color: var(--priority-low); }
@@ -72,7 +68,6 @@
 /* ---- Icon tiles (KPI cards, lists) with tones ----------------------------- */
 .wk-tile { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none; }
 .wk-tile svg.wk-icon { width: 19px; height: 19px; }
-.wk-tile .material-symbols-outlined { font-size: 19px; }
 .wk-tile--lg { width: 42px; height: 42px; border-radius: 12px; }
 .wk-tile--sm { width: 28px; height: 28px; border-radius: 9px; }
 .wk-tile--sm svg.wk-icon { width: 15px; height: 15px; }
@@ -86,7 +81,6 @@
 /* ---- Delta pills (KPI change) --------------------------------------------- */
 .wk-delta { display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; font-weight: var(--weight-semibold); padding: 2px 8px; border-radius: var(--radius-pill); }
 .wk-delta svg.wk-icon { width: 13px; height: 13px; }
-.wk-delta .material-symbols-outlined { font-size: 14px; }
 .wk-delta--up { background: var(--color-success-bg); color: var(--color-success-fg); }
 .wk-delta--down { background: var(--color-danger-bg); color: var(--color-danger-fg); }
 .wk-delta--flat { background: var(--color-surface-2); color: var(--color-text-secondary); }

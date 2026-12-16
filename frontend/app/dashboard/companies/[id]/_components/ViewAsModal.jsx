@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Icon from "@/components/Icon";
 import Modal, { ModalFooter } from "@/components/Modal";
 import FormError from "@/components/FormError";
 import { api, getErrorMessage } from "@/lib/apiClient";
@@ -80,7 +81,7 @@ export default function ViewAsModal({ company, onClose }) {
       <FormError message={view.error} />
       <ReasonField value={view.reason} onChange={view.setReason} />
       <div className="wk-banner wk-banner--warning" role="note">
-        <span className="material-symbols-outlined" aria-hidden="true">lock</span>
+        <Icon name="lock" size={20} />
         <span>Read-only for 30 minutes: nothing can be added, changed or deleted.</span>
       </div>
     </Modal>

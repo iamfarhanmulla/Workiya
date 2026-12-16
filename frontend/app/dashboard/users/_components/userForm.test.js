@@ -1,5 +1,6 @@
 import {
-  EMPTY_FORM, filterUsers, formProblem, managerOptions, toBody, toForm, userCounts, statusOf,
+  EMPTY_FORM, filterUsers, formProblem, managerOptions, roleTone, toBody, toForm, userCounts,
+  userViewCounts, statusOf,
 } from "./userForm";
 
 const USERS = [
@@ -161,5 +162,50 @@ describe("statusOf", () => {
     expect(filterUsers([{ Id: 9, PhoneNumber: "98765 43210", IsActive: true }], {
       ...ALL, search: "43210",
     }).map((u) => u.Id)).toEqual([9]);
+  });
+});
+
+describe("status tabs", () => {
+  const PEOPLE = [
+    { Id: 1, IsActive: true },
+    { Id: 2, InviteStatus: "Invited" },
+    { Id: 3, InviteStatus: "Expired" },
+    { Id: 4, IsActive: true, MustChangePassword: true },
+    { Id: 5, IsActive: false },
+  ];
+
+  it("counts every status tab, with all open invites under Invited", () => {
+    // Arrange / Act
+    const counts = userViewCounts(PEOPLE);
+
+    // Assert
+    expect(counts).toEqual({
+      All: 5, ACTIVE: 1, WAITING: 2, TEMP_PASSWORD: 1, INACTIVE: 1,
+    });
+  });
+
+  it("filters to every open invite, or to one exact status", () => {
+    // Arrange / Act
+    const waiting = filterUsers(PEOPLE, { ...ALL, status: "WAITING" });
+    const expired = filterUsers(PEOPLE, { ...ALL, status: "EXPIRED" });
+
+    // Assert
+    expect(waiting.map((u) => u.Id)).toEqual([2, 3]);
+    expect(expired.map((u) => u.Id)).toEqual([3]);
+  });
+});
+
+describe("roleTone", () => {
+  it.each([
+    [{ RoleCode: "ADMIN", RoleName: "Company Admin" }, "accent"],
+    [{ RoleName: "Manager" }, "info"],
+    [{ RoleCode: "EMPLOYEE" }, "neutral"],
+    [{ RoleName: "Auditor" }, "neutral"],
+  ])("gives each role its pill tone (%#)", (user, tone) => {
+    // Arrange / Act
+    const result = roleTone(user);
+
+    // Assert
+    expect(result).toBe(tone);
   });
 });

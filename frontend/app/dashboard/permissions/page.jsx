@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import PageHeader from "@/components/PageHeader";
+import Tabs, { tabPanelProps } from "@/components/Tabs";
 import { EmptyState, SkeletonRows } from "@/components/DataStates";
 import { useToast, ToastContainer } from "@/components/Toast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -11,12 +12,9 @@ import ModulesTab from "./_components/ModulesTab";
 import useCompanyModules from "./_components/useCompanyModules";
 import RoleAccessTab from "./_components/RoleAccessTab";
 import ChangeHistoryTab from "./_components/ChangeHistoryTab";
+import permissionTabs from "./_components/permissionTabs";
 
-const TABS = Object.freeze([
-  { key: "modules", label: "Modules" },
-  { key: "roles", label: "Role access" },
-  { key: "history", label: "Change history" },
-]);
+const CRUMBS = Object.freeze([{ label: "Platform" }, { label: "Permissions" }]);
 
 // The company a link asked for (/dashboard/permissions?company=7), if it is in the list.
 function companyFromLink(list) {
@@ -66,27 +64,8 @@ function CompanySelect({ companies, value, onChange }) {
   );
 }
 
-function Tabs({ value, onChange }) {
-  return (
-    <div className="wk-tabs" role="tablist" aria-label="Permissions">
-      {TABS.map((t) => (
-        <button
-          key={t.key}
-          type="button"
-          role="tab"
-          className="wk-tab"
-          aria-selected={value === t.key}
-          onClick={() => onChange(t.key)}
-        >
-          {t.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function TabBody({
-  tab, companyId, companies, notify, modules,
+  tab, companyId, companies, notify, modules, onHistoryTotal,
 }) {
   if (!companyId) return <SkeletonRows rows={4} tiles />;
   if (tab === "roles") {
@@ -94,7 +73,11 @@ function TabBody({
       <RoleAccessTab key={companyId} companyId={companyId} companies={companies} notify={notify} />
     );
   }
-  if (tab === "history") return <ChangeHistoryTab companyId={companyId} companies={companies} />;
+  if (tab === "history") {
+    return (
+      <ChangeHistoryTab companyId={companyId} companies={companies} onTotal={onHistoryTotal} />
+    );
+  }
   return <ModulesTab data={modules} />;
 }
 
@@ -104,30 +87,42 @@ export default function PermissionsPage() {
   const { toasts, notify } = useStableNotify(useToast());
   const [companyId, setCompanyId] = useState(null);
   const [tab, setTab] = useState("modules");
+  const [history, setHistory] = useState({ companyId: null, total: undefined });
   const allowed = user?.roleCode === "SUPER_ADMIN";
   const companies = useCompanies(allowed, (first) => setCompanyId((id) => id ?? first));
   const data = useCompanyModules(companyId, notify);
   if (user && user.roleCode !== "SUPER_ADMIN") {
     return <EmptyState icon="lock" title="Only WorKiya can change permissions" />;
   }
+  const historyTotal = history.companyId === companyId ? history.total : undefined;
   return (
     <div className="wk-app">
       <div className="wk-main">
         <ToastContainer toasts={toasts} />
         <PageHeader
+          crumbs={CRUMBS}
           title="Permissions"
           sub="What a company can use, and what each role can do in it"
         >
           <CompanySelect companies={companies} value={companyId} onChange={setCompanyId} />
         </PageHeader>
-        <Tabs value={tab} onChange={setTab} />
-        <TabBody
-          tab={tab}
-          companyId={companyId}
-          companies={companies}
-          notify={notify}
-          modules={data}
+        <Tabs
+          items={permissionTabs(data.view, historyTotal)}
+          active={tab}
+          onChange={setTab}
+          label="Permissions"
+          idPrefix="perm"
         />
+        <div className="wk-ctl-panel" {...tabPanelProps("perm", tab)}>
+          <TabBody
+            tab={tab}
+            companyId={companyId}
+            companies={companies}
+            notify={notify}
+            modules={data}
+            onHistoryTotal={(total) => setHistory({ companyId, total })}
+          />
+        </div>
       </div>
     </div>
   );

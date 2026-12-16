@@ -49,7 +49,7 @@ export const EMPTY_FORM = {
   ...EMPTY_ADMIN,
 };
 
-// view: the chip above the list (all / active / attention / inactive).
+// view: the tab above the list (all / active / attention / inactive).
 export const ALL_FILTERS = {
   search: "", plan: "All", industry: "All", module: "All", view: "all",
 };
@@ -61,14 +61,14 @@ const VIEWS = Object.freeze({
   inactive: (c) => !c.IsActive,
 });
 
-export const VIEW_CHIPS = Object.freeze([
+export const COMPANY_VIEWS = Object.freeze([
   { value: "all", label: "All" },
   { value: "active", label: "Active" },
   { value: "attention", label: "Needs attention" },
   { value: "inactive", label: "Inactive" },
 ]);
 
-// How many companies each chip shows.
+// How many companies each view tab shows.
 export function viewCounts(companies) {
   return Object.fromEntries(Object.entries(VIEWS)
     .map(([key, test]) => [key, companies.filter(test).length]));

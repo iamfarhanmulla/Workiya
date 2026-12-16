@@ -37,9 +37,8 @@
 :where(.wk-app) a.wk-menu-item { color: var(--color-text); }
 .wk-menu-item:hover, .wk-menu-item.is-active { background: var(--color-surface-2); text-decoration: none; }
 .wk-menu-item[aria-current="page"] { color: var(--accent-text); font-weight: var(--weight-semibold); }
-.wk-menu-item .material-symbols-outlined { font-size: 18px; color: var(--color-text-muted); }
 .wk-menu-item svg.wk-icon { color: var(--color-text-muted); }
-.wk-menu-item--danger, .wk-menu-item--danger .material-symbols-outlined, .wk-menu-item--danger svg.wk-icon { color: var(--color-danger-fg); }
+.wk-menu-item--danger, .wk-menu-item--danger svg.wk-icon { color: var(--color-danger-fg); }
 .wk-menu-head { padding: 8px 10px 10px; border-bottom: 1px solid var(--color-divider); margin-bottom: 6px; }
 .wk-menu-head-title { font-weight: var(--weight-semibold); }
 .wk-menu-head-sub { font-size: var(--text-xs); color: var(--color-text-muted); overflow-wrap: anywhere; }

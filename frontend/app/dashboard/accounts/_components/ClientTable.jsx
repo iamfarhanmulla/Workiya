@@ -1,8 +1,10 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useTerminology } from "@/hooks/useTerminology";
 import AccountActions from "./AccountActions";
-import { RepChips } from "./AccountBits";
+import { NameCell, RepChips } from "./AccountBits";
+import { typeLook } from "./clientTypeLook";
 
 // The first two filled custom field values, e.g. "General Physician · Shinde Clinic".
 function metaLine(account, fields) {
@@ -17,32 +19,32 @@ function Location({ account }) {
   const tagged = account.latitude !== null && account.longitude !== null;
   return (
     <span className={`wk-geo wk-geo--${tagged ? "tagged" : "untagged"}`}>
-      <span className="material-symbols-outlined" aria-hidden="true">
-        {tagged ? "verified" : "location_off"}
-      </span>
+      <Icon name={tagged ? "verified" : "location_off"} size={16} />
       {tagged ? "Tagged" : "Not tagged"}
     </span>
   );
 }
 
+// The client's category as a pill in the colour the company picked (Settings).
+function CategoryPill({ account }) {
+  if (!account.categoryName) return <span className="wk-muted">—</span>;
+  return (
+    <span className={`wk-cat wk-cat--${account.categoryColor || "slate"} wk-class-pill`}>
+      {account.categoryName}
+    </span>
+  );
+}
+
 function Row({
-  account, fields, canManage, handlers,
+  account, singular, fields, look, canManage, handlers,
 }) {
-  const meta = metaLine(account, fields);
   const place = [account.areaName, account.branchName].filter(Boolean).join(" · ");
   return (
     <tr>
       <td>
-        <div className="wk-person-name">{account.name}</div>
-        {meta && <div className="wk-person-meta">{meta}</div>}
+        <NameCell name={account.name} meta={metaLine(account, fields) || singular} look={look} />
       </td>
-      <td>
-        {account.categoryName ? (
-          <span className={`wk-cat wk-cat--${account.categoryColor || "slate"}`}>
-            {account.categoryName}
-          </span>
-        ) : <span className="wk-muted">—</span>}
-      </td>
+      <td><CategoryPill account={account} /></td>
       <td>{place || <span className="wk-muted">—</span>}</td>
       <td><RepChips account={account} /></td>
       <td>{account.phoneNumber || "—"}</td>
@@ -55,9 +57,10 @@ function Row({
 }
 
 // Clients of one type: category, area and HQ, who covers them and whether they are geo-tagged.
-// fields: the type's custom fields (the first two filled ones show under the name).
+// fields: the type's custom fields (the first two filled ones show under the name, else the
+// type's name); look: { icon, tone } of the type for the name tiles.
 export default function ClientTable({
-  items, singular, fields, canManage, handlers,
+  items, singular, fields, look = typeLook([], null), canManage, handlers,
 }) {
   const { t } = useTerminology();
   return (
@@ -79,7 +82,9 @@ export default function ClientTable({
             <Row
               key={account.id}
               account={account}
+              singular={singular}
               fields={fields}
+              look={look}
               canManage={canManage}
               handlers={handlers}
             />

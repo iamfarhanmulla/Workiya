@@ -69,18 +69,31 @@ describe("CompaniesPage", () => {
     expect(screen.getByText("Showing 1 of 2 companies")).toBeInTheDocument();
   });
 
-  it("shows only inactive companies from the chips", async () => {
+  it("shows only inactive companies from the view tabs", async () => {
     // Arrange
     const user = await renderPage();
 
     // Act
-    await user.click(screen.getByRole("button", { name: /^Inactive/ }));
+    await user.click(screen.getByRole("tab", { name: "Inactive" }));
 
     // Assert
-    const table = screen.getByRole("table");
-    expect(within(table).getByText("Blue Labs")).toBeInTheDocument();
-    expect(within(table).queryByText("Sunrise Pharma")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^All/ })).toHaveTextContent("2");
+    const table = within(screen.getByRole("tabpanel"));
+    expect(table.getByText("Blue Labs")).toBeInTheDocument();
+    expect(table.queryByText("Sunrise Pharma")).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Inactive" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "All" })).toHaveTextContent("2");
+  });
+
+  it("sums up companies and people above the list", async () => {
+    // Act
+    await renderPage();
+
+    // Assert
+    const strip = within(screen.getByRole("region", { name: "Companies at a glance" }));
+    expect(strip.getByText("People on WorKiya").parentElement).toHaveTextContent("15");
+    expect(strip.getByText("1 inactive")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Sunrise Pharma" }))
+      .toHaveAttribute("href", "/dashboard/companies/1");
   });
 
   it("asks for a name and the company admin when adding, then creates the company", async () => {

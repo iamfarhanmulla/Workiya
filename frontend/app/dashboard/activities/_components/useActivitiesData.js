@@ -110,19 +110,22 @@ export function usePickers(isStaff) {
   return pickers;
 }
 
+// Reports waiting for review: the first PAGE_SIZE rows and the server's total of them all.
 export function usePendingReviews() {
   const [token, setToken] = useState(0);
-  const [result, setResult] = useState({ key: null, items: [] });
+  const [result, setResult] = useState({ key: null, items: [], total: 0 });
   const key = String(token);
 
   useEffect(() => {
     let cancelled = false;
     api.get("/submissions", { params: { reviewStatus: "Pending", pageSize: PAGE_SIZE } })
       .then((res) => {
-        if (!cancelled) setResult({ key, items: itemsOf(res) });
+        if (cancelled) return;
+        const items = itemsOf(res);
+        setResult({ key, items, total: res.data?.data?.total ?? items.length });
       })
       .catch(() => {
-        if (!cancelled) setResult({ key, items: [] });
+        if (!cancelled) setResult({ key, items: [], total: 0 });
       });
     return () => {
       cancelled = true;
@@ -131,6 +134,7 @@ export function usePendingReviews() {
 
   return {
     items: result.items,
+    total: result.total,
     loading: result.key !== key,
     reload: () => setToken((n) => n + 1),
   };

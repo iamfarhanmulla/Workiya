@@ -1,1 +1,86 @@
-/* v2 styles for pages-org (owned by one workstream). */
+/* v2 styles for the organisation pages: Employees, Managers, Team structure, Territory,
+   Reports and Settings (prototype #ca-users, #ca-teams, #ca-settings). Prefix wk-po-. */
+
+/* ---- People lists (Employees, Managers) ----------------------------------- */
+.wk-po-list-hd {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 16px;
+  flex-wrap: wrap; padding: 18px 20px 14px;
+}
+.wk-po-list-hd > div:first-child { flex: 1 1 220px; min-width: 0; }
+.wk-po-list-hd .wk-toolbar { padding: 0; flex: 0 1 auto; }
+.wk-po-tabs { padding: 0 20px; margin-bottom: 14px; }
+.wk-po-status { display: inline-flex; align-items: center; gap: 10px; }
+.wk-po-soft { color: var(--color-text-secondary); }
+.wk-po-bad { color: var(--color-danger-fg); font-weight: var(--weight-semibold); }
+.wk-po-covered { display: inline-flex; align-items: center; gap: 8px; white-space: normal; }
+.wk-po-covered .wk-avatars { flex: none; }
+
+/* ---- Team structure: team cards (prototype .card.rc) ----------------------- */
+.wk-team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.wk-team-card { display: flex; flex-direction: column; padding: 20px; }
+.wk-team-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.wk-team-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.wk-team-name { margin: 14px 0 4px; font-size: 17px; font-weight: var(--weight-semibold); letter-spacing: -0.01em; }
+.wk-team-sub { margin: 0; font-size: 13px; color: var(--color-text-muted); }
+.wk-team-lead {
+  display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 12px;
+  border-radius: 12px; background: var(--color-surface-2);
+}
+.wk-team-ft {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: auto; padding-top: 16px; font-size: 13px;
+}
+.wk-team-lead + .wk-team-ft { margin-top: 16px; }
+.wk-team-chart { overflow-x: auto; }
+
+/* ---- Reports: legend, summary boxes and weekly bars ------------------------ */
+.wk-po-legend { display: flex; gap: 14px; align-items: center; font-size: 12.5px; color: var(--color-text-secondary); }
+.wk-po-key { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.wk-po-key--done { background: var(--data-1); }
+.wk-po-key--missed { background: var(--data-orange); }
+.wk-po-boxes { margin-bottom: 18px; }
+.wk-po-trend { display: flex; align-items: stretch; gap: 10px; height: 220px; }
+.wk-po-tcol { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.wk-po-tcol > b { font-size: 13px; font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+.wk-po-tcol > small { font-size: 12px; color: var(--color-text-muted); white-space: nowrap; }
+.wk-po-tstack {
+  flex: 1 1 auto; width: 100%; max-width: 44px; display: flex; flex-direction: column-reverse;
+  gap: 2px; border-bottom: 1px solid var(--color-border);
+}
+/* Stacked from the baseline up (completed, then missed); only the top end is rounded. */
+.wk-po-tbar { display: block; width: 100%; transform-origin: bottom; animation: wk-grow-y 0.8s var(--ease-out) backwards; }
+.wk-po-tbar:last-child { border-radius: 4px 4px 0 0; }
+.wk-po-tbar.is-done { background: var(--data-1); }
+.wk-po-tbar.is-missed { background: var(--data-orange); }
+.wk-po-tcol.is-now .wk-po-tbar.is-done {
+  background: repeating-linear-gradient(135deg, var(--accent) 0 9px, var(--accent-2) 9px 13px);
+}
+.wk-po-tcol.is-now > b { color: var(--accent-text); }
+.wk-po-meter-cell { min-width: 150px; }
+@media (max-width: 640px) {
+  .wk-po-boxes { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wk-po-trend { gap: 4px; }
+  .wk-po-tcol > b { font-size: 11px; }
+}
+
+/* ---- Settings: left section menu with the ink item ------------------------ */
+.wk-po-settings { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; }
+.wk-snav { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+.wk-snav-item {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px;
+  font-size: 13.5px; font-weight: var(--weight-medium); color: var(--color-text); text-decoration: none;
+}
+:where(.wk-app) a.wk-snav-item { color: var(--color-text); }
+.wk-snav-item svg.wk-icon { color: var(--color-text-muted); }
+.wk-snav-item:hover { background: var(--color-surface-2); text-decoration: none; }
+:where(.wk-app) a.wk-snav-item.is-active,
+.wk-snav-item.is-active { background: var(--ink); color: var(--on-ink); }
+.wk-snav-item.is-active svg.wk-icon { color: inherit; }
+.wk-snav-sep { border: 0; border-top: 1px solid var(--color-border); margin: 6px 0; }
+.wk-po-gap { margin-bottom: 14px; }
+.wk-po-foot { margin-top: 16px; }
+@media (max-width: 900px) {
+  .wk-po-settings { grid-template-columns: minmax(0, 1fr); }
+  .wk-snav { position: static; flex-direction: row; flex-wrap: wrap; }
+  .wk-snav-sep { display: none; }
+}

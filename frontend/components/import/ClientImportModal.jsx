@@ -10,6 +10,7 @@ import { useCompanyScope } from "@/hooks/companyScope";
 import {
   downloadClientProblems, downloadClientTemplate, MAX_CLIENT_ROWS,
 } from "@/lib/clientSheet";
+import Icon from "@/components/Icon";
 import { DropZone, FileIcon } from "./ImportUploadStep";
 import ClientCheckStep from "./ClientCheckStep";
 import useClientImport from "./useClientImport";
@@ -22,7 +23,7 @@ const fieldsForType = (fields, typeId) => fields
 function Rule({ children }) {
   return (
     <li>
-      <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
+      <Icon name="check_circle" />
       {children}
     </li>
   );
@@ -47,7 +48,7 @@ function UploadStep({
           <span>{`One sheet each: ${names}. Includes your fields and instructions.`}</span>
         </div>
         <button type="button" className="wk-btn wk-btn--secondary" onClick={template}>
-          <span className="material-symbols-outlined" aria-hidden="true">download</span>
+          <Icon name="download" />
           Download template
         </button>
       </div>
@@ -80,7 +81,7 @@ function DoneStep({ result }) {
   const left = [...result.notImported, ...result.skipped];
   return (
     <div className="wk-import-done">
-      <span className="material-symbols-outlined" aria-hidden="true">task_alt</span>
+      <Icon name="task_alt" />
       <h3>{`${num(result.imported)} clients imported`}</h3>
       {left.length > 0 && (
         <>
@@ -90,7 +91,7 @@ function DoneStep({ result }) {
             className="wk-btn wk-btn--secondary"
             onClick={() => downloadClientProblems(left)}
           >
-            <span className="material-symbols-outlined" aria-hidden="true">download</span>
+            <Icon name="download" />
             Download them with the reasons
           </button>
         </>
@@ -126,7 +127,7 @@ function Footer({ flow, onClose, onDone }) {
           disabled={ready === 0}
           onClick={flow.start}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">upload</span>
+          <Icon name="upload" />
           {`Import ${num(ready)} clients`}
         </button>
       )}
@@ -152,7 +153,7 @@ function StepBody({
   return <DoneStep result={flow.result} />;
 }
 
-// Import doctors / chemists / stockists (any client types) from one Excel file.
+// Import clients of every type the company uses from one Excel file.
 export default function ClientImportModal({ onClose, onDone }) {
   const setup = useCompanySetup();
   const { t } = useTerminology();

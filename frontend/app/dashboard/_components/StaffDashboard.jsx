@@ -1,179 +1,153 @@
 "use client";
 
 import Link from "next/link";
-import StatTile from "@/components/StatTile";
-import { LoadError, Meter, SkeletonRows } from "@/components/DataStates";
-import { fmtDateTime, initials } from "../activities/_components/activityConfig";
+import Icon from "@/components/Icon";
+import { EmptyState, LoadError, SkeletonRows } from "@/components/DataStates";
+import { useCan } from "@/hooks/useCan";
+import { useHasModule } from "@/hooks/useHasModule";
+import { byRep, summarize } from "./dashboardStats";
 import {
-  byRep, completionTone, summarize,
-} from "./dashboardStats";
-import {
-  REVIEW_PAGE_SIZE, TODAY_PAGE_SIZE, usePendingReviews, useTodayActivities,
+  REVIEW_PAGE_SIZE, TODAY_PAGE_SIZE, usePendingReviews, useStaffReports, useTodayActivities,
 } from "./useDashboardData";
+import DashboardHeader from "./staff/DashboardHeader";
+import DashCard from "./staff/DashCard";
+import FieldTimeline, { TimelineLegend } from "./staff/FieldTimeline";
+import ReportTiles from "./staff/ReportTiles";
+import ReviewQueue from "./staff/ReviewQueue";
+import StaffHero from "./staff/StaffHero";
+import StaffKpis from "./staff/StaffKpis";
+import TeamTable from "./staff/TeamTable";
 
-function KpiRow({ stats, reviewsTotal, plural }) {
-  const { byStatus, planned, completion } = stats;
+// Reports cards follow the same gating as the Reports menu entry.
+function useShowReports() {
+  const hasModule = useHasModule();
+  const can = useCan();
+  return hasModule("REPORTS") && can("REPORTS", "VIEW");
+}
+
+function headerDetail(today, reviews, people, plural) {
+  if (today.loading || today.failed) return "";
+  const who = `${people} ${people === 1 ? "person has" : "people have"} ${plural} today`;
+  return reviews.loading || reviews.failed ? who : `${who}, ${reviews.total} waiting for review`;
+}
+
+function TopCards({ data, words, labels }) {
+  const {
+    today, stats, people, reviews, reports, showReports,
+  } = data;
+  if (today.loading) return <SkeletonRows rows={1} tiles />;
   return (
-    <div className="wk-kpis">
-      <StatTile icon="event_note" label={`Planned ${plural}`} value={planned}>
-        <span className="wk-stat-foot">
-          {`${byStatus.Pending} pending · ${byStatus.InProgress} in progress`}
-        </span>
-      </StatTile>
-      <StatTile icon="task_alt" label="Completed" value={byStatus.Completed} total={planned}>
-        <Meter pct={completion} label={`${completion}% complete`} />
-      </StatTile>
-      <StatTile icon="rate_review" label="Waiting for review" value={reviewsTotal}>
-        <span className="wk-stat-foot"><Link href="/dashboard/activities">Review now</Link></span>
-      </StatTile>
-      <StatTile
-        icon="event_busy"
-        label="Missed"
-        value={byStatus.Missed}
-        tone={byStatus.Missed ? "danger" : undefined}
+    <div className={`wk-sd-top${showReports ? "" : " wk-sd-top--4"}`}>
+      <StaffHero
+        label={labels.hero}
+        stats={stats}
+        items={today.items}
+        people={people}
+        plural={words.plural}
+      />
+      <StaffKpis stats={stats} people={people} reviewsTotal={reviews.total} />
+      {showReports && <ReportTiles reports={reports} plural={words.plural} />}
+    </div>
+  );
+}
+
+function TodayCards({ data, words, labels }) {
+  const { today, reps, reviews } = data;
+  const more = reviews.total > REVIEW_PAGE_SIZE ? ` (showing newest ${REVIEW_PAGE_SIZE})` : "";
+  const empty = <EmptyState icon="event_busy" title={`No ${words.plural} due today`} />;
+  return (
+    <>
+      <div className="wk-sd-grid">
+        <DashCard
+          id="dash-timeline"
+          title="Field timeline"
+          sub={`Today, by person · each ${words.singular} when it was done or is due`}
+          action={<TimelineLegend />}
+        >
+          {today.loading && <SkeletonRows rows={4} />}
+          {!today.loading && (today.items.length
+            ? <div className="wk-card-bd"><FieldTimeline items={today.items} words={words} /></div>
+            : empty)}
+        </DashCard>
+        <DashCard
+          id="dash-reviews"
+          title="Waiting for review"
+          sub={`Newest first${more}`}
+          action={(
+            <Link href="/dashboard/activities" className="wk-lnk">
+              Open queue
+              <Icon name="arrow_forward" size={16} />
+            </Link>
+          )}
+        >
+          <ReviewQueue reviews={reviews} />
+        </DashCard>
+      </div>
+      <DashCard
+        id="dash-reps"
+        title={labels.team}
+        sub="Planned, done and missed per person · best completion first"
       >
-        <span className="wk-stat-foot">Due today and not done</span>
-      </StatTile>
-    </div>
+        {today.loading
+          ? <SkeletonRows rows={4} />
+          : <TeamTable reps={reps} plural={words.plural} repLabel={labels.rep} />}
+      </DashCard>
+    </>
   );
 }
 
-function RepRow({ rep }) {
-  return (
-    <tr>
-      <td>
-        <div className="wk-person">
-          <span className="wk-avatar wk-avatar--xs" aria-hidden="true">{initials(rep.name)}</span>
-          <span className="wk-person-name">{rep.name}</span>
-        </div>
-      </td>
-      <td className="num">{rep.planned}</td>
-      <td className="num">{rep.done}</td>
-      <td>
-        <Meter pct={rep.pct} tone={completionTone(rep.pct)} label={`${rep.pct}%`} showLabel />
-      </td>
-      <td className="num">{rep.missed}</td>
-    </tr>
-  );
-}
-
-function RepTable({ reps, plural, repLabel }) {
-  if (!reps.length) {
-    return (
-      <div className="wk-empty">
-        <div className="wk-empty-title">{`No ${plural} due today`}</div>
-        <div className="wk-empty-text">
-          Planned work for today will show here, person by person.
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="wk-table-wrap" style={{ borderTop: 0 }}>
-      <table className="wk-table">
-        <thead>
-          <tr>
-            <th>{repLabel}</th>
-            <th className="num">Planned</th>
-            <th className="num">Done</th>
-            <th style={{ width: "36%" }}>Completion</th>
-            <th className="num">Missed</th>
-          </tr>
-        </thead>
-        <tbody>
-          {reps.map((r) => <RepRow key={r.id} rep={r} />)}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function ReviewQueue({ reviews }) {
-  if (reviews.loading) return <SkeletonRows rows={3} />;
-  if (reviews.failed) return <LoadError what="reports" onRetry={reviews.reload} />;
-  if (!reviews.items.length) {
-    return (
-      <div className="wk-empty">
-        <div className="wk-empty-title">All caught up</div>
-        <div className="wk-empty-text">No reports are waiting for review.</div>
-      </div>
-    );
-  }
-  return (
-    <ul className="wk-list">
-      {reviews.items.map((s) => (
-        <li key={s.id} className="wk-list-row">
-          <span className="wk-avatar wk-avatar--xs" aria-hidden="true">
-            {initials(s.submittedByName)}
-          </span>
-          <div className="wk-list-main">
-            <div className="wk-person-name">{s.accountName || s.activityTitle}</div>
-            <div className="wk-person-meta">
-              {`${s.submittedByName} · ${fmtDateTime(s.submittedAtUtc)}`}
-            </div>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function CardHeader({
-  id, title, sub, children,
-}) {
-  return (
-    <div className="wk-card-hd">
-      <div>
-        <h2 className="wk-card-title" id={id}>{title}</h2>
-        <div className="wk-card-sub">{sub}</div>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-export default function StaffDashboard({ t }) {
+// The Company Admin's and the Manager's dashboard: today's plan against the clock, KPI
+// cards, the field timeline, the review queue and today per person. The API scopes every
+// list (a Manager sees their team), so one component serves both roles.
+export default function StaffDashboard({ t, roleCode, firstName }) {
+  const showReports = useShowReports();
   const today = useTodayActivities();
   const reviews = usePendingReviews(true);
-  const plural = t("activity.plural").toLowerCase();
-  const stats = summarize(today.items);
-  const more = reviews.total > REVIEW_PAGE_SIZE ? ` (showing newest ${REVIEW_PAGE_SIZE})` : "";
-
-  if (today.failed) {
-    return <LoadError what={`today's ${plural}`} onRetry={today.reload} />;
-  }
+  const reports = useStaffReports(showReports);
+  const manager = roleCode === "MANAGER";
+  const words = {
+    singular: t("activity.singular").toLowerCase(),
+    plural: t("activity.plural").toLowerCase(),
+  };
+  const labels = {
+    hero: manager ? `Team ${words.plural}` : `${t("activity.plural")} done`,
+    team: manager ? "Your team today" : `${t("rep.plural")} today`,
+    rep: t("rep.singular"),
+  };
+  const reps = byRep(today.items);
+  // People with work today; work nobody is assigned to is not a person.
+  const people = reps.filter((r) => r.id !== "unassigned").length;
+  const data = {
+    today, stats: summarize(today.items), reps, people, reviews, reports, showReports,
+  };
 
   return (
     <>
-      {today.loading
-        ? <SkeletonRows rows={1} tiles />
-        : <KpiRow stats={stats} reviewsTotal={reviews.total} plural={plural} />}
-      {today.total > today.items.length && (
-        <div className="wk-banner wk-banner--info" role="status">
-          <span className="material-symbols-outlined" aria-hidden="true">info</span>
-          <div>{`Counts use the first ${TODAY_PAGE_SIZE} of ${today.total} due today.`}</div>
-        </div>
+      <DashboardHeader
+        crumb={manager ? "My team" : "Overview"}
+        firstName={firstName}
+        detail={headerDetail(today, reviews, people, words.plural)}
+      >
+        {showReports && (
+          <Link href="/dashboard/reports" className="wk-btn wk-btn--soft">
+            <Icon name="bar_chart" />
+            Reports
+          </Link>
+        )}
+      </DashboardHeader>
+      {today.failed && <LoadError what={`today's ${words.plural}`} onRetry={today.reload} />}
+      {!today.failed && (
+        <>
+          {today.total > today.items.length && (
+            <div className="wk-banner wk-banner--info wk-sd-banner" role="status">
+              <Icon name="info" size={20} />
+              <div>{`Counts use the first ${TODAY_PAGE_SIZE} of ${today.total} due today.`}</div>
+            </div>
+          )}
+          <TopCards data={data} words={words} labels={labels} />
+          <TodayCards data={data} words={words} labels={labels} />
+        </>
       )}
-      <div className="wk-dash-grid">
-        <section className="wk-card" aria-labelledby="dash-reps">
-          <CardHeader
-            id="dash-reps"
-            title={`${t("rep.plural")} today`}
-            sub="Best completion first"
-          />
-          {today.loading
-            ? <SkeletonRows rows={4} />
-            : <RepTable reps={byRep(today.items)} plural={plural} repLabel={t("rep.singular")} />}
-        </section>
-        <section className="wk-card" aria-labelledby="dash-reviews">
-          <CardHeader id="dash-reviews" title="Waiting for review" sub={`Newest first${more}`}>
-            <Link href="/dashboard/activities" className="wk-btn wk-btn--ghost wk-btn--sm">
-              Open queue
-            </Link>
-          </CardHeader>
-          <ReviewQueue reviews={reviews} />
-        </section>
-      </div>
     </>
   );
 }

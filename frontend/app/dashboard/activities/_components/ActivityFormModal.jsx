@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Icon from "@/components/Icon";
 import { api, getErrorMessage } from "@/lib/apiClient";
 import { useActivityTypes } from "@/hooks/useActivityTypes";
 import Modal from "@/components/Modal";
@@ -111,7 +112,7 @@ export default function ActivityFormModal({
     <>
       <button type="button" className="wk-btn wk-btn--secondary" onClick={onClose}>Cancel</button>
       <button type="button" className="wk-btn wk-btn--primary" onClick={save} disabled={saving}>
-        <span className="material-symbols-outlined" aria-hidden="true">send</span>
+        <Icon name="send" />
         {saving ? "Saving…" : "Save"}
       </button>
     </>

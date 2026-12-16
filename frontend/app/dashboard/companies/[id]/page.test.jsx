@@ -6,6 +6,9 @@ import { api } from "@/lib/apiClient";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { goTo } from "@/lib/navigate";
 import CompanyPage from "./page";
+import {
+  MODULES, PAGE, answer, ok,
+} from "./_components/companyTestData";
 
 jest.mock("next/navigation", () => ({
   useParams: () => ({ id: "7" }),
@@ -19,90 +22,14 @@ jest.mock("@/lib/apiClient", () => ({
   },
 }));
 jest.mock("@/lib/navigate", () => ({ goTo: jest.fn() }));
+jest.mock("@/hooks/useTerminology", () => {
+  const labels = { "account.plural": "Doctors", "activity.plural": "Calls" };
+  return { useTerminology: () => ({ t: (key) => labels[key] || key, loading: false }) };
+});
 jest.mock("@/hooks/useCurrentUser", () => ({
   ...jest.requireActual("@/hooks/useCurrentUser"),
   useCurrentUser: jest.fn(),
 }));
-
-const ok = (data) => Promise.resolve({ data: { success: true, data } });
-
-const PAGE = {
-  company: {
-    Id: 7,
-    Name: "Medilife Pharma",
-    Key: "medilife",
-    City: "Pune",
-    Industry: "PHARMA",
-    Plan: "STARTUP",
-    PlanName: "Startup",
-    IsActive: true,
-    AdminState: "ACTIVE",
-    Health: "INVITED",
-    ContactEmail: "hello@medilife.test",
-    CreatedAtUtc: "2026-11-01T10:00:00Z",
-  },
-  stats: {
-    people: 48, clients: 120, visitsThisMonth: 310, lastSignInAt: null,
-  },
-  roles: { admins: 1, managers: 4, employees: 43 },
-  seats: { used: 48, limit: 50, left: 2 },
-  checklist: [
-    { key: "ADMIN_JOINED", done: false },
-    { key: "INDUSTRY_SET", done: true },
-    { key: "PEOPLE_ADDED", done: true },
-    { key: "CLIENTS_ADDED", done: true },
-    { key: "FIRST_VISIT", done: true },
-  ],
-};
-const MODULES = {
-  plan: {
-    code: "STARTUP", name: "Startup", pricePerUser: 149, userLimit: 50, modules: [],
-  },
-  modules: [],
-};
-const USERS_LIST = [
-  {
-    Id: 1,
-    CompanyId: 7,
-    FirstName: "Meera",
-    LastName: "Rao",
-    Email: "meera@medilife.test",
-    RoleName: "Admin",
-    IsActive: true,
-  },
-  {
-    Id: 2,
-    CompanyId: 8,
-    FirstName: "Other",
-    LastName: "Person",
-    Email: "o@x.test",
-    RoleName: "Employee",
-    IsActive: true,
-  },
-];
-const AUDIT = {
-  items: [{
-    id: 4,
-    performedAt: new Date().toISOString(),
-    eventType: "COMPANY_PLAN_CHANGED",
-    entityType: "CompanyModules",
-    company: { id: 7, name: "Medilife Pharma" },
-    actor: { name: "Farhan M.", role: "SUPER_ADMIN" },
-    oldValue: { plan: "STARTUP" },
-    newValue: { plan: "PROFESSIONAL" },
-  }],
-  total: 1,
-  pageSize: 15,
-};
-
-function answer(url) {
-  if (url === "/companies/7/overview") return ok(PAGE);
-  if (url === "/companies/7/modules") return ok(MODULES);
-  if (url === "/users") return ok(USERS_LIST);
-  if (url === "/audit-logs") return ok(AUDIT);
-  if (url === "/plans") return ok([{ code: "STARTUP", name: "Startup", isActive: true }]);
-  return ok([]);
-}
 
 async function renderPage() {
   const user = userEvent.setup();
@@ -118,18 +45,57 @@ describe("CompanyPage", () => {
     api.get.mockImplementation(answer);
   });
 
-  it("shows the company's numbers, setup checklist and details", async () => {
+  it("shows the company's profile, numbers, setup checklist and details", async () => {
     // Act
     await renderPage();
 
     // Assert
-    expect(screen.getByText("Pharma · Pune · Startup plan")).toBeInTheDocument();
-    expect(screen.getByText("Admin invited")).toBeInTheDocument();
-    expect(screen.getByText("310")).toBeInTheDocument();
+    const profile = within(screen.getByRole("region", { name: "Medilife Pharma" }));
+    expect(profile.getByText("Pharma · Pune")).toBeInTheDocument();
+    expect(profile.getByText("Startup")).toBeInTheDocument();
+    expect(profile.getByText("Admin invited")).toBeInTheDocument();
+    expect(profile.getByText("310").nextSibling).toHaveTextContent("Calls this month");
+    expect(profile.getByText("of 50 users")).toBeInTheDocument();
+    expect(profile.getByText("Doctors").nextSibling).toHaveTextContent("120");
+    expect(screen.getByRole("heading", { level: 1, name: "Company details" })).toBeInTheDocument();
+    const crumbs = within(screen.getByRole("navigation", { name: "Breadcrumb" }));
+    expect(crumbs.getByRole("link", { name: "Companies" }))
+      .toHaveAttribute("href", "/dashboard/companies");
+    expect(crumbs.getByText("Medilife Pharma")).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("4 of 5 done")).toBeInTheDocument();
     const admin = screen.getByText("Company Admin joined").closest("li");
     expect(within(admin).getByText("Not done yet")).toBeInTheDocument();
     expect(screen.getByText("1 admin · 4 managers · 43 employees")).toBeInTheDocument();
+  });
+
+  it("counts people, modules switched on and activity on the tabs", async () => {
+    // Act
+    await renderPage();
+
+    // Assert
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Activity" }))
+      .toHaveTextContent("1"));
+    expect(screen.getByRole("tab", { name: "People" })).toHaveTextContent("2");
+    expect(screen.getByRole("tab", { name: "Modules & access" })).toHaveTextContent("1");
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("switches an optional module from the overview and shows recent activity", async () => {
+    // Arrange
+    api.put.mockImplementation(() => ok(MODULES));
+    const user = await renderPage();
+    const leaves = await screen.findByRole("switch", { name: "Leaves" });
+
+    // Act
+    await user.click(leaves);
+
+    // Assert
+    expect(screen.queryByRole("switch", { name: "People" })).not.toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Territory" })).toBeChecked();
+    expect(api.put).toHaveBeenCalledWith("/companies/7/modules", { modules: { LEAVES: true } });
+    const recent = within(screen.getByRole("region", { name: "Recent activity" }));
+    expect(recent.getByText("Company plan changed")).toBeInTheDocument();
+    expect(recent.getByText("Plan STARTUP → PROFESSIONAL")).toBeInTheDocument();
   });
 
   it("lists only this company's people", async () => {
@@ -169,7 +135,9 @@ describe("CompanyPage", () => {
     await user.click(screen.getByRole("tab", { name: "Activity" }));
 
     // Assert
-    expect(await screen.findByText("Plan STARTUP → PROFESSIONAL")).toBeInTheDocument();
+    const panel = within(screen.getByRole("tabpanel"));
+    expect(await panel.findByText("Plan STARTUP → PROFESSIONAL")).toBeInTheDocument();
+    expect(panel.getByRole("button", { name: "View" })).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith("/audit-logs", { params: { companyId: 7, page: 1 } });
   });
 

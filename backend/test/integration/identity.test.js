@@ -60,6 +60,7 @@ describe("user.repository against PostgreSQL", () => {
     expect(toUserDto(row)).toEqual({
       id: 30,
       companyId: 2,
+      companyName: "Globex",
       roleId: 3,
       roleCode: "EMPLOYEE",
       roleName: "Employee",

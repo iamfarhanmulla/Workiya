@@ -1,6 +1,7 @@
 "use client";
 
 import RowButton from "@/components/RowButton";
+import Icon from "@/components/Icon";
 import { ActiveState } from "@/components/PersonCell";
 
 // A settings card: title, one-line description and an optional action on the right.
@@ -76,7 +77,7 @@ export function RowActions({ name, onEdit, onDelete }) {
 export function AddButton({ label, onClick }) {
   return (
     <button type="button" className="wk-btn wk-btn--primary wk-btn--sm" onClick={onClick}>
-      <span className="material-symbols-outlined" aria-hidden="true">add</span>
+      <Icon name="add" />
       {label}
     </button>
   );

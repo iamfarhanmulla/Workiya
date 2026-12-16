@@ -1,1 +1,146 @@
-/* v2 styles for pages-control (owned by one workstream). */
+/* ==========================================================================
+   WorKiya UI v2: Control pages (Super Admin) - Plans, Permissions, Audit log, System.
+   Prototype screens #sa-plans, #sa-perm, #sa-audit, #sa-sys. Every class is wk-ctl-*.
+   ========================================================================== */
+
+/* ---- Shared bits ----------------------------------------------------------- */
+/* A tab's content: the same 20px rhythm as .wk-main. */
+.wk-ctl-panel { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.wk-ctl-card { display: flex; flex-direction: column; min-width: 0; }
+.wk-ctl-card:hover { transform: none; box-shadow: var(--shadow-xs); }
+.wk-ctl-card .wk-card-sub { margin-top: 3px; }
+.wk-ctl-card > .wk-table-wrap { padding-bottom: 8px; }
+.wk-ctl-card > .wk-toolbar { padding-top: 0; }
+.wk-ctl-card > .wk-access-legend { justify-content: flex-start; gap: 18px; }
+.wk-ctl-wrap { white-space: normal; min-width: 220px; max-width: 480px; }
+.wk-ctl-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.wk-ctl-bar p { color: var(--color-text-secondary); }
+
+/* ---- Tick tiles (prototype .ck) --------------------------------------------- */
+.wk-ctl-ck {
+  width: 18px; height: 18px; border-radius: 5px; display: inline-grid; place-items: center;
+  vertical-align: middle; background: var(--data-1); color: #FFFFFF; border: 1.5px solid transparent;
+  transition: background var(--duration-fast), border-color var(--duration-fast);
+}
+.wk-ctl-ck svg.wk-icon { width: 13px; height: 13px; }
+.wk-ctl-ck.is-off { background: transparent; border-color: var(--color-border-strong); color: transparent; }
+[data-theme="dark"] .wk-ctl-ck { background: var(--accent); color: var(--on-accent); }
+[data-theme="dark"] .wk-ctl-ck.is-off { background: transparent; color: transparent; }
+
+/* A real checkbox laid over the tile: it keeps keyboard, label and checked state. */
+.wk-ctl-cki { position: relative; display: inline-grid; vertical-align: middle; }
+.wk-ctl-cki input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1;
+}
+.wk-ctl-cki input:disabled { cursor: not-allowed; }
+.wk-ctl-cki input:not(:checked) + .wk-ctl-ck { background: transparent; border-color: var(--color-border-strong); color: transparent; }
+.wk-ctl-cki input:hover:not(:disabled) + .wk-ctl-ck { box-shadow: 0 0 0 3px var(--accent-soft); }
+.wk-ctl-cki input:focus-visible + .wk-ctl-ck { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.wk-ctl-cki input:disabled + .wk-ctl-ck { opacity: 0.45; }
+
+/* ---- Matrix tables (prototype .mx): Modules by plan, Role access ---------- */
+.wk-ctl-mx td, .wk-ctl-mx th { text-align: center; }
+.wk-ctl-mx td:first-child, .wk-ctl-mx th:first-child { text-align: left; }
+.wk-ctl-mx thead th small { display: block; font-weight: var(--weight-medium); letter-spacing: 0; text-transform: none; }
+.wk-ctl-mx tbody th { font-weight: var(--weight-semibold); }
+.wk-ctl-mx tr.is-off td { text-align: left; }
+.wk-ctl-mx--sticky td:last-child { text-align: left; }
+.wk-ctl-mx-group td {
+  background: var(--color-surface-2); font-size: 12.5px; font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-secondary);
+}
+.wk-ctl-mx-group td svg.wk-icon { vertical-align: -3px; margin-right: 6px; }
+.wk-ctl-mx tbody tr.wk-ctl-mx-group:hover td { background: var(--color-surface-2); }
+.wk-ctl-mx-group-n { text-transform: none; letter-spacing: 0; font-weight: var(--weight-medium); color: var(--color-text-muted); }
+
+/* The module column stays put while the action columns scroll sideways. */
+.wk-ctl-mx--sticky thead th:first-child { position: sticky; left: 0; z-index: 2; }
+.wk-ctl-mx--sticky tbody th {
+  position: sticky; left: 0; z-index: 1; background: var(--color-surface);
+  box-shadow: 1px 0 0 var(--color-border); min-width: 200px;
+}
+
+/* ---- Plans (prototype .plan) ----------------------------------------------- */
+.wk-ctl-plans {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px;
+  padding-top: 12px; align-items: stretch;
+}
+.wk-ctl-plan { position: relative; display: flex; flex-direction: column; padding: 20px; }
+.wk-ctl-plan:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.wk-ctl-plan.is-featured { border: 2px solid var(--accent-text); padding: 19px; }
+.wk-ctl-plan.is-inactive { opacity: 0.7; }
+.wk-ctl-plan-rib {
+  position: absolute; top: -12px; left: 50%; transform: translateX(-50%); padding: 3px 10px;
+  border-radius: 7px; background: var(--data-1); color: #FFFFFF;
+  font-size: 11.5px; font-weight: var(--weight-bold); white-space: nowrap;
+}
+[data-theme="dark"] .wk-ctl-plan-rib { background: var(--accent); color: var(--on-accent); }
+.wk-ctl-plan h3 { margin: 14px 0 4px; font-size: 18px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wk-ctl-plan-desc { font-size: var(--text-sm); color: var(--color-text-muted); }
+.wk-ctl-plan-price { margin: 12px 0 2px; font-size: 34px; font-weight: var(--weight-bold); letter-spacing: -0.03em; line-height: 1.15; }
+.wk-ctl-plan-price small { font-size: 13px; font-weight: var(--weight-medium); letter-spacing: 0; color: var(--color-text-muted); }
+.wk-ctl-plan-list { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-direction: column; gap: 9px; font-size: 13.5px; }
+.wk-ctl-plan-list li { display: flex; gap: 8px; align-items: flex-start; }
+.wk-ctl-plan-list svg.wk-icon { flex: none; margin-top: 1px; color: var(--color-success-fg); }
+.wk-ctl-plan-list li.is-off, .wk-ctl-plan-list li.is-off svg.wk-icon { color: var(--color-text-muted); }
+.wk-ctl-plan-foot { margin-top: auto; padding-top: 18px; display: flex; justify-content: flex-end; }
+
+/* ---- Permissions: plan strip, module cards, role cards ------------------------ */
+.wk-ctl-planstrip { display: flex; align-items: center; gap: 14px; padding: 18px 20px; flex-wrap: wrap; }
+.wk-ctl-planstrip:hover { transform: none; box-shadow: var(--shadow-xs); }
+.wk-ctl-planstrip-main { flex: 1 1 220px; min-width: 0; }
+.wk-ctl-planstrip-main b { display: block; font-size: var(--text-md); }
+.wk-ctl-planstrip-main span { color: var(--color-text-muted); font-size: var(--text-sm); }
+
+.wk-ctl-group-n { text-transform: none; letter-spacing: 0; font-weight: var(--weight-medium); }
+.wk-ctl-modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.wk-ctl-module { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; }
+.wk-ctl-module:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.wk-ctl-module.is-off .wk-ctl-module-main b { color: var(--color-text-secondary); }
+.wk-ctl-module-main { flex: 1; min-width: 0; }
+.wk-ctl-module-main b { display: flex; align-items: center; gap: 8px; font-size: var(--text-base); }
+.wk-ctl-module-main p { margin: 2px 0 8px; color: var(--color-text-secondary); font-size: var(--text-sm); }
+.wk-ctl-module .wk-switch input { margin: 0; }
+
+.wk-ctl-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.wk-ctl-role {
+  display: flex; flex-direction: column; align-items: stretch; padding: 20px; text-align: left;
+  font: inherit; color: var(--color-text); cursor: pointer;
+}
+.wk-ctl-role:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.wk-ctl-role:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.wk-ctl-role[aria-pressed="true"] { border: 2px solid var(--accent-text); padding: 19px; background: var(--color-surface); }
+.wk-ctl-role-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+.wk-ctl-role-name { font-size: 17px; font-weight: var(--weight-semibold); margin-bottom: 6px; }
+.wk-ctl-role-text { min-height: 40px; color: var(--color-text-secondary); font-size: 13.5px; line-height: 1.45; }
+
+/* ---- Audit log --------------------------------------------------------------- */
+.wk-ctl-chips { padding: 0 20px 14px; }
+.wk-ctl-chips .wk-filter-chip svg.wk-icon { width: 16px; height: 16px; }
+.wk-ctl-co { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+/* --co: the company's steady colour (lib/companyTone). */
+.wk-ctl-co-dot {
+  width: 24px; height: 24px; border-radius: 7px; display: inline-grid; place-items: center; flex: none;
+  font-size: 10px; font-weight: var(--weight-bold); color: var(--co);
+  background: color-mix(in srgb, var(--co) 14%, transparent);
+}
+[data-theme="dark"] .wk-ctl-co-dot {
+  color: color-mix(in srgb, var(--co) 55%, #FFFFFF); background: color-mix(in srgb, var(--co) 30%, transparent);
+}
+.wk-ctl-action { white-space: normal; min-width: 240px; max-width: 440px; }
+.wk-ctl-action b { display: block; font-weight: var(--weight-medium); }
+.wk-ctl-action .wk-code-tag { margin-top: 4px; }
+
+/* ---- System -------------------------------------------------------------------- */
+.wk-ctl-kpis .wk-ctl-health { min-height: 0; }
+.wk-ctl-health > .wk-pill { justify-self: start; }
+.wk-ctl-health .wk-stat-value small { font-size: 15px; }
+.wk-ctl-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+
+@media (max-width: 1100px) {
+  .wk-ctl-split { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .wk-ctl-chips { padding: 0 16px 12px; }
+  .wk-ctl-mx--sticky tbody th { min-width: 150px; }
+}

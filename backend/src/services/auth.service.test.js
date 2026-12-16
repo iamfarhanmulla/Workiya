@@ -40,7 +40,9 @@ describe("auth.service.login", () => {
     });
 
     // Assert
-    expect(session.user).toMatchObject({ id: 11, roleCode: "MANAGER", email: "mgr@example.com" });
+    expect(session.user).toMatchObject({
+      id: 11, roleCode: "MANAGER", email: "mgr@example.com", companyName: "Globex",
+    });
     expect(session.user).not.toHaveProperty("password_hash");
     expect(session.isPersistent).toBe(false);
     expect(tokenService.verifyAccessToken(session.accessToken).sub).toBe("11");
@@ -175,7 +177,9 @@ describe("auth.service.login", () => {
   it("signs in a SUPER_ADMIN without a company and stores a NULL company_id", async () => {
     // Arrange
     userRepository.findActiveByEmail
-      .mockResolvedValue(userRow({ company_id: null, role_code: "SUPER_ADMIN" }));
+      .mockResolvedValue(userRow({
+        company_id: null, company_name: null, role_code: "SUPER_ADMIN",
+      }));
 
     // Act
     const session = await authService.login({
@@ -183,7 +187,8 @@ describe("auth.service.login", () => {
     });
 
     // Assert
-    expect(session.user).toMatchObject({ companyId: null, roleCode: "SUPER_ADMIN" });
+    expect(session.user)
+      .toMatchObject({ companyId: null, companyName: null, roleCode: "SUPER_ADMIN" });
     expect(refreshTokenRepository.insert.mock.calls[0][0].companyId).toBeNull();
     expect(tokenService.verifyAccessToken(session.accessToken).cid).toBeNull();
   });

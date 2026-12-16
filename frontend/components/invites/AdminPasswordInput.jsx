@@ -1,6 +1,7 @@
 "use client";
 
 import { TextField } from "@/components/FormFields";
+import Icon from "@/components/Icon";
 import TempPasswordField from "./TempPasswordField";
 
 // The password box of an admin's Add / Edit person form. Add: a suggested temporary password.
@@ -33,7 +34,7 @@ export default function AdminPasswordInput({
 export function TempPasswordNotice() {
   return (
     <div className="wk-banner wk-banner--warning">
-      <span className="material-symbols-outlined" aria-hidden="true">lock_reset</span>
+      <Icon name="lock_reset" />
       <span>
         At first sign-in they must choose a new password, so you won&apos;t know their real one.
       </span>

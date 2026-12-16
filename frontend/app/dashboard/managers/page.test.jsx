@@ -67,14 +67,17 @@ describe("ManagersPage", () => {
     mockGets();
   });
 
-  it("shows totals and filters by status", async () => {
+  it("shows totals and filters by the status tabs", async () => {
     // Arrange
     const user = await renderPage();
 
     // Act
-    await user.selectOptions(screen.getByLabelText("Status filter"), "Inactive");
+    await user.click(screen.getByRole("tab", { name: "Inactive" }));
 
     // Assert
+    expect(screen.getByRole("tab", { name: "Inactive" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Everyone" })).toHaveTextContent("2");
+    expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", "mgr-status-Inactive");
     expect(screen.getByText("Employees led").parentElement).toHaveTextContent("6");
     expect(screen.queryByText("venkat@x.in")).not.toBeInTheDocument();
     expect(screen.getByText("Showing 1 of 2 managers")).toBeInTheDocument();
@@ -140,7 +143,8 @@ describe("ManagersPage", () => {
     const user = await renderPage();
 
     // Act
-    await user.click(within(rowOf("venkat@x.in")).getByRole("button", { name: "Deactivate" }));
+    const account = within(rowOf("venkat@x.in")).getByRole("switch", { name: "Account active" });
+    await user.click(account);
 
     // Assert
     expect(api.patch).toHaveBeenCalledWith("/managers/1/status", { isActive: 0 });

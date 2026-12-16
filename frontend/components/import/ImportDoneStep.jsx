@@ -1,6 +1,7 @@
 "use client";
 
 import { downloadPasswords, downloadProblems } from "@/lib/peopleSheet";
+import Icon from "@/components/Icon";
 import { FileIcon } from "./ImportUploadStep";
 import { ACCESS } from "./usePeopleImport";
 
@@ -10,8 +11,8 @@ function ResultLine({
   return (
     <div>
       <span>
-        <span className="material-symbols-outlined" aria-hidden="true" style={{ color: tone }}>
-          {icon}
+        <span className="wk-import-res-ic" style={{ color: tone }}>
+          <Icon name={icon} />
         </span>
         {label}
       </span>
@@ -46,12 +47,12 @@ function PasswordsCard({ outcome, companyName, onDownloaded }) {
           <span>{`Name, email, role and temporary password for all ${count} people.`}</span>
         </div>
         <button type="button" className="wk-btn wk-btn--primary" onClick={download}>
-          <span className="material-symbols-outlined" aria-hidden="true">download</span>
+          <Icon name="download" />
           Download passwords
         </button>
       </div>
       <div className="wk-banner wk-banner--warning">
-        <span className="material-symbols-outlined" aria-hidden="true">warning</span>
+        <Icon name="warning" />
         <span>
           <b>You can download this file only now.</b>
           {" WorKiya keeps only scrambled passwords and can't show them again. "}
@@ -65,12 +66,12 @@ function PasswordsCard({ outcome, companyName, onDownloaded }) {
 
 function SkippedLine({ count, onDownload }) {
   return (
-    <ResultLine icon="block" tone="var(--color-danger, #B42318)" label="Rows skipped (problems)">
+    <ResultLine icon="block" tone="var(--color-danger-fg)" label="Rows skipped (problems)">
       <span>
         <b>{count}</b>
         {count > 0 && (
           <button type="button" className="wk-btn wk-btn--ghost wk-btn--sm" onClick={onDownload}>
-            <span className="material-symbols-outlined" aria-hidden="true">download</span>
+            <Icon name="download" />
             Download
           </button>
         )}
@@ -88,7 +89,7 @@ export default function ImportDoneStep({ flow, companyName, onDownloaded }) {
   return (
     <>
       <div className="wk-import-hero">
-        <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
+        <Icon name="check_circle" />
         <h3>{`${added} ${added === 1 ? "person" : "people"} added`}</h3>
         <p>
           {passwords
@@ -100,7 +101,11 @@ export default function ImportDoneStep({ flow, companyName, onDownloaded }) {
         <PasswordsCard outcome={outcome} companyName={companyName} onDownloaded={onDownloaded} />
       )}
       <div className="wk-import-res">
-        <ResultLine icon="group_add" tone="var(--color-success)" label="Managers + employees added">
+        <ResultLine
+          icon="group_add"
+          tone="var(--color-success-fg)"
+          label="Managers + employees added"
+        >
           <b>{`${outcome.managers} + ${outcome.employees}`}</b>
         </ResultLine>
         {sending && (

@@ -47,7 +47,7 @@ export default function ClientFilters({
   const shownAreas = filters.branchId
     ? areas.filter((a) => a.branchId === filters.branchId) : areas;
   return (
-    <div className="wk-toolbar wk-toolbar--bare" style={{ paddingTop: 0 }}>
+    <div className="wk-toolbar wk-toolbar--bare wk-field-filters">
       {territory && (
         <>
           <FilterSelect

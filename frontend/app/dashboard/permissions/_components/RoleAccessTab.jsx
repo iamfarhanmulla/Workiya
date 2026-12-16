@@ -1,44 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import Icon from "@/components/Icon";
 import Modal, { ModalFooter } from "@/components/Modal";
 import { SelectField } from "@/components/FormFields";
 import { LoadError, SkeletonRows } from "@/components/DataStates";
-import { ROLE_CHOICES } from "@/lib/permissions";
+import { roleLabel } from "@/lib/permissions";
 import AccessGrid, { AdminGrid } from "./AccessGrid";
+import RoleCards from "./RoleCards";
 import useRoleAccess from "./useRoleAccess";
 
-function RoleSwitch({ value, onChange }) {
-  return (
-    <div className="wk-seg" role="group" aria-label="Role">
-      {ROLE_CHOICES.map((r) => (
-        <button
-          key={r.value}
-          type="button"
-          aria-pressed={value === r.value}
-          onClick={() => onChange(r.value)}
-        >
-          {r.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Note({ role }) {
-  const text = role === "ADMIN"
-    ? "The Company Admin always has full access to the whole company. This cannot be changed."
-    : "Only modules switched on for this company can be set. “Team” means the person and "
-      + "everyone below them in Reports to.";
-  return (
-    <div className="wk-banner wk-banner--info" role="note">
-      <span className="material-symbols-outlined" aria-hidden="true">
-        {role === "ADMIN" ? "lock" : "info"}
-      </span>
-      <span>{text}</span>
-    </div>
-  );
-}
+const NOTES = Object.freeze({
+  ADMIN: "The Company Admin always has full access to the whole company. This cannot be changed.",
+  OTHER: "Tick a box to give a permission. Only modules switched on for this company can be set. "
+    + "“Team” means the person and everyone below them in Reports to.",
+});
 
 function CopyModal({
   companies, onCopy, onClose, busy,
@@ -76,12 +52,12 @@ function CopyModal({
 }
 
 // The rows the Save button sends: every module the role can have and the company has on.
-function changesOf(grid, draft) {
+export function changesOf(grid, draft) {
   return grid.modules.filter((m) => m.moduleEnabled && m.available)
     .map((m) => ({ key: m.key, actions: draft[m.key].granted, scope: draft[m.key].scope }));
 }
 
-function isDirty(grid, draft) {
+export function isDirty(grid, draft) {
   return grid.modules.some((m) => {
     const d = draft[m.key];
     return d && (d.scope !== m.scope || d.granted.length !== m.granted.length
@@ -89,53 +65,65 @@ function isDirty(grid, draft) {
   });
 }
 
-function Footer({ access, grid, onReset }) {
-  const dirty = isDirty(grid, access.draft);
+// Reset and Save, in the grid card's header (prototype).
+function GridActions({ access }) {
+  if (!access.grid) return null;
+  const dirty = isDirty(access.grid, access.draft);
   return (
-    <div className="wk-access-foot">
-      <div className="wk-access-legend">
-        <span><span className="wk-changed-dot" aria-hidden="true" />Changed from default</span>
-        <span><span className="wk-cell-na" aria-hidden="true" />Not used here</span>
-      </div>
-      <div className="wk-actions">
-        <button
-          type="button"
-          className="wk-btn wk-btn--secondary"
-          disabled={access.busy}
-          onClick={onReset}
-        >
-          Reset to defaults
-        </button>
-        <button
-          type="button"
-          className="wk-btn wk-btn--primary"
-          disabled={access.busy || !dirty}
-          onClick={() => access.save(changesOf(grid, access.draft))}
-        >
-          <span className="material-symbols-outlined" aria-hidden="true">save</span>
-          {access.busy ? "Saving…" : "Save changes"}
-        </button>
-      </div>
+    <div className="wk-actions">
+      <button
+        type="button"
+        className="wk-btn wk-btn--secondary wk-btn--sm"
+        disabled={access.busy}
+        onClick={access.reset}
+      >
+        <Icon name="restart_alt" />
+        Reset to defaults
+      </button>
+      <button
+        type="button"
+        className="wk-btn wk-btn--primary wk-btn--sm"
+        disabled={access.busy || !dirty}
+        onClick={() => access.save(changesOf(access.grid, access.draft))}
+      >
+        <Icon name="check" />
+        {access.busy ? "Saving…" : "Save changes"}
+      </button>
     </div>
   );
 }
 
-function RoleGrid({ access, role, onReset }) {
-  if (access.error) {
-    return <LoadError what="the access" detail={` ${access.error}`} onRetry={access.reload} />;
-  }
-  if (access.loading || !access.grid) return <SkeletonRows rows={6} />;
+function Legend() {
   return (
-    <>
-      <AccessGrid
-        grid={access.grid}
-        draft={access.draft}
-        onChange={access.setRow}
-        disabled={access.busy}
-        roleLabel={role === "EMPLOYEE" ? "employees" : "managers"}
-      />
-      <Footer access={access} grid={access.grid} onReset={onReset} />
-    </>
+    <div className="wk-card-ft wk-access-legend">
+      <span><span className="wk-changed-dot" aria-hidden="true" />Changed from default</span>
+      <span><span className="wk-cell-na" aria-hidden="true" />Not used here</span>
+    </div>
+  );
+}
+
+function GridBody({ access, role }) {
+  if (role === "ADMIN") {
+    return <AdminGrid modules={(access.grid?.modules || []).filter((m) => m.moduleEnabled)} />;
+  }
+  if (access.error) {
+    return (
+      <div className="wk-card-bd">
+        <LoadError what="the access" detail={` ${access.error}`} onRetry={access.reload} />
+      </div>
+    );
+  }
+  if (access.loading || !access.grid) {
+    return <div className="wk-card-bd"><SkeletonRows rows={6} /></div>;
+  }
+  return (
+    <AccessGrid
+      grid={access.grid}
+      draft={access.draft}
+      onChange={access.setRow}
+      disabled={access.busy}
+      roleLabel={role === "EMPLOYEE" ? "employees" : "managers"}
+    />
   );
 }
 
@@ -147,16 +135,25 @@ export default function RoleAccessTab({ companyId, companies, notify }) {
   const others = companies.filter((c) => c.Id !== companyId);
   return (
     <>
-      <div className="wk-access-bar">
-        <RoleSwitch value={role} onChange={setRole} />
+      <div className="wk-ctl-bar">
+        <p>Pick a role to see what it can do in this company.</p>
         <button type="button" className="wk-btn wk-btn--secondary" onClick={() => setCopying(true)}>
+          <Icon name="content_copy" />
           Copy from another company
         </button>
       </div>
-      <Note role={role} />
-      {role === "ADMIN"
-        ? <AdminGrid modules={(access.grid?.modules || []).filter((m) => m.moduleEnabled)} />
-        : <RoleGrid access={access} role={role} onReset={access.reset} />}
+      <RoleCards value={role} onChange={setRole} />
+      <section className="wk-card wk-ctl-card" aria-labelledby="role-access-title">
+        <div className="wk-card-hd">
+          <div>
+            <h2 className="wk-card-title" id="role-access-title">{`${roleLabel(role)} access`}</h2>
+            <p className="wk-card-sub">{role === "ADMIN" ? NOTES.ADMIN : NOTES.OTHER}</p>
+          </div>
+          {role !== "ADMIN" && <GridActions access={access} />}
+        </div>
+        <GridBody access={access} role={role} />
+        <Legend />
+      </section>
       {copying && (
         <CopyModal
           companies={others}

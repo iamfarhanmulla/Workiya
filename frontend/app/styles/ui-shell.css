@@ -26,7 +26,7 @@
 :where(.wk-app) a.wk-brand, .wk-brand:hover { color: #FFFFFF; text-decoration: none; }
 .wk-logo { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-weight: 800; font-size: 19px; flex: none; }
 .wk-brand-name { font-size: 21px; font-weight: var(--weight-bold); letter-spacing: -0.02em; color: #FFFFFF; }
-.wk-brand-tag { max-width: 64px; line-height: 1.25; flex: none; font-size: 10px; font-weight: var(--weight-bold); letter-spacing: 0.1em; text-transform: uppercase; background: var(--accent); color: var(--on-accent); padding: 2px 7px; border-radius: 6px; }
+.wk-brand-tag { width: min-content; line-height: 1.25; flex: none; font-size: 10px; font-weight: var(--weight-bold); letter-spacing: 0.1em; text-transform: uppercase; background: var(--accent); color: var(--on-accent); padding: 2px 7px; border-radius: 6px; }
 
 .wk-org { display: flex; align-items: center; gap: 10px; background: var(--sidebar-bg-2); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; min-width: 0; }
 .wk-org-icon { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-weight: var(--weight-bold); font-size: 12px; color: #FFFFFF; background: #1E8A6E; flex: none; }

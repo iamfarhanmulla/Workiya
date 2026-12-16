@@ -5,8 +5,9 @@ import AccountActions from "./AccountActions";
 import { AccountState, NameCell, RepChips } from "./AccountBits";
 import { formatLocation } from "./accountForm";
 
+// The list view for companies without client types. look: { icon, tone } for the name tiles.
 export default function AccountTable({
-  items, singular, canManage, handlers,
+  items, singular, look, canManage, handlers,
 }) {
   const { t } = useTerminology();
   return (
@@ -25,7 +26,7 @@ export default function AccountTable({
         <tbody>
           {items.map((account) => (
             <tr key={account.id}>
-              <td><NameCell account={account} /></td>
+              <td><NameCell name={account.name} meta={account.email} look={look} /></td>
               <td>{formatLocation(account, ["city", "country"]) || "—"}</td>
               <td>{account.phoneNumber || "—"}</td>
               <td><RepChips account={account} /></td>

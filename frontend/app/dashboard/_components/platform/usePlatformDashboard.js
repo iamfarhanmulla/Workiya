@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import useLoad from "@/hooks/useLoad";
 import useRecordList from "@/hooks/useRecordList";
 import { getErrorMessage } from "@/lib/apiClient";
 import { getOverview, resendInvite } from "@/lib/platform";
+import { listPlans } from "@/lib/plans";
 
 // The overview (totals, weekly visits, recent changes), loaded again with reload().
 function useOverview() {
@@ -28,13 +30,16 @@ function useOverview() {
 }
 
 // Everything the Super Admin dashboard shows. notify(message, type): the page's toast.
+// plans: only for the estimated revenue, so a failure there just leaves that card out.
 export default function usePlatformDashboard(notify) {
   const overview = useOverview();
   const companies = useRecordList("/companies");
+  const plans = useLoad(listPlans, "plans", "Could not load the plans.");
   const [busyKey, setBusyKey] = useState(null);
   const reloadAll = () => {
     overview.reload();
     companies.reload();
+    plans.reload();
   };
   const resend = async (key, userId) => {
     setBusyKey(key);
@@ -49,6 +54,6 @@ export default function usePlatformDashboard(notify) {
     }
   };
   return {
-    overview, companies, reloadAll, resend, busyKey,
+    overview, companies, plans, reloadAll, resend, busyKey,
   };
 }

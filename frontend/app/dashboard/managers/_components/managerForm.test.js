@@ -1,5 +1,5 @@
 import {
-  EMPTY_FORM, filterManagers, formProblem, managerCounts, managerName, toBody,
+  EMPTY_FORM, filterManagers, formProblem, managerCounts, managerName, managerStrip, toBody,
 } from "./managerForm";
 
 const ALL = { search: "", company: "All", status: "All" };
@@ -58,5 +58,23 @@ describe("managerForm", () => {
     expect(managerCounts(MANAGERS)).toEqual({
       total: 2, active: 1, inactive: 1, invited: 0, notSent: 0, employees: 3,
     });
+  });
+});
+
+describe("managerStrip", () => {
+  it("sums managers, the people they lead, open invites and the inactive", () => {
+    // Arrange
+    const invited = { Id: 3, InviteStatus: "Invited", IsActive: true };
+    const rows = [...MANAGERS, invited];
+
+    // Act
+    const items = managerStrip(managerCounts(rows), rows);
+
+    // Assert
+    expect(items.map((i) => [i.label, i.value])).toEqual([
+      ["Managers", 3], ["Employees led", 3], ["Open invites", 1], ["Inactive", 1],
+    ]);
+    expect(items[0].note).toBe("1 active");
+    expect(items[2]).toMatchObject({ note: "Waiting to accept", noteTone: undefined });
   });
 });

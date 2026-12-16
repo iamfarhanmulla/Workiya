@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ToastContainer } from "@/components/Toast";
 import Dropdown from "@/components/Dropdown";
+import Icon from "@/components/Icon";
 import InviteModal from "@/components/invites/InviteModal";
 import ImportModal from "@/components/import/ImportModal";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -11,35 +12,16 @@ import { ConfirmModal } from "@/components/ConfirmModal";
 import { ListBody } from "@/components/DataStates";
 import ListToolbar from "@/components/ListToolbar";
 import PageHeader from "@/components/PageHeader";
-import StatTile from "@/components/StatTile";
 import Paged from "@/components/Paged";
+import Tabs, { tabPanelProps } from "@/components/Tabs";
 import UserFormModal from "./_components/UserFormModal";
+import UserStats from "./_components/UserStats";
 import UsersTable from "./_components/UsersTable";
 import useUsersPage from "./_components/useUsersPage";
-import { STATUS_OPTIONS, userCounts } from "./_components/userForm";
+import { USER_VIEWS, userViewCounts } from "./_components/userForm";
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-
-function UserStats({ users }) {
-  const c = userCounts(users);
-  const tiles = [
-    ["group", "All users", c.total, `in ${plural(c.companies, "company", "companies")}`],
-    ["supervisor_account", "Admins & managers", c.admins + c.managers,
-      `${plural(c.admins, "admin", "admins")} · ${plural(c.managers, "manager", "managers")}`],
-    ["schedule_send", "Waiting to join", c.waiting, c.expired > 0
-      ? `invited, no password yet · ${c.expired} expired` : "invited, no password yet"],
-    ["key", "Temporary password", c.tempPassword, "must change it at sign-in"],
-  ];
-  return (
-    <div className="wk-kpis">
-      {tiles.map(([icon, label, value, foot]) => (
-        <StatTile key={label} icon={icon} label={label} value={value}>
-          <span className="wk-stat-foot">{foot}</span>
-        </StatTile>
-      ))}
-    </div>
-  );
-}
+const TABS_ID = "users-view";
+const CRUMBS = [{ label: "People" }, { label: "Users" }];
 
 function UserFilters({ page }) {
   const { filters, setFilter } = page;
@@ -67,20 +49,26 @@ function UserFilters({ page }) {
           onChange: setFilter("role"),
           options: page.roles.map((r) => ({ value: r.Name, label: r.Name })),
         },
-        {
-          key: "status",
-          label: "Status filter",
-          allLabel: "Any status",
-          value: filters.status,
-          onChange: setFilter("status"),
-          options: STATUS_OPTIONS,
-        },
       ]}
     />
   );
 }
 
-function UserResults({ page }) {
+// Everyone / Active / Invited / Temporary password / Inactive, each with its count.
+function StatusTabs({ page }) {
+  const counts = userViewCounts(page.users.items);
+  return (
+    <Tabs
+      label="Show users"
+      idPrefix={TABS_ID}
+      active={page.filters.status}
+      onChange={page.setFilter("status")}
+      items={USER_VIEWS.map((v) => ({ key: v.value, label: v.label, count: counts[v.value] }))}
+    />
+  );
+}
+
+function UserResults({ page, sub }) {
   const actions = {
     onEdit: page.openEdit,
     onDelete: page.askDelete,
@@ -88,19 +76,28 @@ function UserResults({ page }) {
     onCancelInvite: page.invites.askCancel,
   };
   return (
-    <section className="wk-card wk-results" aria-label="Users">
-      <UserFilters page={page} />
-      <ListBody
-        list={page.users}
-        plural="users"
-        shown={page.shown.length}
-        emptyTitle="No users match your search"
-        emptyText="Try another name, company, role or status."
-      >
-        <Paged items={page.shown}>
-          {(rows) => <UsersTable users={rows} actions={actions} />}
-        </Paged>
-      </ListBody>
+    <section className="wk-card wk-results wk-co-list" aria-labelledby="users-list-title">
+      <div className="wk-card-hd wk-co-list-hd">
+        <div>
+          <h2 className="wk-card-title" id="users-list-title">Team members</h2>
+          <p className="wk-card-sub">{sub}</p>
+        </div>
+        <UserFilters page={page} />
+      </div>
+      <StatusTabs page={page} />
+      <div {...tabPanelProps(TABS_ID, page.filters.status)}>
+        <ListBody
+          list={page.users}
+          plural="users"
+          shown={page.shown.length}
+          emptyTitle="No users match your search"
+          emptyText="Try another name, company, role or tab."
+        >
+          <Paged items={page.shown}>
+            {(rows) => <UsersTable users={rows} actions={actions} />}
+          </Paged>
+        </ListBody>
+      </div>
     </section>
   );
 }
@@ -117,7 +114,7 @@ function HeaderActions({ page, onImport, onInvite }) {
     <>
       {canImport && (
         <button type="button" className="wk-btn wk-btn--secondary" onClick={onImport}>
-          <span className="material-symbols-outlined" aria-hidden="true">upload_file</span>
+          <Icon name="upload_file" />
           Import
         </button>
       )}
@@ -126,7 +123,7 @@ function HeaderActions({ page, onImport, onInvite }) {
         triggerClassName="wk-btn wk-btn--secondary"
         triggerContent={(
           <>
-            <span className="material-symbols-outlined" aria-hidden="true">forward_to_inbox</span>
+            <Icon name="forward_to_inbox" />
             Invite
           </>
         )}
@@ -146,7 +143,7 @@ function HeaderActions({ page, onImport, onInvite }) {
         ))}
       </Dropdown>
       <button type="button" className="wk-btn wk-btn--primary" onClick={page.openAdd}>
-        <span className="material-symbols-outlined" aria-hidden="true">person_add</span>
+        <Icon name="person_add" />
         Add user
       </button>
     </>
@@ -210,15 +207,13 @@ export default function UsersPage() {
   const me = useCurrentUser();
   const [inviteRole, setInviteRole] = useState(null);
   const [importing, setImporting] = useState(false);
+  const sub = me?.roleCode === "SUPER_ADMIN"
+    ? "Everyone on WorKiya, in every company" : "Everyone who can sign in to your company";
   return (
     <div className="wk-app">
       <div className="wk-main">
         <ToastContainer toasts={page.toasts} />
-        <PageHeader
-          title="Users"
-          sub={me?.roleCode === "SUPER_ADMIN"
-            ? "Everyone on WorKiya, in every company" : "Everyone who can sign in to your company"}
-        >
+        <PageHeader title="Users" crumbs={CRUMBS}>
           <HeaderActions
             page={page}
             onImport={() => setImporting(true)}
@@ -228,8 +223,8 @@ export default function UsersPage() {
             }}
           />
         </PageHeader>
-        <UserStats users={page.users.items} />
-        <UserResults page={page} />
+        {!page.users.loading && !page.users.error && <UserStats users={page.users.items} />}
+        <UserResults page={page} sub={sub} />
         <JoinDialogs
           page={page}
           me={me}

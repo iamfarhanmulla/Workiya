@@ -11,7 +11,7 @@ export const MODULE_GROUPS = Object.freeze([
   { key: "INSIGHTS", label: "Insights & tools" },
 ]);
 
-// Icons for the module cards (Material Symbols).
+// Icon names for the module cards (mapped to Tabler icons in components/iconMap.js).
 export const MODULE_ICONS = Object.freeze({
   PEOPLE: "group",
   CLIENTS: "storefront",

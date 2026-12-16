@@ -57,3 +57,31 @@ export function visibleIds(people, filters) {
   });
   return shown;
 }
+
+// Everyone who leads someone, top of the tree first: one team card each. Only leads and
+// members in `shown` count. Returns [{ lead, members }] (members: direct reports).
+export function teamsOf(roots, shown) {
+  const out = [];
+  const walk = (node) => {
+    if (!shown.has(node.id)) return;
+    const members = node.children.filter((c) => shown.has(c.id));
+    if (members.length > 0) out.push({ lead: node, members });
+    node.children.forEach(walk);
+  };
+  roots.forEach(walk);
+  return out;
+}
+
+// Numbers for the summary strip. Nobody "lacks a manager" if they are an admin, or if their
+// manager is simply outside this list (a manager sees only their own part of the tree).
+export function teamSummary(people) {
+  const leads = new Set(people.map((p) => p.managerId).filter(Boolean));
+  const unplaced = people.filter((p) => !p.managerId && p.roleCode !== "ADMIN");
+  return {
+    total: people.length,
+    active: people.filter((p) => p.isActive).length,
+    leads: people.filter((p) => leads.has(p.id)).length,
+    unplaced: unplaced.map((p) => p.name),
+    inactive: people.filter((p) => !p.isActive).length,
+  };
+}
