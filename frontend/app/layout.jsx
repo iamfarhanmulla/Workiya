@@ -17,6 +17,13 @@ import "./styles/ui-shell.css";
 import "./styles/ui-panels.css";
 import "./styles/organisation.css";
 import "./styles/platform.css";
+import "./styles/dash-platform.css";
+import "./styles/dash-staff.css";
+import "./styles/dash-employee.css";
+import "./styles/pages-companies.css";
+import "./styles/pages-control.css";
+import "./styles/pages-field.css";
+import "./styles/pages-org.css";
 import ReduxProvider from "@/components/ReduxProvider";
 import EARLY_SCRIPT from "@/lib/earlyScript";
 
