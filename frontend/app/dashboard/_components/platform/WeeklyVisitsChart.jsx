@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import ChartTip, { boxClass, markClass, tipText } from "@/components/charts/ChartTip";
+import useChartTip from "@/components/charts/useChartTip";
 import { fmt, weekBoxes } from "./platformStats";
 
 const W = 640;
@@ -42,10 +44,24 @@ function Gridline({ value, y }) {
   );
 }
 
-// One week: a hit area (taller than the bar) carrying the tooltip, the bar, its label and,
-// for the current week only, its value.
+// What a week's tooltip says: the total and the change on the week before.
+export function weekTip(week, previous, noun) {
+  let note = null;
+  if (previous && previous.visits > 0) {
+    const change = Math.round(((week.visits - previous.visits) / previous.visits) * 100);
+    note = `${change > 0 ? "+" : ""}${change}% on ${previous.label}`;
+  }
+  return {
+    title: week.label,
+    rows: [{ value: fmt(week.visits), label: noun, color: "var(--data-1)" }],
+    note,
+  };
+}
+
+// One week: the bar, its label and, for the current week only, its value, with a hit
+// area on top (the whole column, taller than the bar) that carries the tooltip.
 function WeekBar({
-  week, index, band, scaleY, now, noun,
+  week, index, band, scaleY, now, tip, chart,
 }) {
   const barW = Math.min(26, band * 0.55);
   const x = PAD.left + band * index + (band - barW) / 2;
@@ -54,19 +70,14 @@ function WeekBar({
   const middle = x + barW / 2;
   return (
     <g>
-      <rect
-        x={PAD.left + band * index}
-        y={PAD.top}
-        width={band}
-        height={INNER_H}
-        className="wk-chart-hit"
-      >
-        <title>{`${week.label}: ${fmt(week.visits)} ${noun}`}</title>
-      </rect>
       {height > 0 && (
         <path
           d={barPath(x, top, barW, height)}
-          className={`wk-chart-bar${now ? " wk-pd-bar-now" : ""}`}
+          className={markClass(
+            `wk-chart-bar${now ? " wk-pd-bar-now" : ""}`,
+            week.label,
+            chart.active,
+          )}
         />
       )}
       {now && (
@@ -75,32 +86,52 @@ function WeekBar({
         </text>
       )}
       <text x={middle} y={H - 6} className="wk-chart-axis" textAnchor="middle">{week.label}</text>
+      <rect
+        x={PAD.left + band * index}
+        y={PAD.top}
+        width={band}
+        height={INNER_H}
+        className="wk-chart-hit"
+        role="img"
+        aria-label={tipText(tip)}
+        {...chart.mark(week.label, tip, { focusable: true, point: chart.svgAt(middle, top, W) })}
+      />
     </g>
   );
 }
 
 function Chart({ weeks, noun }) {
+  const { setBox, ...chart } = useChartTip();
   const top = niceMax(Math.max(...weeks.map((w) => w.visits)));
   const band = INNER_W / weeks.length;
   const scaleY = (value) => PAD.top + INNER_H - (value / top) * INNER_H;
   const label = `Completed ${noun} per week, last ${weeks.length} weeks`;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="wk-chart wk-pd-chart" role="img" aria-label={label}>
-      {[0, top / 4, top / 2, (top * 3) / 4, top].map((v) => (
-        <Gridline key={v} value={v} y={scaleY(v)} />
-      ))}
-      {weeks.map((week, i) => (
-        <WeekBar
-          key={week.label}
-          week={week}
-          index={i}
-          band={band}
-          scaleY={scaleY}
-          now={i === weeks.length - 1}
-          noun={noun}
-        />
-      ))}
-    </svg>
+    <div className={boxClass("", chart.active)} ref={setBox}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="wk-chart wk-pd-chart"
+        role="group"
+        aria-label={label}
+      >
+        {[0, top / 4, top / 2, (top * 3) / 4, top].map((v) => (
+          <Gridline key={v} value={v} y={scaleY(v)} />
+        ))}
+        {weeks.map((week, i) => (
+          <WeekBar
+            key={week.label}
+            week={week}
+            index={i}
+            band={band}
+            scaleY={scaleY}
+            now={i === weeks.length - 1}
+            tip={weekTip(week, weeks[i - 1], noun)}
+            chart={chart}
+          />
+        ))}
+      </svg>
+      <ChartTip tip={chart.tip} />
+    </div>
   );
 }
 

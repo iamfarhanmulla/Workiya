@@ -2,6 +2,8 @@
 
 import StatTile from "@/components/StatTile";
 import { MiniBars } from "@/components/Bars";
+import ChartTip, { boxClass, markClass } from "@/components/charts/ChartTip";
+import useChartTip from "@/components/charts/useChartTip";
 import { Meter } from "@/components/DataStates";
 import { shortDay } from "@/lib/months";
 import { trendColumns, trendTotals } from "./trendModel";
@@ -32,6 +34,14 @@ export function CoverageMeter({ value, showLabel = false }) {
   );
 }
 
+// One tooltip per week for a KPI's tiny bars. key: "completed" | "missed".
+function weekTips(trend, key, color) {
+  return trend.map((w) => ({
+    title: `Week of ${shortDay(w.weekStart)}`,
+    rows: [{ value: fmt(w[key]), label: key, color }],
+  }));
+}
+
 // The four month KPIs. The tiny bars under Completed and Missed are the weekly trend
 // (decorative; the trend card below states the numbers).
 export function CoverageKpis({ totals, trend = [] }) {
@@ -49,7 +59,12 @@ export function CoverageKpis({ totals, trend = [] }) {
         label="Completed"
         value={fmt(totals.completed)}
       >
-        <div className="wk-stat-viz"><MiniBars values={trend.map((w) => w.completed)} /></div>
+        <div className="wk-stat-viz">
+          <MiniBars
+            values={trend.map((w) => w.completed)}
+            tips={weekTips(trend, "completed", "var(--data-1)")}
+          />
+        </div>
       </StatTile>
       <StatTile
         icon="event_busy"
@@ -59,7 +74,11 @@ export function CoverageKpis({ totals, trend = [] }) {
         tone={totals.missed ? "danger" : undefined}
       >
         <div className="wk-stat-viz">
-          <MiniBars values={trend.map((w) => w.missed)} tone="orange" />
+          <MiniBars
+            values={trend.map((w) => w.missed)}
+            tone="orange"
+            tips={weekTips(trend, "missed", "var(--data-orange)")}
+          />
         </div>
       </StatTile>
       <StatTile
@@ -121,33 +140,63 @@ function TrendTable({ weeks }) {
   );
 }
 
+// What a week's tooltip says.
+function trendTip(week) {
+  return {
+    title: `Week of ${shortDay(week.weekStart)}`,
+    rows: [
+      { value: fmt(week.completed), label: "completed", color: "var(--data-1)" },
+      { value: fmt(week.missed), label: "missed", color: "var(--data-orange)" },
+    ],
+  };
+}
+
 // Completed on top of missed per week, scaled to the busiest week; the last week is "now".
-// noun: what is counted, in the company's words ("visits").
+// Hovering a week lifts it and shows both counts. noun: what is counted ("visits").
 export function TrendBars({ weeks, noun }) {
+  const { setBox, ...chart } = useChartTip();
   const cols = trendColumns(weeks);
   return (
     <div className="wk-card-bd wk-po-trend-bd">
       <TrendBoxes weeks={weeks} />
       <div
-        className="wk-po-trend"
+        className={boxClass("wk-po-trend", chart.active)}
+        ref={setBox}
         role="img"
         aria-label={`Completed and missed ${noun} per week`}
       >
         {cols.map(({ week, done, miss }, i) => (
           <div
             key={week.weekStart}
-            className={`wk-po-tcol${i === cols.length - 1 ? " is-now" : ""}`}
-            title={`Week of ${shortDay(week.weekStart)}: `
-              + `${week.completed} completed, ${week.missed} missed`}
+            className={markClass(
+              `wk-po-tcol${i === cols.length - 1 ? " is-now" : ""}`,
+              week.weekStart,
+              chart.active,
+            )}
+            {...chart.mark(week.weekStart, trendTip(week))}
           >
             <b>{week.completed}</b>
+            {/* The tooltip hangs from the top bar: missed sits on top of completed. */}
             <div className="wk-po-tstack">
-              {done > 0 && <i className="wk-po-tbar is-done" style={{ height: `${done}%` }} />}
-              {miss > 0 && <i className="wk-po-tbar is-missed" style={{ height: `${miss}%` }} />}
+              {done > 0 && (
+                <i
+                  className="wk-po-tbar is-done"
+                  style={{ height: `${done}%` }}
+                  data-tip-anchor={miss > 0 ? undefined : ""}
+                />
+              )}
+              {miss > 0 && (
+                <i
+                  className="wk-po-tbar is-missed"
+                  style={{ height: `${miss}%` }}
+                  data-tip-anchor=""
+                />
+              )}
             </div>
             <small>{shortDay(week.weekStart)}</small>
           </div>
         ))}
+        <ChartTip tip={chart.tip} />
       </div>
       <TrendTable weeks={weeks} />
     </div>

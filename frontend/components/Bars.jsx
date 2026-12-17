@@ -1,3 +1,8 @@
+"use client";
+
+import ChartTip, { boxClass, markClass } from "@/components/charts/ChartTip";
+import useChartTip from "@/components/charts/useChartTip";
+
 // Tiny decorative charts for KPI cards. They are aria-hidden: the card states the number.
 // tone: "" (accent data colour) | "orange" | "dark". Bars grow in with CSS, which the
 // reduced-motion rule (and jsdom) turns off.
@@ -10,10 +15,36 @@ export function barHeights(values, min = 6) {
   return values.map((v) => (max > 0 ? Math.max(min, Math.round((v / max) * 100)) : min));
 }
 
-export function MiniBars({ values = [], tone = "" }) {
-  if (values.length === 0) return null;
+// Bars with a tooltip each (tips[i] for values[i]): every bar sits in a full-height hit area.
+function HoverBars({ values, tips, className }) {
+  const { setBox, ...chart } = useChartTip();
   return (
-    <div className={`wk-minibars${tone ? ` wk-minibars--${tone}` : ""}`} aria-hidden="true">
+    <div className={boxClass(`${className} wk-minibars--tips`, chart.active)} ref={setBox}>
+      {barHeights(values).map((h, i) => (
+        <span
+          // Bars have no identity beyond their position.
+          // eslint-disable-next-line react/no-array-index-key
+          key={i}
+          className={markClass("", i, chart.active)}
+          {...chart.mark(i, tips[i])}
+        >
+          <i data-tip-anchor="" style={{ height: `${h}%` }} aria-hidden="true" />
+        </span>
+      ))}
+      <ChartTip tip={chart.tip} />
+    </div>
+  );
+}
+
+// tips (optional): one tooltip content per value ({ title, rows, note }).
+export function MiniBars({ values = [], tone = "", tips }) {
+  if (values.length === 0) return null;
+  const className = `wk-minibars${tone ? ` wk-minibars--${tone}` : ""}`;
+  if (tips?.length === values.length) {
+    return <HoverBars values={values} tips={tips} className={className} />;
+  }
+  return (
+    <div className={className} aria-hidden="true">
       {barHeights(values).map((h, i) => (
         // Bars have no identity beyond their position.
         // eslint-disable-next-line react/no-array-index-key

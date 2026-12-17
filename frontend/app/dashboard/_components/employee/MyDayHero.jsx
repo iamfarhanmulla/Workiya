@@ -56,6 +56,7 @@ export default function MyDayHero({
       compare={nextLine(next, planned, plural)}
       goal={planned > 0 ? todayGoal(completion, expected, planned, plural) : null}
       bars={bars}
+      barsUnit={`${plural} done`}
     />
   );
 }

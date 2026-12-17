@@ -1,18 +1,43 @@
 "use client";
 
 import { barHeights } from "@/components/Bars";
+import ChartTip, { boxClass, markClass } from "@/components/charts/ChartTip";
+import useChartTip from "@/components/charts/useChartTip";
 import { WORKDAY, expectedShare, hourlyCompletions } from "../dashboardStats";
 
 const range = `${WORKDAY.start}:00–${WORKDAY.end}:00`;
 
-// Completions per hour today; the current hour's bar is striped.
+// What an hour's tooltip says.
+function hourTip(bar, plural) {
+  return {
+    title: bar.now ? `${bar.label} · now` : bar.label,
+    rows: [{ value: String(bar.value), label: `${plural} completed`, color: "var(--accent)" }],
+  };
+}
+
+// Completions per hour today; the current hour's bar is striped. Hovering a bar lifts it
+// and shows its hour and count.
 function HourBars({ bars, plural }) {
+  const { setBox, ...chart } = useChartTip();
   const heights = barHeights(bars.map((b) => b.value));
   return (
-    <div className="wk-hbars wk-sd-hbars" role="group" aria-label={`${plural} completed per hour`}>
+    <div
+      className={boxClass("wk-hbars wk-sd-hbars", chart.active)}
+      ref={setBox}
+      role="group"
+      aria-label={`${plural} completed per hour`}
+    >
       {bars.map((b, i) => (
-        <div key={b.label} className={`wk-hbar${b.now ? " wk-hbar--now" : ""}`}>
-          <i style={{ height: `${Math.round(heights[i] * 0.92)}px` }} aria-hidden="true" />
+        <div
+          key={b.label}
+          className={markClass(`wk-hbar${b.now ? " wk-hbar--now" : ""}`, b.label, chart.active)}
+          {...chart.mark(b.label, hourTip(b, plural))}
+        >
+          <i
+            data-tip-anchor=""
+            style={{ height: `${Math.round(heights[i] * 0.92)}px` }}
+            aria-hidden="true"
+          />
           <b>{b.value}</b>
           <small>
             {/* Ten bars share a narrow card, so the label shows the hour only. */}
@@ -22,6 +47,7 @@ function HourBars({ bars, plural }) {
           </small>
         </div>
       ))}
+      <ChartTip tip={chart.tip} />
     </div>
   );
 }

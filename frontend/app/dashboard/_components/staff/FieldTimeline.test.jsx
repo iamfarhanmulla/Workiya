@@ -37,7 +37,7 @@ describe("FieldTimeline", () => {
     expect(blocks[0]).toHaveClass("wk-sd-blk--completed");
     expect(blocks[0]).toHaveStyle({ left: "10%", width: "5%" });
     expect(blocks[1]).toHaveTextContent(/^×2/);
-    expect(blocks[0]).toHaveTextContent(/^\d{1,2}:\d{2}/);
+    expect(blocks[0].querySelector("svg")).toBeInTheDocument();
     expect(within(blocks[1]).getByText(/^Client 2, Client 3: Pending/)).toHaveClass("wk-sr");
     expect(screen.getByText("3 visits")).toBeInTheDocument();
     expect(screen.getByText("1 visit")).toBeInTheDocument();

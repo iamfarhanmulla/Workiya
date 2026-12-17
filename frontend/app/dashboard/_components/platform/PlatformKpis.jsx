@@ -35,6 +35,7 @@ function VisitsHero({ totals, weekly, t }) {
       delta={changePill(totals.visitsChange)}
       compare={compare}
       bars={heroBars(weekly)}
+      barsUnit={`${visits} completed`}
     />
   );
 }

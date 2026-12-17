@@ -3,6 +3,9 @@
 import StatTile from "@/components/StatTile";
 import { Meter } from "@/components/DataStates";
 import { barHeights } from "@/components/Bars";
+import ChartTip, { boxClass, markClass } from "@/components/charts/ChartTip";
+import useChartTip from "@/components/charts/useChartTip";
+import { shortDay } from "@/lib/months";
 import { completionTone } from "../dashboardStats";
 
 // Icon tile tints (StatTile iconTone).
@@ -10,20 +13,37 @@ const TILE = Object.freeze({ coverage: "gr", trend: "bl" });
 
 const sum = (weeks, key) => weeks.reduce((total, w) => total + (w[key] || 0), 0);
 
+// What a week's tooltip says.
+function pairTip(week) {
+  return {
+    title: `Week of ${shortDay(week.weekStart)}`,
+    rows: [
+      { value: String(week.completed), label: "completed", color: "var(--data-1)" },
+      { value: String(week.missed), label: "missed", color: "var(--data-orange)" },
+    ],
+  };
+}
+
 // Completed (accent) and missed (orange) side by side for each week, oldest first.
-// Decorative: the card states the numbers.
+// Decorative (the card states the numbers); hovering a week shows its two counts.
 function WeekPairs({ weeks }) {
+  const { setBox, ...chart } = useChartTip();
   const heights = barHeights(weeks.flatMap((w) => [w.completed, w.missed]), 4);
   return (
-    <div className="wk-stat-viz" aria-hidden="true">
-      <div className="wk-sd-pairs">
+    <div className={boxClass("wk-stat-viz", chart.active)} ref={setBox}>
+      <div className="wk-sd-pairs" aria-hidden="true">
         {weeks.map((w, i) => (
-          <span key={w.weekStart} className="wk-sd-pair">
+          <span
+            key={w.weekStart}
+            className={markClass("wk-sd-pair", w.weekStart, chart.active)}
+            {...chart.mark(w.weekStart, pairTip(w))}
+          >
             <i style={{ height: `${heights[i * 2]}%` }} />
             <i className="wk-sd-pair-missed" style={{ height: `${heights[i * 2 + 1]}%` }} />
           </span>
         ))}
       </div>
+      <ChartTip tip={chart.tip} />
     </div>
   );
 }

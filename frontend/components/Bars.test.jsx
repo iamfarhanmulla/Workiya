@@ -1,4 +1,5 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import {
   MiniBars, Sparkline, barHeights, sparkPoints,
 } from "./Bars";
@@ -40,5 +41,22 @@ describe("Bars", () => {
     expect(container.querySelector("svg")).toHaveClass("wk-spark--dark");
     expect(container.querySelector("polyline")).toHaveAttribute("points", sparkPoints([0, 10, 5]));
     expect(sparkPoints([])).toBe("");
+  });
+
+  it("shows a bar's tooltip on hover when tips are given", async () => {
+    // Arrange
+    const user = userEvent.setup();
+    const tips = [
+      { title: "Week of 1 Dec", rows: [{ value: "3", label: "completed" }] },
+      { title: "Week of 8 Dec", rows: [{ value: "5", label: "completed" }] },
+    ];
+    const { container } = render(<MiniBars values={[3, 5]} tips={tips} />);
+
+    // Act
+    await user.hover(container.querySelectorAll(".wk-minibars--tips > span")[1]);
+
+    // Assert
+    expect(screen.getByText("Week of 8 Dec")).toBeInTheDocument();
+    expect(container.querySelector(".wk-minibars")).toHaveClass("has-active");
   });
 });

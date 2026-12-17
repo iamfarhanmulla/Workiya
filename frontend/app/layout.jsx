@@ -15,6 +15,7 @@ import "./styles/ui-pages.css";
 import "./styles/ui-hero.css";
 import "./styles/ui-shell.css";
 import "./styles/ui-panels.css";
+import "./styles/ui-charts.css";
 import "./styles/organisation.css";
 import "./styles/platform.css";
 import "./styles/dash-platform.css";

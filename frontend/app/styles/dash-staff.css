@@ -99,3 +99,6 @@
   .wk-sd-top, .wk-sd-top--4 { grid-template-columns: minmax(0, 1fr); }
   .wk-sd-span2 { grid-column: auto; }
 }
+
+/* Timeline blocks hold an icon or a count, centred; the tooltip carries the words. */
+.wk-sd-blk { justify-content: center; padding: 0 4px; }

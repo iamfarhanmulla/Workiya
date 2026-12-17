@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import HeroCard from "./HeroCard";
 
 describe("HeroCard", () => {
@@ -47,5 +48,21 @@ describe("HeroCard", () => {
     expect(container.querySelector(".wk-hero-delta--down")).toBeInTheDocument();
     expect(container.querySelector(".wk-hbars")).not.toBeInTheDocument();
     expect(container.querySelector(".wk-goal-mark")).not.toBeInTheDocument();
+  });
+
+  it("shows a bar's value and unit in a tooltip on hover", async () => {
+    // Arrange
+    const user = userEvent.setup();
+    const bars = [{ label: "W50", value: 1200 }, { label: "W51", value: 1500 }];
+    const { container } = render(
+      <HeroCard label="Visits" value={2700} bars={bars} barsUnit="visits completed" />,
+    );
+
+    // Act
+    await user.hover(container.querySelectorAll(".wk-hbar")[0]);
+
+    // Assert
+    expect(screen.getByText("visits completed")).toBeInTheDocument();
+    expect(container.querySelectorAll(".wk-hbar")[0]).toHaveClass("is-active");
   });
 });

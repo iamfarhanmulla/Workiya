@@ -85,3 +85,11 @@
 @media (forced-colors: active) {
   .wk-pd-swatch { forced-color-adjust: none; }
 }
+
+/* Plan ring hover (components/charts): the hovered segment thickens, its legend row tints. */
+.wk-pd-donut circle.wk-tip-mark { cursor: pointer; }
+.wk-pd-donut circle.is-active { stroke-width: 34; filter: none; }
+.wk-pd-donut .wk-pd-donut-ct { pointer-events: none; }
+.wk-pd-donut-ct small { display: block; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-pd-legend-row { border-radius: 8px; transition: background 0.16s var(--ease-out); }
+.wk-pd-legend-row.is-active { background: var(--color-surface-2); }

@@ -195,8 +195,8 @@ describe("Super Admin dashboard", () => {
     // Arrange
     const user = renderAsSuperAdmin();
     const region = within(await screen.findByRole("region", { name: /per week, all companies/ }));
-    const chart = region.getByRole("img", { name: /Completed activities per week/ });
-    expect(within(chart).getByText("W51: 2,010 activities")).toBeInTheDocument();
+    const chart = region.getByRole("group", { name: /Completed activities per week/ });
+    expect(within(chart).getByRole("img", { name: /^W51: 2,010 activities/ })).toBeInTheDocument();
     expect(region.getByText("Best week").nextSibling).toHaveTextContent("W51");
 
     // Act
@@ -212,10 +212,44 @@ describe("Super Admin dashboard", () => {
 
     // Assert
     const mix = within(await screen.findByRole("region", { name: "Companies by plan" }));
-    expect(mix.getByRole("img", { name: "Companies by plan: Startup 3, Professional 1" }))
+    expect(mix.getByRole("group", { name: "Companies by plan: Startup 3, Professional 1" }))
       .toBeInTheDocument();
     expect(mix.getByText("75%")).toBeInTheDocument();
     expect(mix.getByRole("link", { name: "Plans" })).toHaveAttribute("href", "/dashboard/plans");
+  });
+
+  it("names a plan in the middle of the ring and in a tooltip while it is hovered", async () => {
+    // Arrange
+    const user = renderAsSuperAdmin();
+    const mix = within(await screen.findByRole("region", { name: "Companies by plan" }));
+    const startup = mix.getByRole("img", { name: /^Startup: 3 companies/ });
+
+    // Act
+    await user.hover(startup);
+
+    // Assert
+    expect(startup).toHaveClass("is-active");
+    expect(mix.getByText("75% of all companies")).toBeInTheDocument();
+    expect(mix.getAllByText("Startup").length).toBeGreaterThan(1);
+
+    // Act
+    await user.unhover(startup);
+
+    // Assert
+    expect(mix.queryByText("75% of all companies")).not.toBeInTheDocument();
+  });
+
+  it("shows a week's total and change in a tooltip while it is hovered", async () => {
+    // Arrange
+    const user = renderAsSuperAdmin();
+    const region = within(await screen.findByRole("region", { name: /per week, all companies/ }));
+    const week = region.getByRole("img", { name: /^W51: 2,010 activities/ });
+
+    // Act
+    await user.hover(week);
+
+    // Assert
+    expect(region.getByText(/% on W50$/)).toBeInTheDocument();
   });
 
   it("shows recent changes and companies needing attention first", async () => {
