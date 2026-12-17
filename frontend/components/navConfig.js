@@ -35,10 +35,12 @@ function managerTeam(features) {
   };
 }
 
-// Attendance and Leaves, each only when the company has its module.
-function attendance(has) {
+// Attendance and Leaves, each only when the company has its module (and the person may see
+// attendance).
+function attendance(has, sees) {
   const items = [
-    ...(has("ATTENDANCE") ? [{ label: "Attendance", href: "/dashboard/attendance" }] : []),
+    ...(has("ATTENDANCE") && sees("ATTENDANCE")
+      ? [{ label: "Attendance", href: "/dashboard/attendance" }] : []),
     ...(has("LEAVES") ? [{ label: "Leaves", href: "/dashboard/leaves" }] : []),
   ];
   return items.length > 0 ? [{ label: "Attendance", items }] : [];
@@ -74,21 +76,28 @@ export function buildNav(t, roleCode, features = {}, modules = null, can = null)
   const managesTerritory = allowed("TERRITORY", "ADD") || allowed("TERRITORY", "EDIT");
   const clients = sees("CLIENTS") ? [accounts] : [];
   const visits = sees("VISITS") ? [activities] : [];
+  // Daily reports: an employee sees their own; managers and admins also see their team today.
+  const days = has("DAILY_REPORTS") && sees("DAILY_REPORTS");
+  const dailyReports = days
+    ? [{ label: t("dailyReport.plural"), href: "/dashboard/daily-reports" }] : [];
+  const teamDays = days
+    ? [{ label: "Team today", href: "/dashboard/team-today" }, ...dailyReports] : [];
+  const time = attendance(has, sees);
 
   switch (roleCode) {
     case "SUPER_ADMIN":
       // The WorKiya admin works on any company, so the company pages are always there.
       return [dashboard, COMPANIES, people({ teamLevels: true }), accounts,
-        { label: "Territory", href: "/dashboard/territory" }, activities, ...attendance(has),
+        { label: "Territory", href: "/dashboard/territory" }, activities, ...teamDays, ...time,
         ...reports];
     case "ADMIN":
-      return [dashboard, people(features), accounts, ...territory, activities,
-        ...attendance(has), ...reports];
+      return [dashboard, people(features), accounts, ...territory, activities, ...teamDays,
+        ...time, ...reports];
     case "MANAGER":
       return [dashboard, ...(sees("PEOPLE") ? [managerTeam(features)] : []), ...clients,
-        ...(managesTerritory ? territory : []), ...visits, ...attendance(has), ...reports];
+        ...(managesTerritory ? territory : []), ...visits, ...teamDays, ...time, ...reports];
     case "EMPLOYEE":
-      return [dashboard, ...clients, ...visits, ...attendance(has)];
+      return [dashboard, ...clients, ...visits, ...dailyReports, ...time];
     default:
       // The user is still loading: show nothing that a role might not be allowed.
       return [dashboard];

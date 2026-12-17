@@ -1,4 +1,5 @@
 const submissionRepository = require("../repositories/submission.repository");
+const workDayLinksRepository = require("../repositories/workDayLinks.repository");
 const audit = require("./audit.service");
 const customFields = require("./customFields.service");
 const { buildScope } = require("./activity.service");
@@ -162,10 +163,22 @@ async function loadSubmittableActivity(user, activityId) {
   return activity;
 }
 
-async function createSubmission(context, activityId, body) {
+// "Who came with you?": active people of the company, never the person themselves.
+async function checkedCompanions(companyId, ids, userId) {
+  const unique = [...new Set(ids || [])];
+  if (unique.length === 0) return [];
+  const valid = await workDayLinksRepository.validCompanionIds(companyId, unique, userId);
+  if (valid.length !== unique.length) {
+    throw missing("Companions must be people of your company (not yourself).");
+  }
+  return unique;
+}
+
+async function createSubmission(context, activityId, { companionIds, ...body }) {
   const activity = await loadSubmittableActivity(context.user, activityId);
   assertSubmitRules(activity, body);
   const answers = await validatedAnswers(activity.company_id, body.answers);
+  const companions = await checkedCompanions(activity.company_id, companionIds, context.user.id);
   // The rules run again on the type and account rows locked inside the transaction, so a
   // change to either one while the rep submits cannot slip past them.
   const result = await submissionRepository.createAndCompleteActivity({
@@ -174,6 +187,7 @@ async function createSubmission(context, activityId, body) {
     userId: context.user.id,
     values: { ...body, answers },
     verify: (locked) => assertSubmitRules(locked, body),
+    companionIds: companions,
   });
   if (result.error) throw CREATE_ERRORS[result.error](result);
   const dto = await reload(result.id, activity.company_id);
@@ -182,7 +196,7 @@ async function createSubmission(context, activityId, body) {
     entityType: "Submission",
     entityId: result.id,
     companyId: activity.company_id,
-    newValue: dto,
+    newValue: { ...dto, companionIds: companions },
   });
   await auditEntry(context, {
     eventType: AUDIT_EVENTS.ACTIVITY_STATUS_CHANGED,

@@ -1,8 +1,9 @@
 const { reserveIds, REJECT_COMMENT } = require("./insertWork");
 
-// Writes the demo visits (activities, tagged PLAN with their month like "Generate plan") and
-// the reports of the visits that were done. Times are the plan's local day and slot in the
-// company's time zone; nothing is ever dated after now.
+// Writes the demo visits (activities, tagged PLAN with their month like "Generate plan"; the
+// few unplanned extra visits are MANUAL) and the reports of the visits that were done. Times
+// are the plan's local day and slot in the company's time zone; nothing is ever dated after
+// now.
 
 const VISITS_SQL = `
   INSERT INTO activities
@@ -12,11 +13,15 @@ const VISITS_SQL = `
          r.status, 'Medium', (r.day + time '18:00') AT TIME ZONE @timeZone,
          CASE WHEN r.status = 'Completed' THEN LEAST(now(),
            (r.day + make_interval(mins => r.slot + r.minutes)) AT TIME ZONE @timeZone) END,
-         'PLAN', r.plan_month,
-         LEAST(now(), (r.plan_month + time '09:00') AT TIME ZONE @timeZone),
+         CASE WHEN r.extra THEN 'MANUAL' ELSE 'PLAN' END,
+         CASE WHEN r.extra THEN NULL ELSE r.plan_month END,
+         LEAST(now(), CASE WHEN r.extra
+           THEN (r.day + make_interval(mins => r.slot)) AT TIME ZONE @timeZone
+           ELSE (r.plan_month + time '09:00') AT TIME ZONE @timeZone END),
          r.assigned_by, r.assigned_by
   FROM jsonb_to_recordset(@rows::jsonb) AS r (id int, account_id int, assigned_to int,
-    assigned_by int, title text, status text, day date, slot int, minutes int, plan_month date)`;
+    assigned_by int, title text, status text, day date, slot int, minutes int, plan_month date,
+    extra boolean)`;
 
 const REPORTS_SQL = `
   INSERT INTO submissions
@@ -54,6 +59,7 @@ function visitRows(ctx, plan, clientIds, visitIds) {
       slot: v.slot,
       minutes: v.minutes,
       plan_month: `${v.month}-01`,
+      extra: Boolean(v.extra),
     };
   });
 }

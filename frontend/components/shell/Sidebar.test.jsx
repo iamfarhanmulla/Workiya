@@ -110,6 +110,25 @@ describe("Sidebar navigation", () => {
     expect(screen.queryByRole("link", { name: "Attendance" })).not.toBeInTheDocument();
   });
 
+  it("gives an EMPLOYEE Daily reports under Field work and Attendance under Time", async () => {
+    // Arrange
+    setupWithModules(["DAILY_REPORTS", "ATTENDANCE"]);
+    renderShell("EMPLOYEE");
+    const user = userEvent.setup();
+
+    // Act
+    const reports = await screen.findByRole("link", { name: "Daily reports" });
+    await user.click(screen.getByRole("button", { name: /Attendance/ }));
+
+    // Assert
+    expect(reports).toHaveAttribute("href", "/dashboard/daily-reports");
+    const field = within(mainNav()).getByRole("group", { name: "Field work" });
+    expect(within(field).getByRole("link", { name: "Daily reports" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Attendance" }))
+      .toHaveAttribute("href", "/dashboard/attendance");
+    expect(screen.queryByRole("link", { name: "Team today" })).not.toBeInTheDocument();
+  });
+
   it("hides Reports and Attendance from a company without those modules", async () => {
     // Arrange / Act
     renderShell("MANAGER");

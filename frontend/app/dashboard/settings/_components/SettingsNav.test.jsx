@@ -34,6 +34,17 @@ describe("settingsSections", () => {
     expect(admin[0]).toEqual({ id: "company-code", label: "Company code", icon: "key" });
     expect(sup.map((s) => s.id)).not.toContain("company-code");
   });
+
+  it("adds the daily report rules last when the company uses them", () => {
+    // Act
+    const without = settingsSections("Call");
+    const withRules = settingsSections("Call", { dayRules: true });
+
+    // Assert
+    expect(without.map((s) => s.id)).not.toContain("day-rules");
+    expect(withRules[withRules.length - 1])
+      .toEqual({ id: "day-rules", label: "Daily reports & attendance", icon: "event_note" });
+  });
 });
 
 describe("SettingsNav", () => {

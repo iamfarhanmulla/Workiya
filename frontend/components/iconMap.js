@@ -30,6 +30,8 @@ import {
   IconUser,
   IconUserCheck, IconUserCog, IconUserOff, IconUserPlus, IconUsers, IconUsersGroup, IconUsersPlus,
   IconUserStar, IconWorld, IconX,
+  IconBed, IconBike, IconBus, IconCar, IconChecks, IconPlayerPlay, IconPlayerStop, IconRoute,
+  IconSchool, IconStopwatch, IconWalk,
 } from "@tabler/icons-react";
 
 // Icon names used across the app -> Tabler icons. Keys are the Material Symbols names the
@@ -189,6 +191,19 @@ export const ICONS = {
   warning: IconAlertTriangle,
   work: IconBriefcase,
   workspace_premium: IconAward,
+
+  // Daily reports & attendance (day types, travel modes, day card)
+  directions_bike: IconBike,
+  directions_bus: IconBus,
+  directions_car: IconCar,
+  directions_walk: IconWalk,
+  done_all: IconChecks,
+  hotel: IconBed,
+  play_circle: IconPlayerPlay,
+  route: IconRoute,
+  school: IconSchool,
+  stop_circle: IconPlayerStop,
+  timer: IconStopwatch,
 
   // v2 shell names
   "arrow-up-right": IconArrowUpRight,

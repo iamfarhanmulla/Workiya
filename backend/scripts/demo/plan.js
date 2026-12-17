@@ -3,6 +3,7 @@ const { seededRandom, makeDice } = require("./random");
 const { buildTeam } = require("./team");
 const { buildClients } = require("./clients");
 const { buildVisits } = require("./visits");
+const { buildWorkDays, leaveDates } = require("./workDays");
 
 // The whole demo data plan of one company, built only from its id, industry template and the
 // current date and time in its time zone. Pure and seeded: each part (team, clients, visits)
@@ -34,11 +35,15 @@ function buildDemoPlan(input) {
   }, team.reps);
   const weakRep = team.reps[team.reps.length - 1];
   const neglectedKey = clients.find((c) => c.repKey === weakRep.key).key;
+  const leaves = leaveDates(team.reps, input.today);
   const visits = buildVisits(diceFor(input.companyId, 3), {
-    industry, today: input.today, nowMinutes: input.nowMinutes, neglectedKey,
+    industry, today: input.today, nowMinutes: input.nowMinutes, neglectedKey, leaves,
   }, clients, team.reps);
+  const workDays = buildWorkDays(diceFor(input.companyId, 4), {
+    today: input.today, nowMinutes: input.nowMinutes, leaves,
+  }, { reps: team.reps, clients, visits });
   return {
-    industry, ...team, clients, neglectedKey, visits,
+    industry, ...team, clients, neglectedKey, visits, workDays,
   };
 }
 
@@ -62,6 +67,7 @@ function summarize(plan, today) {
     visitsByStatus: countBy(plan.visits, (v) => v.status),
     today: countBy(todays, (v) => v.status),
     reports: countBy(plan.visits.filter((v) => v.review), (v) => v.review),
+    workDays: countBy(plan.workDays || [], (d) => d.status),
   };
 }
 
@@ -76,6 +82,7 @@ function describePlan(summary) {
     `visits ${summary.visits} (${formatCounts(summary.visitsByStatus)})`,
     `today ${formatCounts(summary.today)}`,
     `reports ${formatCounts(summary.reports)}`,
+    `daily reports ${formatCounts(summary.workDays || {})}`,
   ].join("\n    ");
 }
 

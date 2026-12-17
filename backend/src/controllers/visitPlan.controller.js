@@ -1,6 +1,7 @@
 const crypto = require("node:crypto");
 const visitPlanService = require("../services/visitPlan.service");
 const missedVisitsService = require("../services/missedVisits.service");
+const workDayCloseService = require("../services/workDayClose.service");
 const reportService = require("../services/report.service");
 const config = require("../config/env");
 const { ok, fail } = require("../utils/apiResponse");
@@ -48,13 +49,15 @@ function secretMatches(header, secret) {
 }
 
 // GET /api/v1/jobs/missed-visits (Vercel Cron). Without CRON_SECRET the job does not exist.
+// It also closes daily reports left open on an earlier day (AUTO_CLOSED).
 async function cronMissedVisits(req, res) {
   if (!config.cronSecret) return fail(res, 404, ERROR_CODES.NOT_FOUND, "Resource not found.");
   if (!secretMatches(req.get("authorization"), config.cronSecret)) {
     return fail(res, 401, ERROR_CODES.AUTH_REQUIRED, "Authentication required.");
   }
   const result = await missedVisitsService.markMissed({ nightly: true });
-  return ok(res, result, "Missed visits job finished.");
+  const days = await workDayCloseService.autoCloseAll(requestContext(req));
+  return ok(res, { ...result, daysAutoClosed: days.closed }, "Missed visits job finished.");
 }
 
 module.exports = {

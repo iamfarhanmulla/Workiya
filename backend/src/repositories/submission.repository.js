@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const { insertSubmissionCompanions } = require("./workDayLinks.repository");
 const {
   userNameSql, likePattern, scopeConditions, filterConditions, pagedList,
 } = require("./activity.repository");
@@ -159,9 +160,9 @@ async function lockForSubmit(tx, keys, userId) {
 // verify(lockedRow), when given, checks the locked type rules and account location and may
 // throw, which rolls the transaction back.
 // Returns { id, previousStatus } or { error: "NOT_FOUND" | "NOT_ASSIGNEE" | "STATUS" |
-// "DUPLICATE" } (nothing is written then).
+// "DUPLICATE" } (nothing is written then). companionIds: people who came along (checked).
 async function createAndCompleteActivity({
-  companyId, activityId, userId, values, verify,
+  companyId, activityId, userId, values, verify, companionIds = [],
 }) {
   return db.withTransaction(async (tx) => {
     const keys = { activityId, companyId };
@@ -173,6 +174,9 @@ async function createAndCompleteActivity({
       ...submissionParams(values), ...keys, userId,
     });
     await tx.query(COMPLETE_ACTIVITY, { ...keys, userId });
+    await insertSubmissionCompanions(tx, {
+      companyId, submissionId: inserted.rows[0].id, ids: companionIds, userId,
+    });
     return { id: inserted.rows[0].id, previousStatus: locked.status };
   });
 }

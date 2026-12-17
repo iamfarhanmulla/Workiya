@@ -1,0 +1,118 @@
+const listRepository = require("../repositories/workDayList.repository");
+const visitsRepository = require("../repositories/workDayVisits.repository");
+const historyRepository = require("../repositories/workDayHistory.repository");
+const { dayContext, viewOf } = require("./dayContext");
+const { requireCompanyId } = require("./companyContext");
+const { peopleScope, othersSql, viewableDay } = require("./dayAccess");
+const { can } = require("./access");
+const { toIso } = require("./dto/activity.dto");
+const { toWorkDayDto } = require("./dto/workDay.dto");
+const { buildHistory } = require("./dayHistory");
+const { monthDates } = require("./dayClock");
+const { withLiveKm } = require("./dayKm");
+
+// Reading daily reports: one day in full, a person's own month, a reviewer's tabs.
+
+function toVisit(row) {
+  return {
+    submissionId: row.submission_id ?? null,
+    activityId: row.activity_id,
+    time: toIso(row.at),
+    client: {
+      id: row.client_id ?? null,
+      name: row.client_name ?? null,
+      typeName: row.client_type ?? null,
+      category: row.client_category ?? null,
+    },
+    area: row.area_name ?? null,
+    checkIn: row.check_in_latitude === null || row.check_in_latitude === undefined ? null : {
+      latitude: Number(row.check_in_latitude), longitude: Number(row.check_in_longitude),
+    },
+    minutes: row.minutes ?? null,
+    distanceM: row.distance_m ?? null,
+    far: Boolean(row.far),
+    planned: Boolean(row.planned),
+    done: Boolean(row.done),
+    outcome: row.outcome ?? null,
+    reason: row.reason ?? null,
+    companions: row.companions || [],
+  };
+}
+
+// Check-in points of the day's visits (for the km of an open day).
+function checkInPointsOf(visits) {
+  return visits.filter((v) => v.check_in_latitude !== null && v.check_in_latitude !== undefined)
+    .map((v) => ({ at: v.at, latitude: v.check_in_latitude, longitude: v.check_in_longitude }));
+}
+
+// GET /days/:id: the day, its visits and its timeline. An open day shows its km so far.
+async function getDetail(user, id, companyId) {
+  const { ctx, row, access } = await viewableDay(user, id, companyId);
+  const [visits, entries] = await Promise.all([
+    visitsRepository.visitList(ctx.companyId, id, ctx.stats.farMeters),
+    historyRepository.auditEntries(ctx.companyId, id, row.started_at),
+  ]);
+  return {
+    ...toWorkDayDto(
+      withLiveKm(row, checkInPointsOf(visits), ctx.rules.kmAuto),
+      viewOf(ctx, user, access.mayReview),
+    ),
+    visitList: visits.map(toVisit),
+    history: buildHistory(entries, row),
+  };
+}
+
+function paging(query) {
+  return { page: query.page, pageSize: query.pageSize };
+}
+
+// GET /days/mine: the person's own days of a month, or all their days (newest first) when
+// no month is given.
+async function listMine(user, query) {
+  const companyId = requireCompanyId(user);
+  const ctx = await dayContext(companyId);
+  const dates = query.month ? monthDates(query.month) : null;
+  const { total, rows } = await listRepository.listMine({
+    companyId,
+    userId: user.id,
+    from: dates ? dates[0] : null,
+    to: dates ? dates[dates.length - 1] : null,
+    farMeters: ctx.stats.farMeters,
+  }, paging(query));
+  const view = viewOf(ctx, user);
+  return {
+    items: rows.map((row) => toWorkDayDto(row, view)),
+    total,
+    page: query.page,
+    pageSize: query.pageSize,
+  };
+}
+
+// GET /days: a reviewer's list. Managers see their team (not themselves), admins the company.
+async function listForReview(user, query) {
+  const companyId = requireCompanyId(user, query.companyId);
+  const ctx = await dayContext(companyId);
+  const params = {};
+  const scopeSql = othersSql(peopleScope(user, companyId), "w.user_id", params);
+  const { total, rows, counts } = await listRepository.listForReview(params, {
+    ...query,
+    companyId,
+    scopeSql,
+    today: ctx.today,
+    farMeters: ctx.stats.farMeters,
+    lateAfter: ctx.rules.lateAfter,
+  }, paging(query));
+  // Everyone listed is in the viewer's reach; capabilities() never lets anyone review their own.
+  const view = viewOf(ctx, user, can(user, "DAILY_REPORTS", "APPROVE"));
+  return {
+    items: rows.map((row) => toWorkDayDto(row, view)),
+    total,
+    page: query.page,
+    pageSize: query.pageSize,
+    counts,
+  };
+}
+
+module.exports = {
+  getDetail, listMine, listForReview, toVisit,
+};

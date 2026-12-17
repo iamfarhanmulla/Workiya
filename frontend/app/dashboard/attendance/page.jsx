@@ -1,37 +1,13 @@
-import ComingSoon from "@/components/ComingSoon";
+"use client";
 
-export const metadata = { title: "Attendance · Workiya" };
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import MyAttendance from "./_components/mine/MyAttendance";
+import TeamAttendance from "./_components/team/TeamAttendance";
 
-const POINTS = [
-  {
-    icon: "fingerprint",
-    title: "Start and end the day",
-    text: "People start and end their day from their phone, with the location saved.",
-  },
-  {
-    icon: "event_available",
-    title: "A daily view",
-    text: "Each person's day shows as present, late, half day or absent.",
-  },
-  {
-    icon: "groups",
-    title: "Team and company",
-    text: "Managers see their team's attendance; admins see the whole company.",
-  },
-  {
-    icon: "download",
-    title: "Monthly export",
-    text: "Download a month of attendance for payroll.",
-  },
-];
-
+// A field person sees their own month; managers, admins and the Super Admin see the team grid.
 export default function AttendancePage() {
-  return (
-    <ComingSoon
-      title="Attendance"
-      sub="Day start and day end for the field team"
-      icon="schedule"
-      points={POINTS}
-    />
-  );
+  const user = useCurrentUser();
+  if (!user) return null;
+  if (user.roleCode === "EMPLOYEE") return <MyAttendance />;
+  return <TeamAttendance />;
 }

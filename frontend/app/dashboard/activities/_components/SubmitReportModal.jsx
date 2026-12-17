@@ -6,7 +6,9 @@ import { api, getErrorMessage } from "@/lib/apiClient";
 import CustomFieldInputs from "@/components/CustomFieldInputs";
 import { useActivityTypes } from "@/hooks/useActivityTypes";
 import { useCustomFields } from "@/hooks/useCustomFields";
+import { useHasModule } from "@/hooks/useHasModule";
 import Modal from "@/components/Modal";
+import CompanionPicker from "../../_components/day/CompanionPicker";
 import EvidenceFields, { evidenceProblem } from "./EvidenceFields";
 import useGeoCheckIn from "./useGeoCheckIn";
 import { fmtDateTime } from "./activityConfig";
@@ -79,7 +81,8 @@ const BLANK_REPORT = {
   notes: "", rating: "", answers: {}, photoUrl: "", signatureUrl: "",
 };
 
-function toBody(report, checkIn) {
+// companionIds: who came along (joint working), sent only when someone was picked.
+function toBody(report, checkIn, companionIds = []) {
   const body = {
     notes: report.notes.trim() || null,
     rating: report.rating ? Number(report.rating) : null,
@@ -87,6 +90,7 @@ function toBody(report, checkIn) {
     photoUrl: report.photoUrl.trim() || null,
     signatureUrl: report.signatureUrl.trim() || null,
   };
+  if (companionIds.length) body.companionIds = companionIds;
   if (checkIn) {
     body.checkInAtUtc = checkIn.at;
     body.checkInLatitude = checkIn.latitude;
@@ -104,14 +108,26 @@ function reportProblem(activityType, report, checkIn) {
   return evidenceProblem(activityType, report);
 }
 
-export default function SubmitReportModal({
-  activity, labels, onClose, onSubmitted, showToast,
+// "Who came with you?": colleagues on the visit (joint working), part of daily reports.
+function Companions({ show, value, onChange }) {
+  if (!show) return null;
+  return (
+    <CompanionPicker
+      id="report-companions"
+      label="Who came with you?"
+      value={value}
+      onChange={onChange}
+      help="Joint working is recorded for them too."
+    />
+  );
+}
+
+function useSubmitReport(activity, activityType, {
+  labels, onSubmitted, showToast,
 }) {
-  const { fields } = useCustomFields("SUBMISSION", activity.companyId);
-  const { types } = useActivityTypes(activity.companyId);
-  const activityType = types.find((t) => t.id === activity.activityTypeId);
   const geo = useGeoCheckIn();
   const [report, setReport] = useState(BLANK_REPORT);
+  const [companionIds, setCompanionIds] = useState([]);
   const [saving, setSaving] = useState(false);
 
   async function submit() {
@@ -122,13 +138,29 @@ export default function SubmitReportModal({
     }
     setSaving(true);
     try {
-      await api.post(`/activities/${activity.id}/submissions`, toBody(report, geo.checkIn));
+      const body = toBody(report, geo.checkIn, companionIds);
+      await api.post(`/activities/${activity.id}/submissions`, body);
       onSubmitted(`${labels.submission} submitted.`);
     } catch (err) {
       showToast(getErrorMessage(err, "Submit failed."), "error");
       setSaving(false);
     }
   }
+  return {
+    geo, report, setReport, companionIds, setCompanionIds, saving, submit,
+  };
+}
+
+export default function SubmitReportModal({
+  activity, labels, onClose, onSubmitted, showToast,
+}) {
+  const { fields } = useCustomFields("SUBMISSION", activity.companyId);
+  const { types } = useActivityTypes(activity.companyId);
+  const activityType = types.find((t) => t.id === activity.activityTypeId);
+  const withCompanions = useHasModule()("DAILY_REPORTS");
+  const {
+    geo, report, setReport, companionIds, setCompanionIds, saving, submit,
+  } = useSubmitReport(activity, activityType, { labels, onSubmitted, showToast });
 
   const footer = (
     <>
@@ -149,6 +181,7 @@ export default function SubmitReportModal({
       footer={footer}
     >
       <LocationPicker geo={geo} />
+      <Companions show={withCompanions} value={companionIds} onChange={setCompanionIds} />
       <EvidenceFields activityType={activityType} report={report} setReport={setReport} />
       <ReportFields report={report} setReport={setReport} fields={fields || []} />
     </Modal>

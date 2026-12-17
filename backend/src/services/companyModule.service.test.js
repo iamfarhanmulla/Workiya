@@ -54,7 +54,8 @@ describe("companyModule.getCompanyModules", () => {
     const byKey = Object.fromEntries(view.modules.map((m) => [m.key, m]));
     expect(byKey.PEOPLE).toMatchObject({ core: true, enabled: true, inPlan: true });
     expect(byKey.VISIT_PLANS).toMatchObject({ enabled: true, inPlan: false });
-    expect(byKey.DAILY_REPORTS).toMatchObject({ enabled: true, inPlan: true, comingSoon: true });
+    expect(byKey.DAILY_REPORTS).toMatchObject({ enabled: true, inPlan: true, comingSoon: false });
+    expect(byKey.LEAVES).toMatchObject({ comingSoon: true });
     expect(byKey.EXCEL_IMPORT).toMatchObject({ enabled: false, inPlan: false });
     expect(byKey.TERRITORY).toMatchObject({ enabled: false });
     expect(byKey.TEAM_LEVELS).toMatchObject({ enabled: true, inPlan: false });

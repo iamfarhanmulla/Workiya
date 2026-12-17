@@ -17,7 +17,9 @@ describe("navMeta", () => {
     expect(sections.map((s) => s.title)).toEqual([
       "Dashboards", "Platform", "Organisation", "Field work", "Time & leave", "Insights", "Company",
     ]);
-    expect(sections[3].entries.map((e) => e.label)).toEqual(["Doctors", "Territory", "Visits"]);
+    expect(sections[3].entries.map((e) => e.label)).toEqual([
+      "Doctors", "Territory", "Visits", "Team today", "dailyReport.plural",
+    ]);
     expect(sections[6].entries.map((e) => e.href))
       .toEqual(["/dashboard/settings", "/dashboard/billing"]);
   });

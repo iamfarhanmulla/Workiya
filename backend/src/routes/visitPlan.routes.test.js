@@ -3,6 +3,7 @@ process.env.CRON_SECRET = "test-cron-secret";
 
 jest.mock("../services/visitPlan.service");
 jest.mock("../services/missedVisits.service");
+jest.mock("../services/workDayClose.service");
 jest.mock("../services/report.service");
 jest.mock("../services/companyModule.service");
 
@@ -11,6 +12,7 @@ const app = require("../app");
 const companyModuleService = require("../services/companyModule.service");
 const visitPlanService = require("../services/visitPlan.service");
 const missedVisitsService = require("../services/missedVisits.service");
+const workDayCloseService = require("../services/workDayClose.service");
 const reportService = require("../services/report.service");
 const { XHR, USERS, authCookie } = require("../../test/helpers/apiHarness");
 
@@ -25,6 +27,7 @@ beforeEach(() => {
   visitPlanService.preview.mockResolvedValue({ totals: { toCreate: 2 } });
   visitPlanService.generate.mockResolvedValue({ month: "2026-11", created: 2 });
   missedVisitsService.markMissed.mockResolvedValue({ marked: 3, companies: 1 });
+  workDayCloseService.autoCloseAll.mockResolvedValue({ closed: 2, companies: 1 });
   reportService.coverage.mockResolvedValue({ totals: {} });
   reportService.trend.mockResolvedValue([]);
 });
@@ -117,6 +120,8 @@ describe("cron job route", () => {
     // Assert
     expect(res.status).toBe(200);
     expect(missedVisitsService.markMissed).toHaveBeenCalledWith({ nightly: true });
+    expect(workDayCloseService.autoCloseAll).toHaveBeenCalledTimes(1);
+    expect(res.body.data).toMatchObject({ marked: 3, daysAutoClosed: 2 });
   });
 
   it.each([undefined, "Bearer wrong", "test-cron-secret"])("rejects authorization %p", async (header) => {

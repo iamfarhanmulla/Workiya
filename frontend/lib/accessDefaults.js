@@ -9,6 +9,8 @@ const DEFAULT_ACTIONS = Object.freeze({
     REPORTS: ["VIEW"],
     PEOPLE: ["VIEW", "ADD", "EDIT"],
     TERRITORY: ["VIEW"],
+    DAILY_REPORTS: ["VIEW", "ADD", "EDIT", "APPROVE"],
+    ATTENDANCE: ["VIEW"],
   }),
   EMPLOYEE: Object.freeze({
     CLIENTS: ["VIEW"],
@@ -17,6 +19,8 @@ const DEFAULT_ACTIONS = Object.freeze({
     REPORTS: ["VIEW"],
     PEOPLE: [],
     TERRITORY: ["VIEW"],
+    DAILY_REPORTS: ["VIEW", "ADD", "EDIT"],
+    ATTENDANCE: ["VIEW"],
   }),
 });
 

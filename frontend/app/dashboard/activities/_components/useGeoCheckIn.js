@@ -3,6 +3,14 @@
 import { useState } from "react";
 
 const GEO_OPTIONS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 };
+// The largest accuracy the API stores, in metres. Desktop browsers place by IP and can
+// report hundreds of km; the place is still sent, with the accuracy capped.
+export const MAX_ACCURACY_M = 100000;
+
+// Browser accuracy -> whole metres (capped), or null when unknown.
+export function toAccuracyM(accuracy) {
+  return Number.isFinite(accuracy) ? Math.min(Math.round(accuracy), MAX_ACCURACY_M) : null;
+}
 
 function geoErrorMessage(error) {
   if (error?.code === 1) {
@@ -29,6 +37,7 @@ export default function useGeoCheckIn() {
       setCheckIn({
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
+        accuracyM: toAccuracyM(position.coords.accuracy),
         at: new Date().toISOString(),
       });
       setLocating(false);

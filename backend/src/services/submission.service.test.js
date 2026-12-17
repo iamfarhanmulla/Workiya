@@ -1,12 +1,15 @@
+/* eslint-disable @stylistic/max-len -- readable one-line fixture rows and test names */
 jest.mock("../repositories/submission.repository");
 jest.mock("./audit.service");
 jest.mock("./customFields.service");
 jest.mock("./companyContext");
+jest.mock("../repositories/workDayLinks.repository");
 
 const submissionRepository = require("../repositories/submission.repository");
 const audit = require("./audit.service");
 const customFields = require("./customFields.service");
 const submissionService = require("./submission.service");
+const workDayLinksRepository = require("../repositories/workDayLinks.repository");
 const { USERS } = require("../../test/helpers/apiHarness");
 const {
   NOW, ACCOUNT, activityContext, submissionRow, context,
@@ -24,6 +27,36 @@ beforeEach(() => {
 });
 
 describe("submission.service.createSubmission", () => {
+  it("passes checked companions to the repository and audits them", async () => {
+    // Arrange
+    submissionRepository.findActivityForSubmission.mockResolvedValue(activityContext());
+    submissionRepository.createAndCompleteActivity.mockResolvedValue({ id: 40, previousStatus: "InProgress" });
+    submissionRepository.findById.mockResolvedValue(submissionRow());
+    workDayLinksRepository.validCompanionIds.mockResolvedValue([20]);
+
+    // Act
+    await submissionService.createSubmission(context(), 5, { ...CHECK_IN, companionIds: [20, 20] });
+
+    // Assert
+    expect(workDayLinksRepository.validCompanionIds).toHaveBeenCalledWith(2, [20], USERS.employee.id);
+    expect(submissionRepository.createAndCompleteActivity.mock.calls[0][0].companionIds).toEqual([20]);
+    expect(submissionRepository.createAndCompleteActivity.mock.calls[0][0].values).not.toHaveProperty("companionIds");
+    expect(audit.log.mock.calls[0][0].newValue.companionIds).toEqual([20]);
+  });
+
+  it("refuses companions of another company", async () => {
+    // Arrange
+    submissionRepository.findActivityForSubmission.mockResolvedValue(activityContext());
+    workDayLinksRepository.validCompanionIds.mockResolvedValue([]);
+
+    // Act
+    const run = submissionService.createSubmission(context(), 5, { ...CHECK_IN, companionIds: [40] });
+
+    // Assert
+    await expect(run).rejects.toMatchObject({ status: 400, errorCode: "VALIDATION_FAILED" });
+    expect(submissionRepository.createAndCompleteActivity).not.toHaveBeenCalled();
+  });
+
   it("saves the submission, completes the activity and audits both", async () => {
     // Arrange
     submissionRepository.findActivityForSubmission.mockResolvedValue(activityContext());
@@ -47,6 +80,7 @@ describe("submission.service.createSubmission", () => {
       userId: USERS.employee.id,
       values: { ...CHECK_IN, answers: { met: true } },
       verify: expect.any(Function),
+      companionIds: [],
     });
     expect(dto).toMatchObject({
       id: 40, answers: { met: true }, reviewStatus: "Pending", rating: 4,

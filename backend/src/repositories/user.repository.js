@@ -25,7 +25,9 @@ const LOGIN_COLUMNS = `${PROFILE_COLUMNS},
 
 // "login" is the username (any case) or the email (users.email is citext). A username match
 // wins over another person's email match, then the lowest id, so the answer is stable.
-const LOGIN_MATCH = "(lower(u.username) = lower(@login) OR u.email = @login)";
+// The casts matter: once @login is text, a plain "u.email = @login" compares as text and turns
+// case-sensitive, so the email is compared as citext explicitly.
+const LOGIN_MATCH = "(lower(u.username) = lower(@login::text) OR u.email = (@login::text)::citext)";
 const LOGIN_ORDER = "ORDER BY (lower(u.username) = lower(@login)) DESC, u.id LIMIT 1";
 
 // Super Admins belong to no company and sign in with the reserved platform code.

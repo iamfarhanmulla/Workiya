@@ -1,6 +1,6 @@
 const { buildDemoPlan } = require("./plan");
 const {
-  addDays, daysBetween, monthsBetween, VISIT_MINUTES,
+  addDays, daysBetween, monthsBetween, daySlot, VISIT_MINUTES,
 } = require("./visits");
 
 const TODAY = "2026-12-17";
@@ -88,6 +88,83 @@ describe("demo visits over time", () => {
       expect(typeof v.note).toBe("string");
     });
     visits.filter((v) => !v.review).forEach((v) => expect(v.status).not.toBe("Completed"));
+  });
+});
+
+// Past visits of each rep's working day: { "repKey|date": [visit] }.
+function pastDays(visits) {
+  const days = new Map();
+  visits.filter((v) => v.date < TODAY).forEach((v) => {
+    const key = `${v.repKey}|${v.date}`;
+    days.set(key, [...(days.get(key) || []), v]);
+  });
+  return days;
+}
+
+describe("demo visits on past days", () => {
+  it("plans 4-7 visits per rep per working day, like today, mostly done", () => {
+    // Act
+    const { visits } = planAt(780);
+
+    // Assert
+    const days = [...pastDays(visits).values()];
+    days.forEach((day) => {
+      const planned = day.filter((v) => !v.extra).length;
+      expect(planned).toBeGreaterThanOrEqual(4);
+      expect(planned).toBeLessThanOrEqual(7);
+    });
+    const all = days.flat().filter((v) => !v.extra);
+    const done = all.filter((v) => v.status === "Completed" || v.review).length;
+    expect(done / all.length).toBeGreaterThan(0.6);
+    expect(all.some((v) => v.status === "Missed")).toBe(true);
+  });
+
+  it("adds a few done extra visits, never to the neglected client or on a leave day", () => {
+    // Act
+    const { visits, neglectedKey, workDays } = planAt(780);
+
+    // Assert
+    const extras = visits.filter((v) => v.extra);
+    const repDays = pastDays(visits).size;
+    expect(extras.length).toBeGreaterThan(repDays * 0.1);
+    expect(extras.length).toBeLessThan(repDays * 0.4);
+    const leaves = workDays.filter((d) => d.type === "LEAVE");
+    extras.forEach((v) => {
+      expect(v.date < TODAY).toBe(true);
+      expect(v.clientKey).not.toBe(neglectedKey);
+      expect(["Completed", "InProgress", "Missed"]).toContain(v.status);
+      expect(v.review).not.toBeNull();
+      expect(leaves.some((d) => d.repKey === v.repKey && d.date === v.date)).toBe(false);
+    });
+  });
+
+  it("does none of a rep's visits on their leave day", () => {
+    // Act
+    const { visits, workDays } = planAt(780);
+
+    // Assert
+    const leaves = workDays.filter((d) => d.type === "LEAVE");
+    expect(leaves).toHaveLength(2);
+    leaves.forEach((leave) => {
+      const theirs = visits.filter((v) => v.repKey === leave.repKey && v.date === leave.date);
+      expect(theirs.length).toBeGreaterThan(0);
+      theirs.forEach((v) => expect(v.status).toBe("Missed"));
+    });
+  });
+
+  it("spaces a day's visits one after the other from 11:00, without overlaps", () => {
+    // Act
+    const { visits } = planAt(780);
+
+    // Assert
+    expect(daySlot(0, 5)).toBe(660);
+    expect(daySlot(6, 7)).toBeLessThanOrEqual(1040);
+    pastDays(visits).forEach((day) => {
+      const sorted = [...day].sort((a, b) => a.slot - b.slot);
+      sorted.slice(1).forEach((v, i) => {
+        expect(v.slot).toBeGreaterThanOrEqual(sorted[i].slot + sorted[i].minutes);
+      });
+    });
   });
 });
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getErrorMessage } from "@/lib/apiClient";
 import { useTerminology } from "@/hooks/useTerminology";
+import { DEFAULT_TERMINOLOGY } from "@/store/settingsSlice";
 import Icon from "@/components/Icon";
 import { SettingsCard, TextField } from "./FormBits";
 import { TERM_KEYS, getTerminology, saveTerminology } from "./settingsApi";
@@ -20,10 +21,15 @@ const KEY_LABELS = {
   "branch.plural": "Branches (many)",
   "area.singular": "Area (one), e.g. Beat, Zone",
   "area.plural": "Areas (many)",
+  "dailyReport.singular": "Daily report (one), e.g. DCR",
+  "dailyReport.plural": "Daily reports (many)",
 };
 
+// A key the server does not send yet (added later) starts from WorKiya's default word.
 function pickLabels(source) {
-  return Object.fromEntries(TERM_KEYS.map((key) => [key, source?.[key] || ""]));
+  return Object.fromEntries(TERM_KEYS.map((key) => [
+    key, source?.[key] || (source ? DEFAULT_TERMINOLOGY[key] : "") || "",
+  ]));
 }
 
 function useCompanyLabels(companyId, notify) {

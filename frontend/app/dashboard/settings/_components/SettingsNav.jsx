@@ -27,8 +27,11 @@ function useActiveSection(ids) {
 }
 
 // The settings sections, in page order: { id, label, icon }. activity: t("activity.singular").
-// isSuper: the company picker comes first; hasCode: a company admin sees their sign-in code.
-export function settingsSections(activity, { isSuper = false, hasCode = false } = {}) {
+// isSuper: the company picker comes first; hasCode: a company admin sees their sign-in code;
+// dayRules: the company uses daily reports, so their rules section comes last.
+export function settingsSections(activity, {
+  isSuper = false, hasCode = false, dayRules = false,
+} = {}) {
   const links = [
     ...(isSuper ? [["#company", "Company", "domain"]] : []),
     ...(!isSuper && hasCode ? [["#company-code", "Company code", "key"]] : []),
@@ -38,6 +41,7 @@ export function settingsSections(activity, { isSuper = false, hasCode = false } 
     ["#labels", "Labels", "translate"],
     ["#custom-fields", "Custom fields", "dynamic_form"],
     ["#visit-types", `${activity} types`, "fact_check"],
+    ...(dayRules ? [["#day-rules", "Daily reports & attendance", "event_note"]] : []),
   ];
   return links.map(([href, label, icon]) => ({ id: href.slice(1), label, icon }));
 }

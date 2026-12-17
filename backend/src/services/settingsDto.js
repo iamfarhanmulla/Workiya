@@ -13,6 +13,8 @@ const TERM_DEFAULTS = Object.freeze({
   "branch.plural": "Branches",
   "area.singular": "Area",
   "area.plural": "Areas",
+  "dailyReport.singular": "Daily report",
+  "dailyReport.plural": "Daily reports",
 });
 
 const TERM_KEYS = Object.freeze(Object.keys(TERM_DEFAULTS));

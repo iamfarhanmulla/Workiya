@@ -1,6 +1,7 @@
 const { z } = require("zod");
 const { optionalQuery, pagingQuery } = require("./activity.schemas");
 const { safeUrl } = require("./common");
+const { MAX_COMPANIONS } = require("../constants/dayRules");
 
 const REVIEW_STATUSES = ["Pending", "Approved", "Rejected"];
 // Visit times come from the rep's device: allow a little clock skew into the future and a
@@ -62,6 +63,8 @@ const createSubmissionBody = z.object({
     .optional(),
   // Shape and content are checked against the company's SUBMISSION custom fields.
   answers: z.unknown().optional(),
+  // "Who came with you?": people of the same company (checked by the service).
+  companionIds: z.array(z.number().int().positive()).max(MAX_COMPANIONS).optional(),
 }).superRefine((body, ctx) => {
   bothOrNeither(body, ctx, ["checkInLatitude", "checkInLongitude"]);
   bothOrNeither(body, ctx, ["checkOutLatitude", "checkOutLongitude"]);

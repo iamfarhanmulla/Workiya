@@ -109,6 +109,22 @@ describe("submission.repository.createAndCompleteActivity", () => {
     expect(complete.text).toContain("status = 'Completed', completed_at = now()");
   });
 
+  it("stores who came along in the same transaction", async () => {
+    // Arrange
+    db.reset([lockRow(), rulesRow(), rows({ id: 40 }), affected(1), affected(2)]);
+
+    // Act
+    await submissionRepository.createAndCompleteActivity({ ...SUBMIT, companionIds: [20, 21] });
+
+    // Assert
+    const companions = db.statements()[4];
+    expect(companions.text).toContain("INSERT INTO submission_companions");
+    expect(companions.params).toEqual({
+      companyId: 2, submissionId: 40, ids: [20, 21], userId: 30,
+    });
+    expect(db.transactionLog()).toEqual(["BEGIN", "COMMIT"]);
+  });
+
   it.each([
     ["NOT_FOUND", [rows()]],
     ["NOT_ASSIGNEE", [lockRow({ assigned_to: 31 })]],

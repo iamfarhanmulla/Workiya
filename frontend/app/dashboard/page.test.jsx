@@ -11,6 +11,10 @@ import settingsReducer from "@/store/settingsSlice";
 import DashboardPage from "./page";
 
 jest.mock("@/lib/apiClient", () => ({ api: { get: jest.fn() } }));
+jest.mock("./_components/day/DayCard", () => {
+  const DayCard = () => <section aria-label="Day card" />;
+  return DayCard;
+});
 
 const ok = (data) => ({ data: { success: true, data } });
 const page = (items, total = items.length) => ok({ items, total });
@@ -184,6 +188,29 @@ describe("DashboardPage", () => {
     expect(screen.queryByText("Plan coverage")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Reports" })).not.toBeInTheDocument();
     expect(reportCalls()).toEqual([]);
+  });
+
+  it("gives managers their own day card when the company has daily reports", async () => {
+    // Arrange
+    mockApi({ modules: ["DAILY_REPORTS"] });
+
+    // Act
+    renderPage("MANAGER");
+
+    // Assert
+    expect(await screen.findByRole("region", { name: "Day card" })).toBeInTheDocument();
+  });
+
+  it("keeps the day card off the Company Admin dashboard and without the module", async () => {
+    // Arrange
+    mockApi({ modules: ["DAILY_REPORTS"] });
+
+    // Act
+    renderPage("ADMIN");
+
+    // Assert
+    await screen.findByRole("region", { name: "Field timeline" });
+    expect(screen.queryByRole("region", { name: "Day card" })).not.toBeInTheDocument();
   });
 
   it("notes when the day has more activities than one page", async () => {

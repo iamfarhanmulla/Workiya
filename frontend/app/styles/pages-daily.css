@@ -1,0 +1,169 @@
+/* ==========================================================================
+   WorKiya UI v2: daily reports and attendance for managers and admins.
+   Team today, Daily reports list and report page, Team attendance grid and
+   Settings -> Daily reports & attendance. Tokens only, so light and dark both work.
+   ========================================================================== */
+
+/* ---- Shared: tables, compact KPI tiles, flags, legend ------------------------ */
+/* The table holds its screen-reader-only (.wk-sr, absolute) texts, so they stay inside the
+   card's sideways scroll instead of widening the whole page. */
+.wk-day-table { position: relative; }
+.wk-day-kpis .wk-stat { min-height: 0; }
+.wk-day-kpis .wk-stat-value { margin: 12px 0 4px; }
+/* Five tiles (Team today): one row on wide screens, then 3, 2 and 1 columns. */
+.wk-day-kpis--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1199px) { .wk-day-kpis--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .wk-day-kpis--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+@media (max-width: 339px) { .wk-day-kpis--5 { grid-template-columns: minmax(0, 1fr); } }
+
+.wk-day-flags { display: inline-flex; gap: 6px; }
+.wk-day-flag {
+  display: inline-grid; place-content: center; width: 26px; height: 26px; border-radius: 8px;
+  background: var(--color-warning-bg); color: var(--color-warning-fg);
+}
+.wk-day-flag--AUTO_CLOSED, .wk-day-flag--FAR_VISIT { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.wk-day-noflag { display: inline-flex; align-items: center; gap: 5px; color: var(--color-success-fg); font-weight: var(--weight-medium); }
+.wk-day-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; padding: 16px 20px; font-size: var(--text-sm); color: var(--color-text-secondary); }
+.wk-day-legend-item { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ---- Team today -------------------------------------------------------------- */
+/* Narrower cells and wrapping text so the table fits a 1440 px screen; below that it scrolls
+   sideways inside its card (the action buttons stay reachable, never cut off). */
+.wk-tt-table th, .wk-tt-table td { padding-left: 9px; padding-right: 9px; }
+.wk-tt-started { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; white-space: normal; max-width: 170px; }
+.wk-tt-time { white-space: nowrap; }
+.wk-tt-visits { min-width: 120px; }
+.wk-tt-visits .wk-meter-label { width: auto; white-space: nowrap; }
+.wk-tt-wrap { white-space: normal !important; min-width: 140px; max-width: 220px; }
+.wk-tt-with { white-space: normal !important; min-width: 80px; max-width: 150px; }
+.wk-tt-actions { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.wk-tt-actions .wk-btn { justify-content: flex-start; gap: 6px; }
+.wk-tt-sorted { font-size: var(--text-sm); }
+
+/* ---- Report page ------------------------------------------------------------- */
+.wk-dr-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.wk-dr-steps { display: inline-flex; align-items: center; gap: 8px; }
+.wk-dr-steps [aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.wk-dr-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 20px; align-items: start; }
+.wk-dr-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.wk-dr-check { border-color: var(--color-warning-border); background: color-mix(in srgb, var(--color-warning-bg) 45%, var(--color-surface)); }
+.wk-dr-check .wk-card-title { display: flex; align-items: center; gap: 8px; color: var(--color-warning-fg); }
+.wk-dr-check-list { list-style: none; margin: 0; padding: 0 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+.wk-dr-check-list li { display: flex; gap: 10px; align-items: flex-start; line-height: var(--leading-normal); }
+.wk-dr-loc { display: inline-flex; align-items: center; gap: 5px; color: var(--color-success-fg); }
+.wk-dr-loc.is-far { color: var(--color-danger-fg); font-weight: var(--weight-semibold); }
+/* Report page visits: wrapping cells so the table fits the column on most screens; it scrolls
+   sideways inside its card when it cannot. */
+.wk-dr-visits th, .wk-dr-visits td { padding-left: 9px; padding-right: 9px; }
+.wk-dr-visits th { white-space: normal; }
+.wk-dr-visits .wk-field-name { white-space: normal; min-width: 120px; max-width: 220px; }
+.wk-dr-visits .wk-dr-loc { white-space: normal; max-width: 110px; }
+.wk-dr-outcome { white-space: normal !important; min-width: 120px; max-width: 280px; }
+.wk-dr-far-row td { background: color-mix(in srgb, var(--color-danger-bg) 40%, transparent); }
+.wk-dr-dl { display: flex; flex-direction: column; gap: 14px; margin: 0; }
+.wk-dr-dl-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; }
+.wk-dr-dl-row dt { color: var(--color-text-muted); font-size: var(--text-sm); }
+.wk-dr-dl-row dd { margin: 0; overflow-wrap: anywhere; }
+.wk-dr-place { white-space: normal; }
+.wk-dr-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.wk-dr-review { display: flex; flex-direction: column; gap: 10px; }
+.wk-dr-review-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wk-dr-review-done { display: flex; flex-direction: column; gap: 8px; }
+.wk-dr-history { list-style: none; margin: 0; padding: 0 20px 16px; }
+.wk-dr-history li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--color-divider); }
+.wk-dr-history li:last-child { border-bottom: 0; }
+.wk-dr-history li > .wk-icon { color: var(--color-text-muted); margin-top: 2px; flex: none; }
+.wk-dr-history-note { margin-top: 4px; font-size: var(--text-sm); color: var(--color-text-secondary); }
+.wk-dr-own { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; flex: 1 1 auto; }
+@media (max-width: 1023px) {
+  .wk-dr-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- Team attendance grid ------------------------------------------------------ */
+/* Every day column has the same width (future days too); the grid scrolls sideways inside its
+   card with the names sticky on the left and the totals sticky on the right. */
+/* Margin, not padding: the sticky columns line up with the scroll edges, so nothing peeks out. */
+.wk-att-scroll { overflow-x: auto; margin: 20px 20px 0; padding: 0; }
+.wk-att-grid { width: max-content; min-width: 100%; }
+.wk-att-grid th, .wk-att-grid td { padding: 8px 3px; text-align: center; }
+.wk-att-grid .wk-att-day, .wk-att-grid .wk-att-cell { width: 34px; min-width: 34px; max-width: 34px; padding-left: 2px; padding-right: 2px; }
+.wk-att-grid .wk-att-total { position: sticky; z-index: 2; width: 42px; min-width: 42px; background: var(--color-surface); }
+.wk-att-grid thead .wk-att-total { z-index: 3; background: var(--color-surface-2); }
+.wk-att-grid tbody tr:hover .wk-att-total { background: var(--color-surface-2); }
+.wk-att-grid .wk-att-end-0 { right: 168px; box-shadow: inset 1px 0 0 var(--color-border); }
+.wk-att-grid .wk-att-end-1 { right: 126px; }
+.wk-att-grid .wk-att-end-2 { right: 84px; }
+.wk-att-grid .wk-att-end-3 { right: 42px; }
+.wk-att-grid .wk-att-end-4 { right: 0; }
+.wk-att-grid .wk-att-person { box-shadow: inset -1px 0 0 var(--color-border); }
+.wk-att-grid thead th { text-transform: none; letter-spacing: 0; }
+.wk-att-grid .wk-att-person {
+  position: sticky; left: 0; z-index: 2; min-width: 190px; padding: 8px 12px; text-align: left;
+  background: var(--color-surface);
+}
+.wk-att-grid thead .wk-att-person { background: var(--color-surface-2); z-index: 3; }
+.wk-att-grid tbody tr:hover .wk-att-person { background: var(--color-surface-2); }
+@media (max-width: 767px) {
+  .wk-att-scroll { margin: 12px 12px 0; }
+  .wk-att-grid .wk-att-person { min-width: 140px; }
+  /* On a phone only the names stay put; the totals come at the end of the scroll. */
+  .wk-att-grid .wk-att-total { position: static; }
+}
+.wk-att-day span[aria-hidden] { display: flex; flex-direction: column; align-items: center; font-size: 12px; color: var(--color-text-secondary); }
+.wk-att-day small { font-size: 10.5px; color: var(--color-text-muted); }
+.wk-att-day.is-off span[aria-hidden] { color: var(--color-text-muted); }
+.wk-att-day.is-today span[aria-hidden] { color: var(--accent-text); font-weight: var(--weight-bold); }
+.wk-att-cell.is-today .wk-att-mark { box-shadow: 0 0 0 2px var(--data-1); }
+.wk-att-mark {
+  position: relative; display: inline-grid; place-content: center; width: 26px; height: 26px; border-radius: 7px;
+  font-size: 11.5px; font-weight: var(--weight-bold); background: var(--color-surface-2); color: var(--color-text-secondary);
+}
+.wk-att-mark--success { background: var(--color-success-bg); color: var(--color-success-fg); }
+.wk-att-mark--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+.wk-att-mark--info { background: var(--color-info-bg); color: var(--color-info-fg); }
+.wk-att-mark--danger { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.wk-att-mark--neutral { background: var(--color-neutral-bg); color: var(--color-neutral-fg); }
+.wk-att-mark--muted { background: transparent; color: var(--color-text-muted); }
+.wk-att-mark--today { background: transparent; }
+.wk-att-late {
+  position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--color-warning); box-shadow: 0 0 0 2px var(--color-surface);
+}
+.wk-att-link { display: inline-block; border-radius: 8px; }
+.wk-att-link:hover .wk-att-mark { filter: brightness(0.95); outline: 1px solid currentColor; }
+.wk-att-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.wk-att-total { min-width: 34px; font-variant-numeric: tabular-nums; font-weight: var(--weight-semibold); }
+.wk-att-total.is-bad { color: var(--color-danger-fg); }
+.wk-att-legend { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 20px; border-top: 1px solid var(--color-border); font-size: var(--text-sm); }
+.wk-att-legend ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.wk-att-legend li { display: inline-flex; align-items: center; gap: 8px; color: var(--color-text-secondary); }
+
+/* ---- Settings: Daily reports & attendance --------------------------------------- */
+.wk-dr-block { border-top: 1px solid var(--color-divider); }
+.wk-dr-block-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px 20px 8px; }
+.wk-dr-block-title { font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.wk-dr-type-name { display: inline-flex; align-items: center; gap: 8px; font-weight: var(--weight-semibold); }
+.wk-dr-type-name .wk-input { min-width: 180px; }
+.wk-dr-counts { width: 130px; }
+.wk-dr-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
+.wk-dr-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 6px 0 12px; border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-strong); background: var(--color-surface); font: inherit; font-size: var(--text-sm); color: var(--color-text);
+}
+.wk-dr-chip--add { padding: 0 13px; border-style: dashed; color: var(--accent-text); cursor: pointer; }
+.wk-dr-chip-x { display: inline-grid; place-content: center; width: 22px; height: 22px; border: 0; border-radius: 50%; background: none; color: var(--color-text-muted); cursor: pointer; }
+.wk-dr-chip-x:hover { background: var(--color-surface-2); color: var(--color-danger-fg); }
+.wk-dr-chip-input { width: 170px; height: 34px; }
+.wk-dr-rule { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 20px; border-top: 1px solid var(--color-divider); flex-wrap: wrap; }
+.wk-dr-block-hd + .wk-dr-rule { border-top: 0; }
+.wk-dr-rule-title { font-weight: var(--weight-semibold); }
+.wk-dr-rule-ctl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.wk-dr-num { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-sm); }
+.wk-dr-num .wk-input { width: 110px; text-align: center; }
+.wk-dr-week { display: inline-flex; gap: 6px; }
+.wk-dr-weekday {
+  width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--color-border-strong);
+  background: var(--color-surface); color: var(--color-text-secondary); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold); cursor: pointer;
+}
+.wk-dr-weekday[aria-pressed="true"] { background: var(--data-1); border-color: transparent; color: #FFFFFF; }
+[data-theme="dark"] .wk-dr-weekday[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }

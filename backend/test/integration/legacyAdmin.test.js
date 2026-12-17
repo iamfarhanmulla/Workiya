@@ -222,7 +222,8 @@ describe("company.repository", () => {
     expect(sortedKeys(list[0])).toEqual([...COMPANY_KEYS].sort());
     const byKey = Object.fromEntries(list.map((row) => [row.Key, row]));
     expect(byKey.globex).toMatchObject({ TotalUsers: 4, EmployeeCount: 1, ManagerCount: 1 });
-    expect(byKey.acme).toMatchObject({ TotalUsers: 2, EmployeeCount: 1, ManagerCount: 0 });
+    // The Super Admin belongs to no company, so Acme counts only its employee.
+    expect(byKey.acme).toMatchObject({ TotalUsers: 1, EmployeeCount: 1, ManagerCount: 0 });
     const one = await companies.findById(2);
     expect(one).toMatchObject({ Id: 2, Name: "Globex", TotalUsers: 4 });
     expect(one).not.toHaveProperty("UpdatedAtUtc");

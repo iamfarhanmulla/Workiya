@@ -29,12 +29,20 @@ const ERROR_CODES = Object.freeze({
   VIEW_AS_READ_ONLY: "VIEW_AS_READ_ONLY",
   USERNAME_TAKEN: "USERNAME_TAKEN",
   EMAIL_TAKEN: "EMAIL_TAKEN",
+  DAY_ALREADY_STARTED: "DAY_ALREADY_STARTED",
+  DAY_PENDING_PREVIOUS: "DAY_PENDING_PREVIOUS",
+  DAY_LOCKED: "DAY_LOCKED",
+  LOCATION_REQUIRED: "LOCATION_REQUIRED",
 });
 
 // Shared wording for errors raised in more than one place.
 const ERROR_MESSAGES = Object.freeze({
   USERNAME_TAKEN: "This username is already used in this company.",
   EMAIL_TAKEN: "This email is already used in this company.",
+  DAY_ALREADY_STARTED: "You have already started today.",
+  DAY_PENDING_PREVIOUS: "Send your unfinished day first, then start today.",
+  DAY_LOCKED: "This day is locked because it was not sent in time. Ask your manager to unlock it.",
+  LOCATION_REQUIRED: "Your location is needed for this day type. Turn on location and try again.",
 });
 
 module.exports = { ERROR_CODES, ERROR_MESSAGES };
