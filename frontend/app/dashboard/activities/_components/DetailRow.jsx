@@ -1,5 +1,7 @@
 "use client";
 
+import Icon from "@/components/Icon";
+
 export function SectionTitle({ children }) {
   return <h3 className="wk-caps">{children}</h3>;
 }
@@ -9,7 +11,7 @@ export default function DetailRow({ icon, label, value }) {
   if (value === null || value === undefined || value === "") return null;
   return (
     <div className="wk-detail-row">
-      <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>
+      <Icon name={icon} />
       <div>
         <div className="wk-detail-label">{label}</div>
         <div className="wk-detail-value">{value}</div>

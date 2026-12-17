@@ -1,4 +1,6 @@
-import { buildTree, visibleIds } from "./treeModel";
+import {
+  buildTree, teamSummary, teamsOf, visibleIds,
+} from "./treeModel";
 
 const PEOPLE = [
   {
@@ -128,5 +130,43 @@ describe("treeModel.visibleIds", () => {
 
     // Assert
     expect([...shown].sort()).toEqual([1, 2]);
+  });
+});
+
+describe("treeModel.teamsOf", () => {
+  it("lists each lead with their shown direct reports, top first", () => {
+    // Arrange
+    const roots = buildTree(PEOPLE);
+
+    // Act
+    const all = teamsOf(roots, new Set([1, 2, 3, 4, 5]));
+    const some = teamsOf(roots, new Set([1, 2, 3]));
+
+    // Assert
+    expect(all.map((t) => [t.lead.name, names(t.members)])).toEqual([
+      ["Asha Rao", ["Meena Iyer"]],
+      ["Meena Iyer", ["Zoya Khan", "Arun Das", "Ravi Kumar"]],
+    ]);
+    expect(some[1].members.map((m) => m.id)).toEqual([3]);
+  });
+});
+
+describe("treeModel.teamSummary", () => {
+  it("counts people, leads, the inactive and who has no manager", () => {
+    // Arrange
+    const people = [
+      ...PEOPLE.map((p) => ({ ...p, isActive: p.id !== 4 })),
+      {
+        id: 6, name: "Neha Joshi", managerId: null, roleCode: "EMPLOYEE", isActive: true,
+      },
+    ];
+
+    // Act
+    const summary = teamSummary(people);
+
+    // Assert
+    expect(summary).toEqual({
+      total: 6, active: 5, leads: 2, unplaced: ["Neha Joshi"], inactive: 1,
+    });
   });
 });

@@ -140,6 +140,20 @@ describe("Permissions → Role access", () => {
     expect(await screen.findByText("Access saved.")).toBeInTheDocument();
   });
 
+  it("opens on the Manager card and groups the rows by whether they can be set", async () => {
+    // Act
+    await openTab("Role access");
+    await screen.findByRole("checkbox", { name: "Clients: View" });
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Manager" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Employee" }))
+      .toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("heading", { name: "Manager access" })).toBeInTheDocument();
+    expect(screen.getByText("Can be set")).toBeInTheDocument();
+    expect(screen.getByText("Off for this company")).toBeInTheDocument();
+  });
+
   it("shows employees what they can never have", async () => {
     // Arrange
     const user = await openTab("Role access");
@@ -204,5 +218,7 @@ describe("Permissions → Change history", () => {
     expect(await screen.findByText("Manager · Reports: View removed")).toBeInTheDocument();
     expect(screen.getByText("Copied from Sawant")).toBeInTheDocument();
     expect(screen.getAllByText("Farhan M.")).toHaveLength(2);
+    expect(screen.getByRole("tab", { name: "Change history" }))
+      .toHaveTextContent("Change history2");
   });
 });

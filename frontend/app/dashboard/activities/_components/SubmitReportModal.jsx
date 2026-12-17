@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Icon from "@/components/Icon";
 import { api, getErrorMessage } from "@/lib/apiClient";
 import CustomFieldInputs from "@/components/CustomFieldInputs";
 import { useActivityTypes } from "@/hooks/useActivityTypes";
@@ -22,7 +23,7 @@ function LocationPicker({ geo }) {
           onClick={geo.locate}
           disabled={geo.locating}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">my_location</span>
+          <Icon name="my_location" />
           {geo.locating ? "Locating…" : "Use my location"}
         </button>
         {checkIn && (
@@ -133,7 +134,7 @@ export default function SubmitReportModal({
     <>
       <button type="button" className="wk-btn wk-btn--secondary" onClick={onClose}>Cancel</button>
       <button type="button" className="wk-btn wk-btn--primary" onClick={submit} disabled={saving}>
-        <span className="material-symbols-outlined" aria-hidden="true">send</span>
+        <Icon name="send" />
         {saving ? "Submitting…" : "Submit"}
       </button>
     </>

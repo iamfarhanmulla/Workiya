@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Icon from "@/components/Icon";
 
 const TOAST_MS = 3500;
 
@@ -35,9 +36,7 @@ export function ToastContainer({ toasts }) {
             className={`wk-toast wk-toast--${c.tone}`}
             role={t.type === "error" ? "alert" : "status"}
           >
-            <span className="material-symbols-outlined wk-icon--fill" aria-hidden="true">
-              {c.icon}
-            </span>
+            <Icon name={c.icon} size={18} />
             <div className="wk-toast-title">{t.message}</div>
           </div>
         );

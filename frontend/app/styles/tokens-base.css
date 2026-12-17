@@ -1,0 +1,101 @@
+/* ==========================================================================
+   WorKiya design tokens v2: theme-independent scales.
+   Colours live in tokens-light.css / tokens-dark.css, the accent in tokens-accent.css.
+   ========================================================================== */
+
+:root {
+  /* Typography: Geist (+ a Devanagari fallback for Hindi, Geist Mono for IDs).
+     --font-geist / --font-geist-mono are set on <html> by next/font in app/layout.jsx. */
+  --font-sans: var(--font-geist, "Geist"), "IBM Plex Sans Devanagari", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono, "Geist Mono"), ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  --text-xs:   0.75rem;   /* 12 captions, table meta */
+  --text-sm:   0.8125rem; /* 13 table cells, secondary */
+  --text-base: 0.875rem;  /* 14 body, inputs, buttons */
+  --text-md:   1rem;      /* 16 card titles */
+  --text-lg:   1.125rem;  /* 18 section titles */
+  --text-xl:   1.25rem;   /* 20 modal titles */
+  --text-2xl:  1.5rem;    /* 24 */
+  --text-3xl:  2rem;      /* 32 page titles, KPI values */
+  --text-4xl:  3.125rem;  /* 50 hero value */
+
+  --leading-tight: 1.15;
+  --leading-snug:  1.35;
+  --leading-normal: 1.45;
+
+  --weight-regular: 400;
+  --weight-medium:  500;
+  --weight-semibold: 600;
+  --weight-bold:    700;
+
+  --tracking-tight: -0.02em;
+  --tracking-title: -0.03em;
+  --tracking-caps:  0.07em;
+
+  /* Spacing: 4px base */
+  --space-0:  0;
+  --space-0-5: 2px;
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Radius */
+  --radius-xs:   6px;  /* tags, checkboxes */
+  --radius-sm:   10px; /* inputs, small buttons */
+  --radius-btn:  12px; /* buttons, square icon buttons */
+  --radius-md:   16px; /* cards, menus */
+  --radius-lg:   20px; /* modals, hero, sidebar */
+  --radius-pill: 7px;  /* status pills */
+  --radius-full: 999px;
+
+  /* Control sizes */
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 44px;  /* also the mobile minimum touch target */
+  --touch-min:  44px;
+
+  /* Layout */
+  --sidebar-w:      264px;
+  --sidebar-w-mini: 78px;
+  --topbar-h:       54px;
+  --viewas-h:       0px;
+
+  /* Z-index */
+  --z-base:     0;
+  --z-sticky:   100;
+  --z-topbar:   300;
+  --z-sidebar:  400;
+  --z-dropdown: 1000;
+  --z-drawer:   1100;
+  --z-modal:    1200;
+  --z-toast:    1300;
+  --z-tooltip:  1400;
+
+  /* Motion */
+  --duration-instant: 80ms;
+  --duration-fast:    150ms;
+  --duration-base:    200ms;
+  --duration-slow:    300ms;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out:      cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in:       cubic-bezier(0.4, 0, 1, 1);
+
+  /* Breakpoints (reference only; use in @media literally) */
+  /* mobile < 768 | drawer sidebar < 1024 | desktop >= 1024 */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0ms;
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}

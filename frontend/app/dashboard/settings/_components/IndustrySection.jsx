@@ -6,12 +6,25 @@ import { applyIndustry, saveFeatures } from "@/lib/companySetup";
 import { useCompanySetup } from "@/hooks/useCompanySetup";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTerminology } from "@/hooks/useTerminology";
+import Icon from "@/components/Icon";
 import { SettingsCard } from "./FormBits";
 
 const FEATURES = [
-  { key: "territory", label: "Territory", hint: "Branches and areas; reps get clients by area" },
-  { key: "teamLevels", label: "Team levels", hint: "Managers above managers" },
-  { key: "categories", label: "Categories", hint: "Visits a month set by category" },
+  {
+    key: "territory",
+    icon: "map",
+    label: "Territory",
+    hint: "Branches and areas; reps get clients by area",
+  },
+  {
+    key: "teamLevels", icon: "account_tree", label: "Team levels", hint: "Managers above managers",
+  },
+  {
+    key: "categories",
+    icon: "category",
+    label: "Categories",
+    hint: "Visits a month set by category",
+  },
 ];
 
 // readOnly: a company admin sees the setup WorKiya chose but cannot change it.
@@ -30,7 +43,7 @@ function IndustryCards({
           disabled={readOnly}
           onClick={() => onChoose(ind.code)}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">{ind.icon}</span>
+          <Icon name={ind.icon} size={26} />
           <b>{ind.label}</b>
           <span>{ind.description}</span>
         </button>
@@ -62,20 +75,26 @@ function Preview({ industry }) {
   );
 }
 
+// One row per optional feature (prototype .li): icon tile, name and hint, switch on the right.
 function FeatureSwitches({ features, onToggle, readOnly }) {
   return (
-    <div className="wk-feature-grid">
+    <div className="wk-feature-list">
       {FEATURES.map((f) => (
-        <label key={f.key} className="wk-feature" htmlFor={`feat-${f.key}`}>
-          <input
-            id={`feat-${f.key}`}
-            type="checkbox"
-            role="switch"
-            checked={Boolean(features[f.key])}
-            disabled={readOnly}
-            onChange={(e) => onToggle(f.key, e.target.checked)}
-          />
-          <span><b>{f.label}</b><small>{f.hint}</small></span>
+        <label key={f.key} className="wk-li wk-feature" htmlFor={`feat-${f.key}`}>
+          <span className={`wk-tile wk-tile--${features[f.key] ? "acc" : "gr"}`} aria-hidden="true">
+            <Icon name={f.icon} />
+          </span>
+          <span className="wk-li-main"><b>{f.label}</b><small>{f.hint}</small></span>
+          <span className="wk-switch">
+            <input
+              id={`feat-${f.key}`}
+              type="checkbox"
+              role="switch"
+              checked={Boolean(features[f.key])}
+              disabled={readOnly}
+              onChange={(e) => onToggle(f.key, e.target.checked)}
+            />
+          </span>
         </label>
       ))}
     </div>
@@ -125,8 +144,8 @@ function useIndustryForm(notify, companyId, onApplied) {
 
 function ReadOnlyNote() {
   return (
-    <div className="wk-banner wk-banner--info" role="note" style={{ marginBottom: 14 }}>
-      <span className="material-symbols-outlined" aria-hidden="true">lock</span>
+    <div className="wk-banner wk-banner--info wk-po-gap" role="note">
+      <Icon name="lock" size={20} />
       <span>Industry and features are set by WorKiya. Contact WorKiya to change them.</span>
     </div>
   );
@@ -165,7 +184,7 @@ export default function IndustrySection({ notify, companyId, onApplied }) {
 
 function IndustryActions({ form, chosen, changed }) {
   return (
-    <div className="wk-actions" style={{ marginTop: 16 }}>
+    <div className="wk-actions wk-po-foot">
       <button
         type="button"
         className="wk-btn wk-btn--secondary"
@@ -180,7 +199,7 @@ function IndustryActions({ form, chosen, changed }) {
         disabled={form.busy}
         onClick={form.apply}
       >
-        <span className="material-symbols-outlined" aria-hidden="true">check</span>
+        <Icon name="check" />
         {changed ? `Use ${chosen?.label ?? ""} setup` : "Apply setup again"}
       </button>
     </div>

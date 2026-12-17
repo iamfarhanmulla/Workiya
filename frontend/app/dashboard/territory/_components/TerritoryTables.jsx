@@ -3,8 +3,10 @@
 import { EmptyState, SkeletonRows } from "@/components/DataStates";
 import RowButton from "@/components/RowButton";
 import { areaTypeLabel } from "@/lib/companySetup";
+import { initials } from "@/lib/format";
 
 const num = (n) => Number(n || 0).toLocaleString("en-IN");
+const FACES = 3;
 
 export function BranchTable({
   branches, loading, selectedId, onSelect, t,
@@ -15,7 +17,8 @@ export function BranchTable({
       <EmptyState
         icon="location_city"
         title={`No ${t("branch.plural").toLowerCase()} yet`}
-        text="Add one, or import your clients: their file can create them."
+        text={`Add one, or import your ${t("account.plural").toLowerCase()}: `
+          + "their file can create them."}
       />
     );
   }
@@ -27,7 +30,7 @@ export function BranchTable({
             <th>{t("branch.singular")}</th>
             <th className="num">{t("area.plural")}</th>
             <th className="num">People</th>
-            <th className="num">Clients</th>
+            <th className="num">{t("account.plural")}</th>
           </tr>
         </thead>
         <tbody>
@@ -55,6 +58,21 @@ export function BranchTable({
   );
 }
 
+// Who covers an area: a few avatars, then their names.
+function CoveredBy({ people }) {
+  if (people.length === 0) return <span className="wk-warn-text">No one yet</span>;
+  return (
+    <span className="wk-po-covered">
+      <span className="wk-avatars" aria-hidden="true">
+        {people.slice(0, FACES).map((p) => (
+          <span key={p.id ?? p.name} className="wk-avatar wk-avatar--xs">{initials(p.name)}</span>
+        ))}
+      </span>
+      <span>{people.map((p) => p.name).join(", ")}</span>
+    </span>
+  );
+}
+
 export function AreaTable({
   areas, loading, onEdit, onDelete, t,
 }) {
@@ -71,7 +89,7 @@ export function AreaTable({
             <th>Type</th>
             <th className="num">Km from HQ</th>
             <th>Covered by</th>
-            <th className="num">Clients</th>
+            <th className="num">{t("account.plural")}</th>
             <th className="col-actions"><span className="wk-sr">Actions</span></th>
           </tr>
         </thead>
@@ -85,11 +103,7 @@ export function AreaTable({
                 </span>
               </td>
               <td className="num">{a.distanceKm ?? "—"}</td>
-              <td>
-                {a.people.length > 0
-                  ? a.people.map((p) => p.name).join(", ")
-                  : <span className="wk-warn-text">No one yet</span>}
-              </td>
+              <td><CoveredBy people={a.people} /></td>
               <td className="num">{num(a.clientCount)}</td>
               <td className="col-actions">
                 <div className="wk-row-actions">

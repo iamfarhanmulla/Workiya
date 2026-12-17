@@ -32,16 +32,28 @@ export function statusOf(user) {
   return "ACTIVE";
 }
 
-export const STATUS_OPTIONS = Object.freeze([
+const WAITING = new Set(["INVITED", "NOT_SENT", "EXPIRED"]);
+
+// The status tabs above the list. WAITING groups every invite still to be accepted (working,
+// never emailed or lapsed); a single status (e.g. "EXPIRED") also works as a filter value.
+export const USER_VIEWS = Object.freeze([
+  { value: "All", label: "Everyone" },
   { value: "ACTIVE", label: "Active" },
-  { value: "INVITED", label: "Invited" },
-  { value: "EXPIRED", label: "Invite expired" },
-  { value: "NOT_SENT", label: "Invite not sent" },
+  { value: "WAITING", label: "Invited" },
   { value: "TEMP_PASSWORD", label: "Temporary password" },
   { value: "INACTIVE", label: "Inactive" },
 ]);
 
-const WAITING = new Set(["INVITED", "NOT_SENT", "EXPIRED"]);
+const inView = (status, view) => view === "All" || status === view
+  || (view === "WAITING" && WAITING.has(status));
+
+// How many people each status tab shows.
+export function userViewCounts(users) {
+  const statuses = users.map(statusOf);
+  return Object.fromEntries(USER_VIEWS.map((v) => [
+    v.value, statuses.filter((s) => inView(s, v.value)).length,
+  ]));
+}
 
 export function toForm(user) {
   return {
@@ -86,7 +98,7 @@ export function filterUsers(users, filters) {
     return text.includes(term)
       && (filters.role === "All" || u.RoleName === filters.role)
       && (filters.company === "All" || String(u.CompanyId) === filters.company)
-      && (filters.status === "All" || statusOf(u) === filters.status);
+      && inView(statusOf(u), filters.status);
   });
 }
 
@@ -116,4 +128,16 @@ export function userCounts(users) {
     expired: statuses.filter((s) => s === "EXPIRED").length,
     tempPassword: statuses.filter((s) => s === "TEMP_PASSWORD").length,
   };
+}
+
+// Pill tone per role: a company admin stands out, managers in blue, the rest neutral.
+const ROLE_TONES = Object.freeze({
+  SUPER_ADMIN: "warn", ADMIN: "accent", MANAGER: "info", EMPLOYEE: "neutral",
+});
+const ROLE_CODES = Object.freeze({
+  "Super Admin": "SUPER_ADMIN", "Company Admin": "ADMIN", Admin: "ADMIN", Manager: "MANAGER",
+});
+
+export function roleTone(user) {
+  return ROLE_TONES[user.RoleCode || ROLE_CODES[user.RoleName]] || "neutral";
 }

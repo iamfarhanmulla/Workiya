@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api, getErrorMessage } from "@/lib/apiClient";
+import Icon from "@/components/Icon";
 
 // Sends saved invites in batches (the API answers within its time limit) until none are left,
 // the daily email limit is reached, or a batch sends nothing.
@@ -49,7 +50,7 @@ export default function NotSentBanner({ count, onDone, showToast }) {
 
   return (
     <div className="wk-banner wk-banner--warning" style={{ marginBottom: 16 }}>
-      <span className="material-symbols-outlined" aria-hidden="true">schedule_send</span>
+      <Icon name="schedule_send" />
       <span style={{ flex: 1 }}>
         <b>{`${count} ${count === 1 ? "invite is" : "invites are"} not sent yet.`}</b>
         {" Send them when you're ready. Up to about 450 emails go out per day."}
@@ -60,7 +61,7 @@ export default function NotSentBanner({ count, onDone, showToast }) {
         disabled={sending !== null}
         onClick={sendNow}
       >
-        <span className="material-symbols-outlined" aria-hidden="true">send</span>
+        <Icon name="send" />
         {sending === null ? "Send now" : `Sending… ${sending} sent`}
       </button>
     </div>

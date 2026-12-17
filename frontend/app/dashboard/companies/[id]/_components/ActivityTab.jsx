@@ -1,42 +1,35 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Pagination from "@/components/Pagination";
 import { EmptyState, LoadError, SkeletonRows } from "@/components/DataStates";
-import { getErrorMessage } from "@/lib/apiClient";
-import { listAuditLog } from "@/lib/auditLog";
-import AuditTable from "@/app/dashboard/audit-log/_components/AuditTable";
 import AuditEntryModal from "@/app/dashboard/audit-log/_components/AuditEntryModal";
+import ActivityTimeline from "./ActivityTimeline";
 
-// The company's audit log, newest first.
-export default function ActivityTab({ companyId }) {
-  const [page, setPage] = useState(1);
+// The company's audit log as a timeline, newest first. activity: useCompanyActivity(id).
+export default function ActivityTab({ activity }) {
   const [open, setOpen] = useState(null);
-  const [result, setResult] = useState({ key: null, data: null, error: "" });
-  const key = `${companyId}:${page}`;
-  useEffect(() => {
-    let active = true;
-    listAuditLog({ companyId, page })
-      .then((data) => active && setResult({ key, data, error: "" }))
-      .catch((err) => active && setResult({
-        key, data: null, error: getErrorMessage(err, "Could not load the activity."),
-      }));
-    return () => {
-      active = false;
-    };
-  }, [companyId, page, key]);
-  const mine = result.key === key ? result : { data: null, error: "" };
-  if (mine.error) return <LoadError what="the activity" detail={` ${mine.error}`} />;
-  if (!mine.data) return <SkeletonRows rows={6} />;
-  if (mine.data.items.length === 0) return <EmptyState icon="history" title="No activity yet" />;
+  if (activity.error) return <LoadError what="the activity" detail={` ${activity.error}`} />;
+  if (!activity.data) return <SkeletonRows rows={6} />;
+  if (activity.data.items.length === 0) {
+    return <EmptyState icon="history" title="No activity yet" />;
+  }
   return (
-    <section className="wk-card" aria-label="Activity">
-      <AuditTable items={mine.data.items} onOpen={setOpen} />
+    <section className="wk-card" aria-labelledby="company-activity-title">
+      <div className="wk-card-hd">
+        <div>
+          <h2 className="wk-card-title" id="company-activity-title">Activity</h2>
+          <p className="wk-card-sub">Everything recorded for this company, newest first</p>
+        </div>
+      </div>
+      <div className="wk-card-bd">
+        <ActivityTimeline items={activity.data.items} onOpen={setOpen} />
+      </div>
       <Pagination
-        page={page}
-        pageSize={mine.data.pageSize}
-        total={mine.data.total}
-        onPage={setPage}
+        page={activity.page}
+        pageSize={activity.data.pageSize}
+        total={activity.data.total}
+        onPage={activity.setPage}
       />
       {open && <AuditEntryModal item={open} onClose={() => setOpen(null)} />}
     </section>

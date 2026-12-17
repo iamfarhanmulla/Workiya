@@ -9,6 +9,7 @@ function userRow(overrides = {}) {
   return {
     id: 11,
     company_id: 2,
+    company_name: "Globex",
     role_id: 4,
     role_code: "MANAGER",
     role_name: "Manager",
@@ -84,6 +85,16 @@ function installFakeTokenStore(repository) {
   return store;
 }
 
+// The Set-Cookie header for one cookie name in a supertest response, or undefined.
+function cookieHeader(response, name) {
+  return (response.headers["set-cookie"] || []).find((cookie) => cookie.startsWith(`${name}=`));
+}
+
+// "name=value" for one cookie, ready to send back in a Cookie header.
+function cookieValue(response, name) {
+  return cookieHeader(response, name).split(";")[0];
+}
+
 module.exports = {
-  TEST_PASSWORD, HOUR_MS, userRow, tokenRecord, installFakeTokenStore,
+  TEST_PASSWORD, HOUR_MS, userRow, tokenRecord, installFakeTokenStore, cookieHeader, cookieValue,
 };

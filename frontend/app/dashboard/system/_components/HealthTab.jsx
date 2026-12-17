@@ -2,60 +2,11 @@
 
 import { useState } from "react";
 import { EmptyState, LoadError, SkeletonRows } from "@/components/DataStates";
-import useLoad from "@/hooks/useLoad";
 import { getErrorMessage } from "@/lib/apiClient";
 import { whenLabel } from "@/lib/auditLog";
 import { resendInvite } from "@/lib/platform";
-import { HEALTH_STATE, getFailedEmails, getHealth } from "@/lib/system";
-
-function Card({
-  icon, title, card, text,
-}) {
-  const look = HEALTH_STATE[card.state] || HEALTH_STATE.OK;
-  return (
-    <div className={`wk-card wk-health wk-health--${look.tone}`}>
-      <span className="wk-tile-icon" aria-hidden="true">
-        <span className="material-symbols-outlined">{icon}</span>
-      </span>
-      <div>
-        <b>{title}</b>
-        <span>{text}</span>
-      </div>
-      <span className="material-symbols-outlined wk-health-state" aria-label={card.state}>
-        {look.icon}
-      </span>
-    </div>
-  );
-}
-
-function Cards({ health }) {
-  const { database, emails, nightly } = health;
-  return (
-    <div className="wk-kpis">
-      <Card icon="dns" title="API" card={health.api} text="Running" />
-      <Card
-        icon="database"
-        title="Database"
-        card={database}
-        text={database.state === "DOWN" ? "Not answering" : `Answered in ${database.ms} ms`}
-      />
-      <Card
-        icon="mail"
-        title="Emails"
-        card={emails}
-        text={emails.failed24h
-          ? `${emails.failed24h} failed in the last 24 h` : "None failed in the last 24 h"}
-      />
-      <Card
-        icon="schedule"
-        title="Nightly jobs"
-        card={nightly}
-        text={nightly.lastRun
-          ? `Missed visits ran ${whenLabel(nightly.lastRun)}` : "No run recorded yet"}
-      />
-    </div>
-  );
-}
+import HealthCards from "./HealthCards";
+import NightlyRuns from "./NightlyRuns";
 
 const KIND_LABELS = Object.freeze({ INVITE: "Invite", PASSWORD_RESET: "Password reset" });
 
@@ -81,7 +32,11 @@ function FailedEmails({ list, onResend, busyId }) {
               <td className="wk-nowrap">{whenLabel(row.failedAt)}</td>
               <td>{row.companyName || "—"}</td>
               <td>{row.email}</td>
-              <td>{KIND_LABELS[row.kind] || row.kind}</td>
+              <td>
+                <span className="wk-pill wk-pill--plain wk-pill--neutral">
+                  {KIND_LABELS[row.kind] || row.kind}
+                </span>
+              </td>
               <td className="col-actions">
                 {row.kind === "INVITE" && (
                   <button
@@ -102,10 +57,25 @@ function FailedEmails({ list, onResend, busyId }) {
   );
 }
 
-// Health cards and the emails that did not go out this week.
-export default function HealthTab({ notify }) {
-  const health = useLoad(getHealth, "health", "Could not check the health.");
-  const emails = useLoad(getFailedEmails, "emails", "Could not load the failed emails.");
+function FailedEmailsCard({ emails, onResend, busyId }) {
+  return (
+    <section className="wk-card wk-ctl-card" aria-labelledby="failed-emails-title">
+      <div className="wk-card-hd">
+        <div>
+          <h2 className="wk-card-title" id="failed-emails-title">Emails that failed</h2>
+          <p className="wk-card-sub">Invites and password resets, last 7 days</p>
+        </div>
+      </div>
+      {emails.data
+        ? <FailedEmails list={emails.data} onResend={onResend} busyId={busyId} />
+        : <div className="wk-card-bd"><SkeletonRows rows={3} /></div>}
+    </section>
+  );
+}
+
+// Health cards, the emails that did not go out this week and the nightly job's last runs.
+// health, emails: useLoad results from the page (useSystemData).
+export default function HealthTab({ health, emails, notify }) {
   const [busyId, setBusyId] = useState(null);
   const resend = async (row) => {
     setBusyId(row.id);
@@ -126,16 +96,11 @@ export default function HealthTab({ notify }) {
   if (!health.data) return <SkeletonRows rows={3} tiles />;
   return (
     <>
-      <Cards health={health.data} />
-      <section className="wk-card" aria-labelledby="failed-emails-title">
-        <div className="wk-card-hd">
-          <h2 className="wk-card-title" id="failed-emails-title">Emails that failed</h2>
-          <span className="wk-card-sub">invites and password resets, last 7 days</span>
-        </div>
-        {emails.data
-          ? <FailedEmails list={emails.data} onResend={resend} busyId={busyId} />
-          : <SkeletonRows rows={3} />}
-      </section>
+      <HealthCards health={health.data} />
+      <div className="wk-ctl-split">
+        <FailedEmailsCard emails={emails} onResend={resend} busyId={busyId} />
+        <NightlyRuns />
+      </div>
     </>
   );
 }

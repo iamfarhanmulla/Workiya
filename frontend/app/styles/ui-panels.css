@@ -1,0 +1,60 @@
+/* ==========================================================================
+   WorKiya UI v2: theme settings drawer (floating edge tab) and the
+   "Jump to" command palette.
+   ========================================================================== */
+
+/* ---- Floating edge tab ---------------------------------------------------------- */
+.wk-ts-fab {
+  position: fixed; right: 0; top: 66vh; z-index: var(--z-drawer);
+  width: 48px; height: 46px; padding: 0 18px 0 0; display: grid; place-items: center;
+  border: 1px solid var(--sidebar-bg-3); border-right: 0; border-radius: 14px 0 0 14px;
+  background: var(--sidebar-bg); color: #FFFFFF; box-shadow: var(--shadow-lg); cursor: pointer;
+  transform: translateX(18px); transition: transform var(--duration-base) var(--ease-standard);
+}
+.wk-ts-fab:hover, .wk-ts-fab[aria-expanded="true"] { transform: none; }
+.wk-ts-fab svg.wk-icon { width: 21px; height: 21px; color: var(--accent); }
+.wk-ts-fab:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--accent-text); }
+
+/* ---- Drawer ---------------------------------------------------------------------- */
+.wk-ts-panel {
+  position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: calc(var(--z-drawer) + 1);
+  width: 340px; max-width: calc(100vw - 24px); padding: 20px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 22px;
+  background: var(--color-surface-raised); color: var(--color-text);
+  border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-xl);
+  animation: wk-slide-in 0.25s var(--ease-out);
+}
+.wk-ts-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.wk-ts-title { margin: 0; font-size: 18px; font-weight: var(--weight-bold); letter-spacing: var(--tracking-tight); }
+.wk-ts-sub { margin: 4px 0 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+.wk-ts-sec { display: flex; flex-direction: column; gap: 10px; }
+.wk-ts-sec-title { margin: 0; font-size: 11.5px; font-weight: var(--weight-semibold); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-text-muted); }
+.wk-ts-grid { display: grid; grid-template-columns: repeat(var(--ts-cols, 2), minmax(0, 1fr)); gap: 8px; }
+.wk-ts-grid--3 { --ts-cols: 3; }
+.wk-ts-opt {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px;
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-btn); background: var(--color-surface);
+  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--color-text); cursor: pointer;
+  transition: border-color var(--duration-fast), background var(--duration-fast);
+}
+.wk-ts-opt:hover { background: var(--color-surface-2); }
+.wk-ts-opt[aria-pressed="true"] { border-color: var(--accent-text); background: var(--accent-soft); color: var(--accent-text); }
+.wk-ts-opt svg.wk-icon { width: 20px; height: 20px; }
+.wk-ts-dot { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.wk-ts-dot--lime { background: linear-gradient(135deg, #CBEF4A 50%, #3F6D10 50%); }
+.wk-ts-dot--teal { background: linear-gradient(135deg, #5EE6C8 50%, #0D6B5C 50%); }
+.wk-ts-dot--indigo { background: linear-gradient(135deg, #A9B4FF 50%, #3646C4 50%); }
+
+/* ---- Command palette ------------------------------------------------------------- */
+.wk-cmd { display: flex; flex-direction: column; gap: 10px; }
+.wk-cmd-list { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
+.wk-cmd-opt {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; cursor: pointer;
+  color: var(--color-text);
+}
+.wk-cmd-opt svg.wk-icon { width: 18px; height: 18px; color: var(--color-text-muted); }
+.wk-cmd-opt[aria-selected="true"] { background: var(--color-surface-2); }
+.wk-cmd-opt[aria-selected="true"] svg.wk-icon { color: var(--accent-text); }
+.wk-cmd-label { flex: 1 1 auto; min-width: 0; font-weight: var(--weight-semibold); }
+.wk-cmd-hint { font-size: var(--text-xs); color: var(--color-text-muted); white-space: nowrap; }
+.wk-cmd-empty { padding: 16px 12px; color: var(--color-text-muted); font-size: var(--text-sm); }

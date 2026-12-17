@@ -1,0 +1,150 @@
+/* ==========================================================================
+   WorKiya UI v2: buttons, form fields, checkboxes, switches, segmented control.
+   ========================================================================== */
+
+/* ---- Buttons -------------------------------------------------------------
+   Sizes: xs 28 / sm 32 / md 40 (default) / lg 44 · radius 12 (sm 9)
+   primary = ink (dark in light mode, accent in dark mode) like the prototype .btn.ink
+   ------------------------------------------------------------------------ */
+.wk-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: var(--control-md); padding: 0 15px;
+  font: inherit; font-size: var(--text-base); font-weight: var(--weight-semibold);
+  line-height: 1; white-space: nowrap; cursor: pointer; text-decoration: none;
+  border: 1px solid transparent; border-radius: var(--radius-btn);
+  transition: transform var(--duration-fast) var(--ease-standard),
+              background var(--duration-fast) var(--ease-standard),
+              border-color var(--duration-fast) var(--ease-standard),
+              box-shadow var(--duration-fast) var(--ease-standard),
+              color var(--duration-fast) var(--ease-standard);
+}
+.wk-btn:hover { text-decoration: none; }
+.wk-btn:active:not([disabled]) { transform: scale(0.97); }
+.wk-btn svg.wk-icon { width: 18px; height: 18px; }
+.wk-btn--sm { height: var(--control-sm); padding: 0 11px; border-radius: 9px; font-size: var(--text-sm); }
+.wk-btn--sm svg.wk-icon { width: 16px; height: 16px; }
+.wk-btn--xs { height: 28px; padding: 0 9px; border-radius: 8px; font-size: 12.5px; }
+.wk-btn--lg { height: var(--control-lg); padding: 0 18px; font-size: var(--text-md); }
+.wk-btn--block { width: 100%; }
+.wk-btn--icon { width: var(--control-md); padding: 0; }
+.wk-btn--icon.wk-btn--sm { width: var(--control-sm); }
+
+.wk-btn--primary { background: var(--ink); color: var(--on-ink); box-shadow: var(--shadow-ink); }
+.wk-btn--primary:hover { filter: brightness(1.12); }
+:where(.wk-app) a.wk-btn--primary { color: var(--on-ink); }
+
+.wk-btn--secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border-strong); }
+.wk-btn--secondary:hover { background: var(--color-surface-2); }
+
+/* soft accent tint, accent fill */
+.wk-btn--soft { background: var(--accent-soft); color: var(--accent-text); }
+.wk-btn--soft:hover { filter: brightness(0.97); }
+.wk-btn--accent { background: var(--accent); color: var(--on-accent); }
+.wk-btn--accent:hover { background: var(--accent-2); }
+
+.wk-btn--ghost { background: transparent; color: var(--color-text-secondary); }
+.wk-btn--ghost:hover { background: var(--color-surface-2); color: var(--color-text); }
+.wk-btn--ghost.is-active { background: var(--accent-soft); color: var(--accent-text); }
+
+.wk-btn--danger { background: var(--color-danger); color: #FFFFFF; }
+.wk-btn--danger:hover { background: var(--color-danger-hover); }
+.wk-btn--danger-soft { background: var(--color-danger-bg); color: var(--color-danger-fg); border-color: var(--color-danger-border); }
+.wk-btn--success-soft { background: var(--color-success-bg); color: var(--color-success-fg); border-color: var(--color-success-border); }
+.wk-btn--ghost-danger:hover { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+.wk-btn[disabled], .wk-btn[aria-disabled="true"] {
+  background: var(--color-surface-2); color: var(--color-text-disabled);
+  border-color: transparent; box-shadow: none; filter: none; cursor: not-allowed;
+}
+/* Busy (submitting) keeps the primary look so it does not read as "unavailable" */
+.wk-btn--primary[aria-busy="true"] { background: var(--ink); color: var(--on-ink); opacity: 0.85; cursor: progress; }
+.wk-btn.is-loading { position: relative; color: transparent !important; pointer-events: none; }
+.wk-btn.is-loading::after {
+  content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid currentColor; border-color: var(--on-ink) var(--on-ink) transparent transparent;
+  animation: wk-spin 0.7s linear infinite;
+}
+.wk-btn--secondary.is-loading::after { border-color: var(--color-text-muted) var(--color-text-muted) transparent transparent; }
+
+/* Inline text link button (prototype .lnk, adopted by pages in the page stage) */
+.wk-lnk { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-text); font-weight: var(--weight-semibold); font-size: 13.5px; }
+
+/* ---- Form fields ---------------------------------------------------------
+   Input height 40px (44px on mobile) · padding 0 12px · radius 11
+   ------------------------------------------------------------------------ */
+.wk-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.wk-label { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--color-text); display: flex; gap: 4px; align-items: center; }
+.wk-req { color: var(--color-danger-fg); font-weight: var(--weight-semibold); }
+.wk-help { font-size: var(--text-xs); color: var(--color-text-muted); }
+.wk-error-text { font-size: var(--text-xs); color: var(--color-danger-fg); display: flex; gap: 4px; align-items: center; }
+
+.wk-input, .wk-select, .wk-textarea {
+  width: 100%; height: var(--control-md); padding: 0 12px;
+  font: inherit; font-size: var(--text-base); color: var(--color-text);
+  background: var(--color-surface); border: 1px solid var(--color-border-input);
+  border-radius: 11px;
+  transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+}
+.wk-input::placeholder, .wk-textarea::placeholder { color: var(--color-text-muted); }
+.wk-input:hover, .wk-select:hover, .wk-textarea:hover { border-color: var(--color-text-muted); }
+.wk-input:focus, .wk-select:focus, .wk-textarea:focus { outline: none; border-color: var(--accent-text); box-shadow: 0 0 0 3px var(--color-primary-muted); }
+.wk-input[disabled], .wk-select[disabled], .wk-textarea[disabled] { background: var(--color-surface-2); color: var(--color-text-disabled); cursor: not-allowed; box-shadow: none; }
+.wk-input.is-invalid, .wk-select.is-invalid, .wk-textarea.is-invalid { border-color: var(--color-danger); }
+.wk-input.is-invalid:focus { box-shadow: 0 0 0 3px var(--color-danger-bg); }
+.wk-textarea { height: auto; min-height: 88px; padding: 10px 12px; resize: vertical; line-height: var(--leading-normal); }
+.wk-select {
+  appearance: none; padding-right: 34px; cursor: pointer; font-size: 13.5px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2372747B' stroke-width='2'%3E%3Cpath d='M3 5l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+
+.wk-input-wrap { position: relative; display: flex; align-items: center; }
+.wk-input-wrap > .wk-icon { position: absolute; left: 12px; color: var(--color-text-muted); pointer-events: none; font-size: 18px; }
+.wk-input-wrap > .wk-input { padding-left: 38px; }
+.wk-input-wrap > .wk-kbd { position: absolute; right: 8px; }
+.wk-input-wrap > .wk-input-suffix { position: absolute; right: 4px; }
+
+/* Checkbox & radio (16px box) */
+.wk-check { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-base); cursor: pointer; min-height: 24px; }
+.wk-check input {
+  appearance: none; margin: 0; width: 16px; height: 16px; flex-shrink: 0;
+  border: 1.5px solid var(--color-border-input); border-radius: 5px;
+  background: var(--color-surface); display: grid; place-content: center; cursor: pointer;
+  transition: background var(--duration-fast), border-color var(--duration-fast);
+}
+.wk-check input[type="radio"] { border-radius: 50%; }
+.wk-check input:checked { background: var(--data-1); border-color: var(--data-1); }
+.wk-check input[type="checkbox"]:checked::after { content: ""; width: 9px; height: 5px; border: 2px solid #FFFFFF; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+.wk-check input[type="radio"]:checked::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #FFFFFF; }
+.wk-check input:focus-visible { box-shadow: var(--focus-ring); outline: none; }
+.wk-check input[disabled] { background: var(--color-surface-2); border-color: var(--color-border); cursor: not-allowed; }
+
+/* Toggle: 34x20 track, 14px thumb (prototype .tgl) */
+.wk-switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: var(--text-base); }
+.wk-switch input {
+  appearance: none; margin: 0; position: relative; width: 34px; height: 20px; flex-shrink: 0;
+  border-radius: var(--radius-full); background: var(--color-border-strong); cursor: pointer;
+  transition: background var(--duration-base) var(--ease-standard);
+}
+.wk-switch input::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%;
+  background: #FFFFFF; transition: transform var(--duration-base) var(--ease-standard);
+}
+.wk-switch input:checked { background: var(--data-1); }
+.wk-switch input:checked::after { transform: translateX(14px); }
+.wk-switch input:focus-visible { box-shadow: var(--focus-ring); outline: none; }
+.wk-switch input[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+/* Segmented control (view switchers: Table | Cards, Board | List) */
+.wk-seg { display: inline-flex; height: var(--control-md); padding: 3px; gap: 2px; border-radius: var(--radius-btn); background: var(--color-surface); border: 1px solid var(--color-border-strong); }
+.wk-seg button {
+  display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 13px; border: 0; border-radius: 9px;
+  font: inherit; font-size: 13.5px; font-weight: var(--weight-medium); color: var(--color-text-muted); background: transparent; cursor: pointer;
+}
+.wk-seg button[aria-pressed="true"] { background: var(--color-surface-2); color: var(--color-text); font-weight: var(--weight-semibold); }
+
+@media (max-width: 767px) {
+  .wk-btn { height: var(--control-lg); }
+  .wk-btn--icon { width: var(--control-lg); }
+  .wk-input, .wk-select { height: var(--control-lg); font-size: var(--text-md); }
+}

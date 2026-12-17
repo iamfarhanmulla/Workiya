@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import { selectUser } from "@/store/authSlice";
 import { api } from "@/lib/apiClient";
 import { goTo } from "@/lib/navigate";
+import Icon from "@/components/Icon";
 
 const MINUTE_MS = 60 * 1000;
 const TICK_MS = 15 * 1000;
@@ -43,7 +44,7 @@ export default function ViewAsBanner() {
   const name = [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email;
   return (
     <div className="wk-viewas" role="status">
-      <span className="material-symbols-outlined" aria-hidden="true">visibility</span>
+      <Icon name="visibility" />
       <span>
         <b>{`Viewing ${view.companyName} as ${name} (Company Admin)`}</b>
         {` · read-only · ends in ${left} min`}

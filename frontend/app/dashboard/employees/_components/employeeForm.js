@@ -1,5 +1,6 @@
 import { matchesStatus, peopleCounts } from "@/components/invites/inviteStatus";
 import { EMPTY_PLACEMENT, placementOf } from "@/components/people/PlacementFields";
+import { expiredInvites, inviteNote } from "./peopleList";
 
 // Employees page rules ("_components" is private: no route). Rows come from the API in
 // PascalCase (Id, FirstName, TaskCount…); the form and request body use camelCase.
@@ -70,7 +71,32 @@ export function employeeCounts(employees) {
   return {
     ...peopleCounts(employees),
     tasks: employees.reduce((sum, e) => sum + (e.TaskCount || 0), 0),
+    tasksDone: employees.reduce((sum, e) => sum + (e.TaskDone || 0), 0),
+    direct: employees.filter((e) => !e.ManagerId).length,
   };
+}
+
+// The summary strip above the list (StatStrip items). c: employeeCounts(rows).
+export function employeeStrip(c, rows) {
+  return [
+    {
+      icon: "groups", label: "Employees", value: c.total, note: `${c.active} active`,
+    },
+    {
+      icon: "task_alt", tone: "gr", label: "Tasks done", value: `${c.tasksDone} of ${c.tasks}`,
+    },
+    {
+      icon: "account_tree", tone: "gr", label: "Directly under admin", value: c.direct,
+    },
+    {
+      icon: "mark_email_unread",
+      tone: "gr",
+      label: "Open invites",
+      value: c.invited,
+      note: inviteNote(rows),
+      noteTone: expiredInvites(rows) > 0 ? "down" : undefined,
+    },
+  ];
 }
 
 export function taskProgress(e) {

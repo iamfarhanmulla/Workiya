@@ -1,69 +1,82 @@
 "use client";
 
-import Link from "next/link";
-import { StatusPill } from "@/components/status";
-import { LoadError, Meter, SkeletonRows } from "@/components/DataStates";
-import { fmtTime, isOverdue } from "../activities/_components/activityConfig";
-import { summarize } from "./dashboardStats";
+import { useMemo } from "react";
+import { LoadError, SkeletonRows } from "@/components/DataStates";
+import { useCan } from "@/hooks/useCan";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { isOwnActivity } from "../activities/_components/activityConfig";
 import { useTodayActivities } from "./useDashboardData";
+import { byDue, nextUp } from "./employee/myDayStats";
+import {
+  RECENT_REPORTS, UPCOMING_SHOWN, useMyRecentReports, useMyStats, useMyUpcoming,
+} from "./employee/useMyDayData";
+import MyDayHeader from "./employee/MyDayHeader";
+import MyDayHero from "./employee/MyDayHero";
+import MyDayKpis from "./employee/MyDayKpis";
+import PlanToday from "./employee/PlanToday";
+import RecentReports from "./employee/RecentReports";
+import ComingUp from "./employee/ComingUp";
 
-const byDueTime = (a, b) => new Date(a.dueAtUtc) - new Date(b.dueAtUtc);
-
-function DayItem({ activity }) {
-  const late = isOverdue(activity);
+// Today's hero and plan list share one load of today's activities.
+function TodayBlocks({
+  today, mine, next, stats, labels,
+}) {
+  const plural = labels.activities.toLowerCase();
+  if (today.failed) {
+    return <LoadError what={`today's ${plural}`} onRetry={today.reload} />;
+  }
+  if (today.loading) {
+    return <div className="wk-card wk-myday-hero"><SkeletonRows rows={5} /></div>;
+  }
   return (
-    <li className="wk-list-row">
-      <span className={`wk-dash-time${late ? " wk-dash-time--late" : ""}`}>
-        {fmtTime(activity.dueAtUtc) || "—"}
-      </span>
-      <div className="wk-list-main">
-        <div className="wk-person-name">{activity.accountName || activity.title}</div>
-        <div className="wk-person-meta">
-          {[activity.activityTypeName, activity.title, late ? "overdue" : null]
-            .filter(Boolean)
-            .join(" · ")}
-        </div>
-      </div>
-      <StatusPill status={activity.status} />
-    </li>
+    <MyDayHero items={mine} next={next} bars={stats.data?.bars ?? null} labels={labels} />
   );
 }
 
-// A field rep's view: today's own activities in time order.
+// A field person's own dashboard: today's plan and progress, their month and review totals,
+// their latest reports and what is coming up. Every number is their own (API scoped).
 export default function MyDay({ t }) {
+  const user = useCurrentUser();
+  const can = useCan();
   const today = useTodayActivities();
-  const { byStatus, planned, completion } = summarize(today.items);
-  const plural = t("activity.plural").toLowerCase();
-
-  if (today.failed) return <LoadError what={`today's ${plural}`} onRetry={today.reload} />;
-  if (today.loading) return <SkeletonRows rows={5} />;
+  const stats = useMyStats(user?.id);
+  const recent = useMyRecentReports(user?.id);
+  const upcoming = useMyUpcoming(user?.id);
+  const labels = { activity: t("activity.singular"), activities: t("activity.plural") };
+  const mine = useMemo(
+    () => today.items.filter((a) => isOwnActivity(a, user)).sort(byDue),
+    [today.items, user],
+  );
+  const next = nextUp(mine);
+  const done = mine.filter((a) => a.status === "Completed").length;
+  const planned = mine.filter((a) => a.status !== "Cancelled").length;
+  const ready = !today.loading && !today.failed;
 
   return (
-    <section className="wk-card" aria-labelledby="myday-title">
-      <div className="wk-card-hd">
-        <div>
-          <h2 className="wk-card-title" id="myday-title">{`Today's ${plural}`}</h2>
-          <div className="wk-card-sub">{`${byStatus.Completed} of ${planned} done`}</div>
-        </div>
-        <Link href="/dashboard/activities" className="wk-btn wk-btn--secondary wk-btn--sm">
-          {`All my ${plural}`}
-        </Link>
+    <>
+      <MyDayHeader
+        firstName={user?.firstName}
+        labels={labels}
+        next={ready ? next : null}
+        canAdd={can("VISITS", "ADD") && !user?.viewAs}
+      />
+      <div className="wk-myday-top">
+        <TodayBlocks today={today} mine={mine} next={next} stats={stats} labels={labels} />
+        <MyDayKpis stats={stats} labels={labels} />
       </div>
-      <div className="wk-card-bd" style={{ paddingBottom: 0 }}>
-        <Meter pct={completion} label={`${completion}% of today done`} />
+      <div className="wk-myday-lists">
+        {ready ? (
+          <PlanToday
+            items={mine}
+            done={done}
+            planned={planned}
+            nextId={next?.id}
+            labels={labels}
+          />
+        ) : today.loading && <div className="wk-card"><SkeletonRows rows={5} /></div>}
+        <RecentReports list={recent} count={RECENT_REPORTS} />
+        <ComingUp list={upcoming} shown={UPCOMING_SHOWN} labels={labels} />
       </div>
-      {today.items.length ? (
-        <ul className="wk-list">
-          {[...today.items].sort(byDueTime).map((a) => <DayItem key={a.id} activity={a} />)}
-        </ul>
-      ) : (
-        <div className="wk-empty">
-          <div className="wk-empty-title">{`No ${plural} planned today`}</div>
-          <div className="wk-empty-text">
-            Your manager hasn&apos;t planned anything for today yet.
-          </div>
-        </div>
-      )}
-    </section>
+    </>
   );
 }

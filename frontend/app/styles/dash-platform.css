@@ -1,0 +1,95 @@
+/* v2 styles for dash-platform: the Super Admin dashboard (prototype screen #sa-dash).
+   Everything is prefixed wk-pd- so it cannot leak into other pages. */
+
+/* ---- Layout: hero (two rows high) + KPI cards, then rows of cards ----------------- */
+.wk-pd-top {
+  display: grid; gap: 20px; margin-bottom: 20px;
+  grid-template-columns: minmax(0, 1.45fr) repeat(3, minmax(0, 1fr));
+}
+.wk-pd-hero { grid-row: span 2; }
+.wk-pd-row { display: grid; gap: 20px; margin-bottom: 20px; align-items: start; }
+.wk-pd-row--31 { grid-template-columns: minmax(0, 3fr) minmax(0, 1.25fr); }
+.wk-pd-row--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (max-width: 1279px) {
+  .wk-pd-top { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wk-pd-hero { grid-row: auto; grid-column: 1 / -1; }
+  .wk-pd-row--31 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1023px) {
+  .wk-pd-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wk-pd-row--2 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 639px) {
+  .wk-pd-top { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- KPI extras --------------------------------------------------------------------- */
+.wk-pd-tile-link { justify-self: start; margin-top: 10px; }
+.wk-pd-tile-link svg.wk-icon { width: 16px; height: 16px; }
+
+/* ---- Lists inside cards (Needs attention rows, Recent activity timeline) ------------- */
+.wk-pd-list { list-style: none; margin: 0; padding: 0; }
+.wk-pd-list .wk-li .wk-btn { flex: none; }
+.wk-pd-list .wk-tl-e > div { min-width: 0; }
+
+/* ---- Weekly chart (prototype .chart: dashed grid, rounded bars, current week bright) -- */
+.wk-pd-boxes { margin-bottom: 18px; }
+.wk-pd-chart { width: 100%; height: auto; max-height: 260px; overflow: visible; }
+.wk-pd-chart .wk-chart-axis { font-size: 11.5px; }
+.wk-pd-grid { stroke-dasharray: 3 4; }
+.wk-pd-chart .wk-pd-bar-now { fill: var(--accent-2); }
+@media (max-width: 639px) {
+  .wk-pd-boxes { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---- Companies by plan: donut + legend --------------------------------------------- */
+/* Categorical slots in a fixed order (validated for colour-vision deficiencies);
+   dark mode uses its own steps. The legend names every slice with its count and share. */
+.wk-pd-donut,
+.wk-pd-legend {
+  --pd-slot-1: #257DE0; --pd-slot-2: #F47230; --pd-slot-3: #00B894;
+  --pd-slot-4: #F2A600; --pd-slot-5: #EE7FAC; --pd-slot-6: #008A17;
+}
+[data-theme="dark"] .wk-pd-donut,
+[data-theme="dark"] .wk-pd-legend {
+  --pd-slot-1: #338CED; --pd-slot-2: #E76624; --pd-slot-3: #00A888;
+  --pd-slot-4: #D28E05; --pd-slot-5: #E24D8B; --pd-slot-6: #0AAC23;
+}
+.wk-pd-legend { list-style: none; margin: 0; padding: 0; }
+.wk-pd-donut { position: relative; width: 200px; height: 200px; margin: 4px auto 14px; }
+.wk-pd-donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.wk-pd-donut circle { fill: none; stroke-width: 26; }
+.wk-pd-donut .wk-pd-slot-1 { stroke: var(--pd-slot-1); }
+.wk-pd-donut .wk-pd-slot-2 { stroke: var(--pd-slot-2); }
+.wk-pd-donut .wk-pd-slot-3 { stroke: var(--pd-slot-3); }
+.wk-pd-donut .wk-pd-slot-4 { stroke: var(--pd-slot-4); }
+.wk-pd-donut .wk-pd-slot-5 { stroke: var(--pd-slot-5); }
+.wk-pd-donut .wk-pd-slot-6 { stroke: var(--pd-slot-6); }
+.wk-pd-donut-ct { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.wk-pd-donut-ct b { display: block; font-size: 26px; font-weight: var(--weight-bold); letter-spacing: -0.03em; line-height: 1; }
+.wk-pd-donut-ct small { font-size: 13px; color: var(--color-text-muted); }
+
+.wk-pd-legend .wk-li { padding: 10px 0; }
+.wk-pd-legend .wk-li-main { font-weight: var(--weight-medium); }
+.wk-pd-legend .wk-muted { font-size: 12.5px; }
+.wk-pd-legend b { width: 44px; text-align: right; }
+.wk-pd-swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.wk-pd-swatch.wk-pd-slot-1 { background: var(--pd-slot-1); }
+.wk-pd-swatch.wk-pd-slot-2 { background: var(--pd-slot-2); }
+.wk-pd-swatch.wk-pd-slot-3 { background: var(--pd-slot-3); }
+.wk-pd-swatch.wk-pd-slot-4 { background: var(--pd-slot-4); }
+.wk-pd-swatch.wk-pd-slot-5 { background: var(--pd-slot-5); }
+.wk-pd-swatch.wk-pd-slot-6 { background: var(--pd-slot-6); }
+
+@media (forced-colors: active) {
+  .wk-pd-swatch { forced-color-adjust: none; }
+}
+
+/* Plan ring hover (components/charts): the hovered segment thickens, its legend row tints. */
+.wk-pd-donut circle.wk-tip-mark { cursor: pointer; }
+.wk-pd-donut circle.is-active { stroke-width: 34; filter: none; }
+.wk-pd-donut .wk-pd-donut-ct { pointer-events: none; }
+.wk-pd-donut-ct small { display: block; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-pd-legend-row { border-radius: 8px; transition: background 0.16s var(--ease-out); }
+.wk-pd-legend-row.is-active { background: var(--color-surface-2); }

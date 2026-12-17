@@ -1,5 +1,6 @@
 import { matchesStatus, peopleCounts } from "@/components/invites/inviteStatus";
 import { EMPTY_PLACEMENT, placementOf } from "@/components/people/PlacementFields";
+import { expiredInvites, inviteNote } from "@/app/dashboard/employees/_components/peopleList";
 
 // Managers page rules ("_components" is private: no route). Rows come from the API in
 // PascalCase (Id, FirstName, EmployeeCount…); the form and request body use camelCase.
@@ -63,6 +64,29 @@ export function filterManagers(managers, filters) {
     return matches && matchesStatus(m, filters.status)
       && (filters.company === "All" || String(m.CompanyId) === filters.company);
   });
+}
+
+// The summary strip above the list (StatStrip items). c: managerCounts(rows).
+export function managerStrip(c, rows) {
+  return [
+    {
+      icon: "supervisor_account", label: "Managers", value: c.total, note: `${c.active} active`,
+    },
+    {
+      icon: "badge", tone: "gr", label: "Employees led", value: c.employees, note: "In their teams",
+    },
+    {
+      icon: "mark_email_unread",
+      tone: "gr",
+      label: "Open invites",
+      value: c.invited,
+      note: inviteNote(rows),
+      noteTone: expiredInvites(rows) > 0 ? "down" : undefined,
+    },
+    {
+      icon: "person_off", tone: "gr", label: "Inactive", value: c.inactive, note: "Cannot sign in",
+    },
+  ];
 }
 
 export function managerCounts(managers) {

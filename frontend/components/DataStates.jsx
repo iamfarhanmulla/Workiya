@@ -1,3 +1,5 @@
+import Icon from "@/components/Icon";
+
 // Meter, loading skeleton and load-error banner shared by the rebuilt pages.
 
 export function Meter({
@@ -42,7 +44,7 @@ export function EmptyState({ icon = "search_off", title, text }) {
   return (
     <div className="wk-empty">
       <div className="wk-empty-icon">
-        <span className="material-symbols-outlined wk-icon--lg" aria-hidden="true">{icon}</span>
+        <Icon name={icon} size={24} />
       </div>
       <div className="wk-empty-title">{title}</div>
       {text && <div className="wk-empty-text">{text}</div>}
@@ -77,7 +79,7 @@ export function ListBody({
 export function LoadError({ what, detail, onRetry }) {
   return (
     <div className="wk-banner wk-banner--danger" role="alert">
-      <span className="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+      <Icon name="cloud_off" size={20} />
       <div>
         <strong>{`Couldn't load ${what}`}</strong>
         {detail}

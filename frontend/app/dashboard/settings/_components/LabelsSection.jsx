@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getErrorMessage } from "@/lib/apiClient";
 import { useTerminology } from "@/hooks/useTerminology";
+import Icon from "@/components/Icon";
 import { SettingsCard, TextField } from "./FormBits";
 import { TERM_KEYS, getTerminology, saveTerminology } from "./settingsApi";
 
@@ -106,7 +107,7 @@ export default function LabelsSection({ companyId, notify }) {
           disabled={saving || loading}
           aria-busy={saving}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">save</span>
+          <Icon name="save" />
           {saving ? "Saving…" : "Save labels"}
         </button>
       </div>

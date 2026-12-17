@@ -1,0 +1,87 @@
+/* ==========================================================================
+   WorKiya UI v2: Companies, Company details and Users (prototype #sa-cos, #sa-co,
+   #ca-users). Owned by the sa-companies workstream.
+   ========================================================================== */
+
+/* ---- Company colour badge (lib/companyTone) -------------------------------- */
+.wk-co-badge {
+  width: 32px; height: 32px; border-radius: 10px; flex: none;
+  display: inline-grid; place-items: center;
+  background: var(--co-tone, var(--data-1)); color: #FFFFFF;
+  font-size: 11.5px; font-weight: var(--weight-bold); letter-spacing: 0.02em;
+}
+.wk-co-badge--sm { width: 24px; height: 24px; border-radius: 7px; font-size: 9.5px; }
+.wk-co-badge--xl { width: 84px; height: 84px; border-radius: 22px; font-size: 26px; }
+.wk-co-cell-text { min-width: 0; }
+.wk-co-name { display: inline-flex; align-items: center; gap: 8px; font-weight: var(--weight-medium); }
+
+/* ---- List card: title, filters in the header, tabs under it ----------------- */
+.wk-co-list-hd { align-items: center; padding-bottom: 14px; }
+.wk-co-list-hd > div:first-child { flex: 1 1 220px; min-width: 0; }
+.wk-co-list-hd .wk-toolbar { padding: 0; flex: 0 1 auto; justify-content: flex-end; }
+.wk-co-list-hd .wk-toolbar-search { flex: 0 1 240px; }
+.wk-co-list-hd .wk-toolbar-select { width: 150px; }
+.wk-co-list > .wk-tabs { margin: 0 20px 14px; }
+@media (max-width: 767px) {
+  .wk-co-list-hd .wk-toolbar { width: 100%; justify-content: stretch; }
+  .wk-co-list-hd .wk-toolbar-search { flex: 1 1 100%; }
+  .wk-co-list-hd .wk-toolbar-select { flex: 1 1 auto; width: auto; }
+  .wk-co-list > .wk-tabs { margin: 0 16px 12px; }
+}
+
+/* ---- Users meter in the Companies table (prototype .meter) ------------------ */
+.wk-co-meter { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.wk-co-meter-bar { width: 84px; height: 6px; border-radius: var(--radius-full); background: var(--color-surface-3); overflow: hidden; }
+.wk-co-meter-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--data-1); }
+.wk-co-meter.is-hot .wk-co-meter-bar > i { background: var(--data-orange); }
+.wk-co-table .wk-row-link { color: inherit; text-decoration: none; }
+.wk-co-table .wk-row-link:hover .wk-person-name { text-decoration: underline; }
+
+/* ---- Company details: profile card left, tabs right ------------------------- */
+.wk-co-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
+.wk-co-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.wk-co-panel { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.wk-co-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+@media (max-width: 1279px) {
+  .wk-co-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1023px) {
+  .wk-co-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+.wk-co-profile { padding: 20px; text-align: center; }
+.wk-co-profile-badge { position: relative; display: inline-block; margin: 4px auto 12px; }
+.wk-co-profile-badge.is-active::after {
+  content: ""; position: absolute; right: 4px; bottom: 4px; width: 13px; height: 13px;
+  border-radius: 50%; background: var(--color-success); border: 3px solid var(--color-surface);
+}
+.wk-co-profile-name { margin: 0; font-size: 19px; font-weight: var(--weight-semibold); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.wk-co-profile-sub { margin: 4px 0 10px; color: var(--color-text-muted); font-size: var(--text-sm); }
+.wk-co-pills { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+.wk-co-boxes { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0; text-align: left; }
+.wk-co-boxes b { display: block; }
+.wk-co-kv-title {
+  margin: 0; padding: 0 0 10px; text-align: left;
+  font-size: 11px; font-weight: var(--weight-semibold); letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.wk-co-kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 14px; margin: 0; font-size: 13.5px; text-align: left; }
+.wk-co-kv > div { display: contents; }
+.wk-co-kv dt { color: var(--color-text-secondary); }
+.wk-co-kv dd { margin: 0; text-align: right; font-weight: var(--weight-medium); color: var(--color-text); overflow-wrap: anywhere; }
+.wk-co-profile-actions { display: flex; gap: 10px; margin-top: 18px; }
+.wk-co-profile-actions .wk-btn { flex: 1 1 0; justify-content: center; }
+.wk-btn.wk-co-bad { color: var(--color-danger-fg); }
+
+/* ---- Timeline (prototype .tl) and module rows --------------------------- */
+.wk-co-tl { list-style: none; margin: 0; padding: 0; }
+.wk-co-tl .wk-tl-e { align-items: flex-start; }
+.wk-co-tl .wk-tl-e > .wk-tile { position: relative; z-index: 1; }
+.wk-co-tl .wk-li-main b { font-size: var(--text-base); margin: 1px 0; overflow-wrap: anywhere; }
+.wk-co-tl .wk-li-main small { overflow-wrap: anywhere; }
+.wk-co-panel .wk-li label { cursor: pointer; }
+.wk-co-panel .wk-card-hd .wk-lnk { padding-top: 4px; }
+
+/* ---- Setup checklist icons (Tabler instead of Material) -------------------- */
+.wk-co-panel .wk-checklist li > svg.wk-icon { flex: none; color: var(--color-text-disabled); }
+.wk-co-panel .wk-checklist li.is-done > svg.wk-icon { color: var(--color-success); }

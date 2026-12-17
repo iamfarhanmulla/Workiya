@@ -13,6 +13,7 @@ describe("toUserDto", () => {
     expect(dto).toEqual({
       id: 11,
       companyId: 2,
+      companyName: "Globex",
       roleId: 4,
       roleCode: "MANAGER",
       roleName: "Manager",
@@ -38,5 +39,17 @@ describe("toUserDto", () => {
     // Assert
     expect(dto.roleCode).toBeNull();
     expect(dto.roleName).toBeNull();
+  });
+
+  it("returns a null companyName for a Super Admin with no company", () => {
+    // Arrange
+    const row = userRow({ company_id: null, company_name: null, role_code: "SUPER_ADMIN" });
+
+    // Act
+    const dto = toUserDto(row);
+
+    // Assert
+    expect(dto.companyId).toBeNull();
+    expect(dto.companyName).toBeNull();
   });
 });

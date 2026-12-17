@@ -13,7 +13,12 @@ jest.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: () => mockUser() })
 jest.mock("@/hooks/useTerminology", () => ({
   useTerminology: () => ({
     t: (key) => ({
-      "account.singular": "Doctor", "account.plural": "Doctors", "rep.singular": "MR", "rep.plural": "MRs",
+      "account.singular": "Doctor",
+      "account.plural": "Doctors",
+      "rep.singular": "MR",
+      "rep.plural": "MRs",
+      "activity.singular": "Visit",
+      "activity.plural": "Visits",
     }[key]),
   }),
 }));

@@ -1,0 +1,39 @@
+/* v2 styles for dash-employee (owned by one workstream): the employee "My day" dashboard
+   (prototype #emp-dash). Shared pieces (hero, KPI card, list rows, timeline) live in
+   ui-hero.css and ui-cards-tables.css; this file only lays them out. */
+
+/* Hero on the left spanning two rows of KPI cards (prototype 1.45fr + 2 x 1fr). */
+.wk-myday-top {
+  display: grid; gap: 20px; margin-bottom: 20px; align-items: stretch;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 2fr);
+}
+.wk-myday-hero { min-height: 100%; }
+.wk-myday-kpis { display: grid; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; }
+.wk-myday-span { grid-column: 1 / -1; }
+.wk-myday-skel { width: 56px; height: 30px; }
+
+/* The three list cards. */
+.wk-myday-lists {
+  display: grid; gap: 20px; align-items: start; margin-bottom: 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.wk-myday-list { list-style: none; margin: 0; }
+
+/* Checklist tick (prototype .ck); decorative, the status pill states the status. */
+.wk-myday-ck {
+  flex-shrink: 0; width: 18px; height: 18px; border-radius: 5px; display: inline-grid; place-items: center;
+  background: var(--data-1); color: #FFFFFF;
+}
+.wk-myday-ck svg.wk-icon { width: 13px; height: 13px; }
+.wk-myday-ck--off { background: transparent; border: 1.5px solid var(--color-border-strong); color: transparent; }
+.wk-li-main b.wk-myday-done { text-decoration: line-through; color: var(--color-text-muted); }
+.wk-myday-late { color: var(--color-danger-fg); font-weight: var(--weight-semibold); }
+.wk-myday-tl-main { min-width: 0; }
+
+@media (max-width: 1279px) {
+  .wk-myday-top { grid-template-columns: minmax(0, 1fr); }
+  .wk-myday-lists { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .wk-myday-kpis, .wk-myday-lists { grid-template-columns: minmax(0, 1fr); }
+}

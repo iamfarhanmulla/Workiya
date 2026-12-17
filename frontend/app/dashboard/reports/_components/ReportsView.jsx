@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import PageHeader from "@/components/PageHeader";
+import Icon from "@/components/Icon";
 import TeamScopeNote from "@/components/people/TeamScopeNote";
 import Paged from "@/components/Paged";
 import { SkeletonRows, LoadError } from "@/components/DataStates";
@@ -12,20 +13,23 @@ import { useCompanyChoice } from "@/hooks/useCompanyChoice";
 import { api, getErrorMessage } from "@/lib/apiClient";
 import { currentMonth, monthOptions } from "@/lib/months";
 import useReports from "./useReports";
-import {
-  CoverageKpis, RepCoverageTable, NotVisitedTable, TrendBars,
-} from "./ReportTables";
+import { RepCoverageTable, NotVisitedTable } from "./ReportTables";
+import { CoverageKpis, TrendBars, TrendLegend } from "./ReportCharts";
 
 const MONTHS = monthOptions([-5, -4, -3, -2, -1, 0, 1]).reverse();
 
-function Card({ title, sub, children }) {
+// action: optional node on the right of the header (a legend).
+function Card({
+  title, sub, action, children,
+}) {
   return (
-    <section className="wk-card">
+    <section className="wk-card wk-results">
       <div className="wk-card-hd">
         <div>
           <h2 className="wk-card-title">{title}</h2>
           {sub && <p className="wk-card-sub">{sub}</p>}
         </div>
+        {action}
       </div>
       {children}
     </section>
@@ -63,7 +67,7 @@ function Filters({
           onClick={onRunJob}
           disabled={busy}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">event_busy</span>
+          <Icon name="event_busy" />
           {busy ? "Checking…" : "Run missed check now"}
         </button>
       )}
@@ -75,10 +79,18 @@ function ReportBody({ report, labels }) {
   const { coverage, trend } = report;
   return (
     <>
-      <CoverageKpis totals={coverage.totals} />
+      <CoverageKpis totals={coverage.totals} trend={trend} />
+      <Card
+        title={`Last ${trend.length} weeks`}
+        sub={`Completed and missed ${labels.activities.toLowerCase()} per week`}
+        action={<TrendLegend />}
+      >
+        <TrendBars weeks={trend} noun={labels.activities.toLowerCase()} />
+      </Card>
       <Card
         title={`Coverage by ${labels.rep}`}
-        sub={`Completed visits against each ${labels.rep}'s monthly target`}
+        sub={`Completed ${labels.activities.toLowerCase()} against each `
+          + `${labels.rep}'s monthly target`}
       >
         <Paged items={coverage.byRep}>
           {(rows) => <RepCoverageTable reps={rows} labels={labels} />}
@@ -86,14 +98,11 @@ function ReportBody({ report, labels }) {
       </Card>
       <Card
         title={`${labels.accounts} not visited`}
-        sub="Assigned, but no completed visit this month"
+        sub={`Assigned, but no completed ${labels.activity.toLowerCase()} this month`}
       >
         <Paged items={coverage.notVisited}>
           {(rows) => <NotVisitedTable rows={rows} labels={labels} />}
         </Paged>
-      </Card>
-      <Card title="Last 8 weeks" sub="Completed (green) and missed (red) visits per week">
-        <TrendBars weeks={trend} />
       </Card>
     </>
   );
@@ -129,7 +138,10 @@ export default function ReportsView() {
     accounts: t("account.plural"),
     rep: t("rep.singular"),
     reps: t("rep.plural"),
+    activity: t("activity.singular"),
+    activities: t("activity.plural"),
   };
+  const title = user?.roleCode === "EMPLOYEE" ? "My coverage" : "Reports";
   const canRunJob = ["SUPER_ADMIN", "ADMIN"].includes(user?.roleCode);
   const showBody = company.ready && !report.loading && !report.error && report.coverage;
   return (
@@ -137,8 +149,10 @@ export default function ReportsView() {
       <div className="wk-main">
         <ToastContainer toasts={toasts} />
         <PageHeader
-          title={user?.roleCode === "EMPLOYEE" ? "My coverage" : "Reports"}
-          sub="Planned versus completed visits, missed visits and coverage"
+          title={title}
+          sub={`Planned versus completed ${labels.activities.toLowerCase()}, missed `
+            + `${labels.activities.toLowerCase()} and coverage`}
+          crumbs={[{ label: "Insights" }, { label: title }]}
         >
           <Filters
             {...{

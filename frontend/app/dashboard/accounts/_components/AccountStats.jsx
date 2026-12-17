@@ -1,35 +1,44 @@
 "use client";
 
-import StatTile from "@/components/StatTile";
+import StatStrip from "@/components/StatStrip";
+import { typeIcon } from "./clientTypeLook";
 
-function Foot({ children }) {
-  return <span className="wk-stat-foot">{children}</span>;
+// Strip cells for the types; the strip has room for the first three next to the total.
+const MAX_TYPE_CELLS = 3;
+
+// Companies with client types: the total and the first types, from /accounts/type-counts.
+// counts: { [clientTypeId]: total } (key "null" for clients without a type).
+export function TypeStats({ types, counts, plural }) {
+  const total = Object.values(counts).reduce((sum, n) => sum + (Number(n) || 0), 0);
+  const items = [
+    {
+      label: `All ${plural.toLowerCase()}`, value: total, icon: "contacts", tone: "acc",
+    },
+    ...types.slice(0, MAX_TYPE_CELLS).map((t) => ({
+      label: t.plural, value: Number(counts[t.id] || 0), icon: typeIcon(t), tone: "gr",
+    })),
+  ];
+  return <StatStrip items={items} label={`${plural} summary`} />;
 }
 
-// Total comes from the server; the other figures describe the page being shown.
+// Companies without types. Total comes from the server; the other figures describe the page
+// being shown, and say so.
 export default function AccountStats({ items, total, plural }) {
   const active = items.filter((a) => a.isActive).length;
   const unassigned = items.filter((a) => !(a.assignedUsers || []).length).length;
   const cities = new Set(items.map((a) => a.city).filter(Boolean)).size;
-  return (
-    <div className="wk-kpis">
-      <StatTile icon="contacts" label={`Total ${plural}`} value={total}>
-        <Foot>Matching the filters</Foot>
-      </StatTile>
-      <StatTile icon="check_circle" label={`Active ${plural}`} value={active}>
-        <Foot>On this page</Foot>
-      </StatTile>
-      <StatTile
-        icon="person_off"
-        label="Unassigned"
-        value={unassigned}
-        tone={unassigned ? "danger" : undefined}
-      >
-        <Foot>No rep, on this page</Foot>
-      </StatTile>
-      <StatTile icon="location_city" label="Cities covered" value={cities}>
-        <Foot>On this page</Foot>
-      </StatTile>
-    </div>
-  );
+  const page = (label, value, icon) => ({
+    label, value, icon, tone: "gr", note: "on this page",
+  });
+  const cells = [
+    { ...page(`Total ${plural}`, total, "contacts"), tone: "acc", note: "matching the filters" },
+    page(`Active ${plural}`, active, "check_circle"),
+    {
+      ...page("Unassigned", unassigned, "person_off"),
+      note: "no rep, on this page",
+      ...(unassigned ? { tone: "rd", noteTone: "down" } : {}),
+    },
+    page("Cities covered", cities, "location_city"),
+  ];
+  return <StatStrip items={cells} label={`${plural} summary`} />;
 }

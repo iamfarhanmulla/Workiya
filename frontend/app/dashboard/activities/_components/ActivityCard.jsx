@@ -1,15 +1,25 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { PriorityTag, REVIEW_STATUS, StatusPill } from "@/components/status";
 import RowButton from "@/components/RowButton";
 import { fmtDate, initials, isOverdue } from "./activityConfig";
 import StatusMoveButtons from "./StatusMoveButtons";
 
-function CardMeta({ icon, children }) {
+// The client (with an icon tile) and the activity type under it, like the prototype plan rows.
+function CardClient({ activity }) {
+  if (!activity.accountName && !activity.activityTypeName) return null;
   return (
-    <div className="wk-act-card-meta">
-      <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>
-      {children}
+    <div className="wk-act-card-client">
+      <span className="wk-tile wk-tile--sm wk-tile--acc" aria-hidden="true">
+        <Icon name={activity.accountName ? "storefront" : "category"} size={15} />
+      </span>
+      <div className="wk-field-name">
+        <div className="wk-person-name">{activity.accountName || activity.activityTypeName}</div>
+        {activity.accountName && activity.activityTypeName && (
+          <div className="wk-person-meta">{activity.activityTypeName}</div>
+        )}
+      </div>
     </div>
   );
 }
@@ -20,7 +30,7 @@ function CardFooter({ activity }) {
     <div className="wk-act-card-ft">
       {activity.dueAtUtc ? (
         <span className={`wk-act-card-due${overdue ? " is-overdue" : ""}`}>
-          <span className="material-symbols-outlined" aria-hidden="true">event</span>
+          <Icon name="event" size={14} />
           {`${overdue ? "Overdue · " : ""}${fmtDate(activity.dueAtUtc)}`}
         </span>
       ) : <span />}
@@ -45,10 +55,7 @@ export default function ActivityCard({
         <PriorityTag priority={activity.priority} />
       </div>
       <h3 className="wk-act-card-title">{activity.title}</h3>
-      {activity.accountName && <CardMeta icon="storefront">{activity.accountName}</CardMeta>}
-      {activity.activityTypeName && (
-        <CardMeta icon="category">{activity.activityTypeName}</CardMeta>
-      )}
+      <CardClient activity={activity} />
       {review && <div><StatusPill status={review} map={REVIEW_STATUS} /></div>}
       <CardFooter activity={activity} />
       <div className="wk-act-card-actions">

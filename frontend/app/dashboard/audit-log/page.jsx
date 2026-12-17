@@ -1,77 +1,25 @@
 "use client";
 
 import { useState } from "react";
+import Icon from "@/components/Icon";
 import PageHeader from "@/components/PageHeader";
-import ListToolbar from "@/components/ListToolbar";
 import Pagination from "@/components/Pagination";
+import StatStrip from "@/components/StatStrip";
 import { EmptyState, LoadError, SkeletonRows } from "@/components/DataStates";
 import { useToast, ToastContainer } from "@/components/Toast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import useStableNotify from "@/hooks/useStableNotify";
 import { RANGES } from "@/lib/auditLog";
 import AuditEntryModal from "./_components/AuditEntryModal";
+import AuditFilters, { AreaChips } from "./_components/AuditFilters";
 import AuditTable from "./_components/AuditTable";
+import { auditStats } from "./_components/auditLook";
 import useAuditLog from "./_components/useAuditLog";
 
-// Events grouped by category; a category's first choice picks the whole group.
-function EventSelect({ categories, value, onChange }) {
-  return (
-    <select
-      className="wk-select wk-toolbar-select"
-      aria-label="Event filter"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      <option value="">All events</option>
-      {categories.map((c) => (
-        <optgroup key={c.key} label={c.label}>
-          <option value={`CATEGORY:${c.key}`}>{`All ${c.label.toLowerCase()}`}</option>
-          {c.events.map((e) => <option key={e} value={`EVENT:${e}`}>{e}</option>)}
-        </optgroup>
-      ))}
-    </select>
-  );
-}
-
-function Filters({ log }) {
-  const { filters, setFilter, choices } = log;
-  const ranges = RANGES.filter((r) => r.value !== "all");
-  return (
-    <ListToolbar
-      search={filters.search}
-      onSearch={setFilter("search")}
-      searchLabel="Search the audit log"
-      placeholder="Person, record id, IP or event…"
-      filters={[
-        {
-          key: "company",
-          label: "Company filter",
-          allLabel: "All companies",
-          value: filters.companyId || "All",
-          onChange: (v) => setFilter("companyId")(v === "All" ? "" : v),
-          options: choices.companies.map((c) => ({ value: String(c.Id), label: c.Name })),
-        },
-        {
-          key: "range",
-          label: "Time filter",
-          allLabel: "All time",
-          value: filters.range === "all" ? "All" : filters.range,
-          onChange: (v) => setFilter("range")(v === "All" ? "all" : v),
-          options: ranges,
-        },
-      ]}
-    >
-      <EventSelect
-        categories={choices.categories}
-        value={filters.event}
-        onChange={setFilter("event")}
-      />
-    </ListToolbar>
-  );
-}
+const CRUMBS = Object.freeze([{ label: "Control" }, { label: "Audit log" }]);
 
 function Entries({ log, onOpen }) {
-  if (log.loading) return <SkeletonRows rows={8} />;
+  if (log.loading) return <div className="wk-card-bd"><SkeletonRows rows={8} /></div>;
   if (log.error) {
     return (
       <div className="wk-card-bd">
@@ -91,9 +39,30 @@ function Entries({ log, onOpen }) {
   }
   return (
     <>
-      <AuditTable items={items} onOpen={onOpen} />
+      <AuditTable items={items} categories={log.choices.categories} onOpen={onOpen} />
       <Pagination page={log.page} pageSize={pageSize} total={total} onPage={log.setPage} />
     </>
+  );
+}
+
+// Numbers for the strip above the list, from the loaded page and its time filter.
+function Stats({ log }) {
+  if (!log.data) return null;
+  const range = RANGES.find((r) => r.value === log.filters.range)?.label || "";
+  return <StatStrip label="Audit log summary" items={auditStats(log.data, range)} />;
+}
+
+function ExportButton({ log }) {
+  return (
+    <button
+      type="button"
+      className="wk-btn wk-btn--secondary"
+      onClick={log.exportCsv}
+      disabled={log.exporting || !log.data?.total}
+    >
+      <Icon name="download" />
+      {log.exporting ? "Exporting…" : "Export CSV"}
+    </button>
   );
 }
 
@@ -110,22 +79,26 @@ export default function AuditLogPage() {
     <div className="wk-app">
       <div className="wk-main">
         <ToastContainer toasts={toasts} />
-        <PageHeader
-          title="Audit log"
-          sub="Every important change in every company. Entries cannot be edited or deleted."
-        >
-          <button
-            type="button"
-            className="wk-btn wk-btn--secondary"
-            onClick={log.exportCsv}
-            disabled={log.exporting || !log.data?.total}
-          >
-            <span className="material-symbols-outlined" aria-hidden="true">download</span>
-            {log.exporting ? "Exporting…" : "Export CSV"}
-          </button>
+        <PageHeader crumbs={CRUMBS} title="Audit log">
+          <ExportButton log={log} />
         </PageHeader>
-        <section className="wk-card">
-          <div className="wk-card-bd"><Filters log={log} /></div>
+        <Stats log={log} />
+        <section className="wk-card wk-ctl-card" aria-labelledby="audit-activity-title">
+          <div className="wk-card-hd">
+            <div>
+              <h2 className="wk-card-title" id="audit-activity-title">Activity</h2>
+              <p className="wk-card-sub">
+                Every important change in every company, newest first. Entries cannot be edited
+                or deleted.
+              </p>
+            </div>
+          </div>
+          <AuditFilters log={log} />
+          <AreaChips
+            categories={log.choices.categories}
+            value={log.filters.event}
+            onChange={log.setFilter("event")}
+          />
           <Entries log={log} onOpen={setOpen} />
         </section>
         {open && <AuditEntryModal item={open} onClose={() => setOpen(null)} />}

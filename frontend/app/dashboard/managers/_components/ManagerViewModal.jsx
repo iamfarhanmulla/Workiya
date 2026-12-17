@@ -1,6 +1,7 @@
 "use client";
 
 import Modal from "@/components/Modal";
+import Icon from "@/components/Icon";
 import PersonCell, { ActiveState } from "@/components/PersonCell";
 import { fmtDate } from "@/lib/format";
 import { managerName } from "./managerForm";
@@ -17,7 +18,7 @@ export default function ManagerViewModal({ manager, onClose, onEdit }) {
     <>
       <button type="button" className="wk-btn wk-btn--secondary" onClick={onClose}>Close</button>
       <button type="button" className="wk-btn wk-btn--primary" onClick={() => onEdit(manager)}>
-        <span className="material-symbols-outlined" aria-hidden="true">edit</span>
+        <Icon name="edit" />
         Edit manager
       </button>
     </>

@@ -1,6 +1,7 @@
 "use client";
 
 import Modal from "@/components/Modal";
+import Icon from "@/components/Icon";
 import PersonCell, { ActiveState } from "@/components/PersonCell";
 import { fmtDate } from "@/lib/format";
 import { employeeName, taskProgress } from "./employeeForm";
@@ -22,7 +23,7 @@ export default function EmployeeViewModal({ employee, onClose, onEdit }) {
     <>
       <button type="button" className="wk-btn wk-btn--secondary" onClick={onClose}>Close</button>
       <button type="button" className="wk-btn wk-btn--primary" onClick={() => onEdit(employee)}>
-        <span className="material-symbols-outlined" aria-hidden="true">edit</span>
+        <Icon name="edit" />
         Edit employee
       </button>
     </>
@@ -44,9 +45,7 @@ export default function EmployeeViewModal({ employee, onClose, onEdit }) {
         {detailRows(employee).map((row) => (
           <div key={row.label}>
             <dt>
-              <span className="material-symbols-outlined wk-icon--sm" aria-hidden="true">
-                {row.icon}
-              </span>
+              <Icon name={row.icon} size={16} />
               {row.label}
             </dt>
             <dd>{row.val || "—"}</dd>

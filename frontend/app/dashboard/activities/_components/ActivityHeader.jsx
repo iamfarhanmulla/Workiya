@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import StatTile from "@/components/StatTile";
+import Icon from "@/components/Icon";
+import PageHeader from "@/components/PageHeader";
+import StatStrip from "@/components/StatStrip";
 import { useHasModule } from "@/hooks/useHasModule";
 import { useCan } from "@/hooks/useCan";
 import GeneratePlanModal from "./GeneratePlanModal";
@@ -11,21 +13,40 @@ function StaffActions({
   canPlan, canAdd, onPlan, onAdd, activityLabel,
 }) {
   return (
-    <div className="wk-actions">
+    <>
       {canPlan && (
         <button type="button" className="wk-btn wk-btn--secondary" onClick={onPlan}>
-          <span className="material-symbols-outlined" aria-hidden="true">event_upcoming</span>
+          <Icon name="event_upcoming" />
           Generate plan
         </button>
       )}
       {canAdd && (
         <button type="button" className="wk-btn wk-btn--primary" onClick={onAdd}>
-          <span className="material-symbols-outlined" aria-hidden="true">add</span>
+          <Icon name="add" />
           {`New ${activityLabel}`}
         </button>
       )}
-    </div>
+    </>
   );
+}
+
+// The total comes from the server; the status counts are of the loaded list.
+function statusCells(labels, activities, total) {
+  const count = (status) => activities.filter((a) => a.status === status).length;
+  return [
+    {
+      label: `Total ${labels.activities}`, value: total, icon: "event_note", tone: "acc",
+    },
+    {
+      label: "Pending", value: count("Pending"), icon: "pending_actions", tone: "gr",
+    },
+    {
+      label: "In progress", value: count("InProgress"), icon: "sync", tone: "gr",
+    },
+    {
+      label: "Completed", value: count("Completed"), icon: "task_alt", tone: "gr",
+    },
+  ];
 }
 
 export default function ActivityHeader({
@@ -35,17 +56,16 @@ export default function ActivityHeader({
   const can = useCan();
   const canPlan = useHasModule()("VISIT_PLANS") && can("VISIT_PLANS", "ADD");
   const canAdd = can("VISITS", "ADD");
-  const count = (status) => activities.filter((a) => a.status === status).length;
   const subtitle = `Create, assign and track ${labels.account.toLowerCase()} `
     + `${labels.activities.toLowerCase()}`;
   return (
     <>
-      <div className="wk-page-hd">
-        <div>
-          <h1 className="wk-page-title">{labels.activities}</h1>
-          <p className="wk-page-sub">{subtitle}</p>
-        </div>
-        {isStaff && (
+      <PageHeader
+        title={labels.activities}
+        sub={subtitle}
+        crumbs={[{ label: "Field work" }, { label: labels.activities }]}
+      >
+        {isStaff && (canPlan || canAdd) ? (
           <StaffActions
             canPlan={canPlan}
             canAdd={canAdd}
@@ -53,8 +73,8 @@ export default function ActivityHeader({
             onAdd={onAdd}
             activityLabel={labels.activity}
           />
-        )}
-      </div>
+        ) : null}
+      </PageHeader>
       {planOpen && (
         <GeneratePlanModal
           user={plan.user}
@@ -64,12 +84,10 @@ export default function ActivityHeader({
           onClose={() => setPlanOpen(false)}
         />
       )}
-      <div className="wk-kpis">
-        <StatTile icon="event_note" label={`Total ${labels.activities}`} value={total} />
-        <StatTile icon="pending_actions" label="Pending" value={count("Pending")} />
-        <StatTile icon="sync" label="In progress" value={count("InProgress")} />
-        <StatTile icon="task_alt" label="Completed" value={count("Completed")} />
-      </div>
+      <StatStrip
+        items={statusCells(labels, activities, total)}
+        label={`${labels.activities} summary`}
+      />
     </>
   );
 }

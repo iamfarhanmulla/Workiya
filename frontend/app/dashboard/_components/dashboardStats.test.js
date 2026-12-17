@@ -1,5 +1,6 @@
 import {
-  byRep, completionTone, dayRange, summarize,
+  avatarTone, byRep, completedToday, completionTone, dayRange, expectedShare, greeting,
+  hourLabel, hourlyCompletions, summarize,
 } from "./dashboardStats";
 
 const act = (status, assignedTo = 1, assignedToName = "Priya Deshmukh") => ({
@@ -77,4 +78,113 @@ describe("completionTone", () => {
       expect(completionTone(pct)).toBe(tone);
     },
   );
+});
+
+describe("expectedShare", () => {
+  it.each([
+    [new Date(2026, 11, 16, 8, 0), 0],
+    [new Date(2026, 11, 16, 9, 0), 0],
+    [new Date(2026, 11, 16, 13, 48), 48],
+    [new Date(2026, 11, 16, 19, 0), 100],
+    [new Date(2026, 11, 16, 22, 30), 100],
+  ])("at %s is %i%%", (now, share) => {
+    // Arrange / Act / Assert
+    expect(expectedShare(now)).toBe(share);
+  });
+});
+
+describe("hourLabel", () => {
+  it.each([[0, "12 am"], [9, "9 am"], [12, "12 pm"], [13, "1 pm"], [23, "11 pm"]])(
+    "%i is %s",
+    (hour, label) => {
+      // Arrange / Act / Assert
+      expect(hourLabel(hour)).toBe(label);
+    },
+  );
+});
+
+describe("hourlyCompletions", () => {
+  const now = new Date(2026, 11, 16, 11, 40);
+  const doneAt = (h, m = 0, day = 16) => ({
+    status: "Completed", completedAtUtc: new Date(2026, 11, day, h, m).toISOString(),
+  });
+
+  it("counts today's completions per hour from 9 am to the current hour", () => {
+    // Arrange
+    const items = [doneAt(9, 10), doneAt(9, 50), doneAt(11, 5), act("Pending"), doneAt(10, 0, 15)];
+
+    // Act
+    const bars = hourlyCompletions(items, now);
+
+    // Assert
+    expect(bars).toEqual([
+      { label: "9 am", value: 2, now: false },
+      { label: "10 am", value: 0, now: false },
+      { label: "11 am", value: 1, now: true },
+    ]);
+  });
+
+  it("widens the range for a completion outside the working day", () => {
+    // Arrange
+    const items = [doneAt(8, 30)];
+
+    // Act
+    const bars = hourlyCompletions(items, new Date(2026, 11, 16, 9, 15));
+
+    // Assert
+    expect(bars.map((b) => b.label)).toEqual(["8 am", "9 am"]);
+  });
+
+  it("has no bars before the working day starts", () => {
+    // Arrange / Act
+    const bars = hourlyCompletions([], new Date(2026, 11, 16, 7, 0));
+
+    // Assert
+    expect(bars).toEqual([]);
+  });
+});
+
+describe("completedToday", () => {
+  it("gives the completion time only for a completion today", () => {
+    // Arrange
+    const now = new Date(2026, 11, 16, 12, 0);
+    const today = new Date(2026, 11, 16, 10, 0).toISOString();
+    const yesterday = new Date(2026, 11, 15, 10, 0).toISOString();
+
+    // Act
+    const results = [
+      completedToday({ status: "Completed", completedAtUtc: today }, now),
+      completedToday({ status: "Completed", completedAtUtc: yesterday }, now),
+      completedToday({ status: "Pending", completedAtUtc: today }, now),
+    ];
+
+    // Assert
+    expect(results[0]).toEqual(new Date(today));
+    expect(results.slice(1)).toEqual([null, null]);
+  });
+});
+
+describe("avatarTone", () => {
+  it("gives the same person the same tone every time", () => {
+    // Arrange / Act
+    const tones = [avatarTone(7), avatarTone(7), avatarTone("Neha Gupta")];
+
+    // Assert
+    expect(tones[0]).toBe(tones[1]);
+    expect(["", "teal", "amber", "blue", "rose", "slate"]).toContain(tones[2]);
+  });
+});
+
+describe("greeting", () => {
+  it("greets by the time of day, switching at noon and 5 pm", () => {
+    // Arrange
+    const hours = [0, 11, 12, 16, 17, 23];
+
+    // Act
+    const greetings = hours.map(greeting);
+
+    // Assert
+    expect(greetings).toEqual(["Good morning", "Good morning", "Good afternoon",
+      "Good afternoon", "Good evening", "Good evening"]);
+  });
 });

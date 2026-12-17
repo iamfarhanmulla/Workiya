@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import Modal from "@/components/Modal";
 import { PriorityTag, StatusPill } from "@/components/status";
 import DetailRow, { SectionTitle } from "./DetailRow";
@@ -15,13 +16,13 @@ function Footer({
       <button type="button" className="wk-btn wk-btn--secondary" onClick={onClose}>Close</button>
       {isStaff && (
         <button type="button" className="wk-btn wk-btn--secondary" onClick={onEdit}>
-          <span className="material-symbols-outlined" aria-hidden="true">edit</span>
+          <Icon name="edit" />
           Edit
         </button>
       )}
       {canSubmit && (
         <button type="button" className="wk-btn wk-btn--primary" onClick={onSubmitReport}>
-          <span className="material-symbols-outlined" aria-hidden="true">task_alt</span>
+          <Icon name="task_alt" />
           Submit report
         </button>
       )}

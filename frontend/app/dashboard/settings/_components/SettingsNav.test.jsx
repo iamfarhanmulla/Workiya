@@ -1,0 +1,66 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import SettingsNav, { settingsSections } from "./SettingsNav";
+
+// A section card at a given distance from the top of the screen.
+function placeSection(id, top) {
+  const el = document.createElement("section");
+  el.id = id;
+  el.getBoundingClientRect = () => ({ top });
+  document.body.appendChild(el);
+  return el;
+}
+
+describe("settingsSections", () => {
+  it("lists the sections in page order, with the company picker for a super admin", () => {
+    // Act
+    const admin = settingsSections("Call");
+    const sup = settingsSections("Call", { isSuper: true });
+
+    // Assert
+    expect(admin.map((s) => s.id)).toEqual([
+      "industry", "designations", "client-types", "labels", "custom-fields", "visit-types",
+    ]);
+    expect(admin[5].label).toBe("Call types");
+    expect(sup[0]).toEqual({ id: "company", label: "Company", icon: "domain" });
+  });
+});
+
+describe("SettingsNav", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("marks the first section, then the one that was clicked", async () => {
+    // Arrange
+    const user = userEvent.setup();
+    render(<SettingsNav sections={settingsSections("Visit")} />);
+    const first = screen.getByRole("link", { name: "Industry & features" });
+
+    // Act
+    await user.click(screen.getByRole("link", { name: "Labels" }));
+
+    // Assert
+    expect(first).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Labels" })).toHaveAttribute("aria-current", "true");
+    const link = (name) => screen.getByRole("link", { name });
+    expect(link("Visit types")).toHaveAttribute("href", "#visit-types");
+    expect(link(/Billing/)).toHaveAttribute("href", "/dashboard/billing");
+  });
+
+  it("follows the section being read while the page scrolls", () => {
+    // Arrange
+    render(<SettingsNav sections={settingsSections("Visit")} />);
+    placeSection("industry", -600);
+    placeSection("designations", -200);
+    placeSection("client-types", 90);
+    placeSection("labels", 500);
+
+    // Act
+    fireEvent.scroll(document);
+
+    // Assert
+    expect(screen.getByRole("link", { name: "Client types" }))
+      .toHaveAttribute("aria-current", "true");
+  });
+});

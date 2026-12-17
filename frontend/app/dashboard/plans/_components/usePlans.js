@@ -39,3 +39,9 @@ export function mostUsedPlan(plans) {
   const leaders = plans.filter((p) => top > 0 && p.companyCount === top);
   return leaders.length === 1 ? leaders[0].code : null;
 }
+
+// "1 company", "5 companies".
+export const companiesLabel = (count) => (count === 1 ? "1 company" : `${count || 0} companies`);
+
+// "1 module", "4 modules".
+export const modulesLabel = (count) => (count === 1 ? "1 module" : `${count} modules`);

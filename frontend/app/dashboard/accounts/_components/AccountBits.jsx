@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { initials } from "../../activities/_components/activityConfig";
 
 export function repNames(account) {
@@ -14,15 +15,23 @@ export function AccountState({ isActive }) {
   );
 }
 
-export function NameCell({ account }) {
+// A client's icon tile (prototype .tile). look: { icon, tone } from clientTypeLook.
+export function TypeTile({ look, size = "sm" }) {
+  return (
+    <span className={`wk-tile wk-tile--${size} wk-tile--${look.tone}`} aria-hidden="true">
+      <Icon name={look.icon} size={size === "sm" ? 16 : 19} />
+    </span>
+  );
+}
+
+// Tile, name and one muted line under it (meta, e.g. the email or custom field values).
+export function NameCell({ name, meta, look }) {
   return (
     <div className="wk-person">
-      <span className="wk-avatar wk-avatar--slate" aria-hidden="true">
-        {initials(account.name)}
-      </span>
-      <div style={{ minWidth: 0 }}>
-        <div className="wk-person-name">{account.name}</div>
-        {account.email && <div className="wk-person-meta">{account.email}</div>}
+      <TypeTile look={look} />
+      <div className="wk-field-name">
+        <div className="wk-person-name">{name}</div>
+        {meta && <div className="wk-person-meta">{meta}</div>}
       </div>
     </div>
   );

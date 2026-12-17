@@ -23,6 +23,18 @@ export function fmtDateTime(iso) {
   });
 }
 
+// Time between two ISO instants: "18 min", "2h", "1h 10m"; null when either is missing or
+// the end is before the start.
+export function fmtDuration(fromIso, toIso) {
+  if (!fromIso || !toIso) return null;
+  const minutes = Math.round((new Date(toIso) - new Date(fromIso)) / 60000);
+  if (Number.isNaN(minutes) || minutes < 0) return null;
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours}h ${rest}m` : `${hours}h`;
+}
+
 export function isOverdue(activity) {
   if (activity.status !== "Pending" && activity.status !== "InProgress") return false;
   return !!activity.dueAtUtc && new Date(activity.dueAtUtc) < new Date();

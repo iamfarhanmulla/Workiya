@@ -1,69 +1,54 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { EmptyState, LoadError, SkeletonRows } from "@/components/DataStates";
+import Icon from "@/components/Icon";
+import PageHeader from "@/components/PageHeader";
+import Tabs, { tabPanelProps } from "@/components/Tabs";
 import { useToast, ToastContainer } from "@/components/Toast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import useStableNotify from "@/hooks/useStableNotify";
+import { useTerminology } from "@/hooks/useTerminology";
 import { api, getErrorMessage } from "@/lib/apiClient";
 import useCompanyModules from "@/app/dashboard/permissions/_components/useCompanyModules";
 import CompanyFormModal from "../_components/CompanyFormModal";
 import { statusBody } from "../_components/companyForm";
 import AccessTab from "./_components/AccessTab";
 import ActivityTab from "./_components/ActivityTab";
-import CompanyHero from "./_components/CompanyHero";
+import CompanyProfile, { ViewAsButton } from "./_components/CompanyProfile";
 import OverviewTab from "./_components/OverviewTab";
 import PeopleTab from "./_components/PeopleTab";
 import PlanTab from "./_components/PlanTab";
+import useCompanyActivity from "./_components/useCompanyActivity";
 import useCompanyPage from "./_components/useCompanyPage";
 import ViewAsModal from "./_components/ViewAsModal";
+import { TAB_KEYS, companyTabs } from "./_components/companyTabs";
 
-const TABS = Object.freeze([
-  { key: "overview", label: "Overview" },
-  { key: "people", label: "People" },
-  { key: "access", label: "Modules & access" },
-  { key: "plan", label: "Plan & limits" },
-  { key: "activity", label: "Activity" },
-]);
+const TABS_ID = "company";
 
 // The tab a link asked for (/dashboard/companies/7?tab=plan). Only used once the company has
 // loaded in the browser, so reading the address here is safe.
 function tabFromLink() {
   const wanted = new URLSearchParams(window.location.search).get("tab");
-  return TABS.some((t) => t.key === wanted) ? wanted : "overview";
+  return TAB_KEYS.includes(wanted) ? wanted : "overview";
 }
 
-function Tabs({ value, onChange }) {
-  return (
-    <div className="wk-tabs" role="tablist" aria-label="Company">
-      {TABS.map((t) => (
-        <button
-          key={t.key}
-          type="button"
-          role="tab"
-          className="wk-tab"
-          aria-selected={value === t.key}
-          onClick={() => onChange(t.key)}
-        >
-          {t.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function TabBody({
-  tab, id, page, modules, notify, reload,
-}) {
+function TabBody({ tab, ctx }) {
+  const {
+    id, page, modules, activity, notify, setTab,
+  } = ctx;
   if (tab === "people") return <PeopleTab companyId={id} />;
   if (tab === "access") return <AccessTab companyId={id} modules={modules} notify={notify} />;
-  if (tab === "plan") return <PlanTab page={page.data} modules={modules} onChanged={reload} />;
-  if (tab === "activity") return <ActivityTab companyId={id} />;
-  return <OverviewTab page={page.data} />;
+  if (tab === "plan") {
+    return <PlanTab page={page.data} modules={modules} onChanged={page.reload} />;
+  }
+  if (tab === "activity") return <ActivityTab activity={activity} />;
+  return <OverviewTab page={page.data} modules={modules} activity={activity} onTab={setTab} />;
 }
 
-// Activate / deactivate from the header.
+// Activate / deactivate from the profile card.
 function useStatusToggle(company, notify, reload) {
   const [busy, setBusy] = useState(false);
   const toggle = async () => {
@@ -81,45 +66,78 @@ function useStatusToggle(company, notify, reload) {
   return { busy, toggle };
 }
 
+function CompanyDialogs({ ctx, dialog, close }) {
+  const { company } = ctx.page.data;
+  if (dialog === "view") return <ViewAsModal company={company} onClose={close} />;
+  if (dialog !== "edit") return null;
+  return (
+    <CompanyFormModal
+      company={company}
+      onClose={close}
+      showToast={ctx.notify}
+      onSaved={(message) => {
+        close();
+        ctx.notify(message);
+        ctx.page.reload();
+        ctx.modules.reload();
+      }}
+    />
+  );
+}
+
+function Header({ company, onViewAs }) {
+  const crumbs = [
+    { label: "Platform" },
+    { label: "Companies", href: "/dashboard/companies" },
+    { label: company.Name },
+  ];
+  return (
+    <PageHeader title="Company details" crumbs={crumbs}>
+      <Link href="/dashboard/companies" className="wk-btn wk-btn--secondary">
+        <Icon name="arrow_back" />
+        Companies
+      </Link>
+      <ViewAsButton company={company} onClick={onViewAs} />
+    </PageHeader>
+  );
+}
+
 function CompanyBody({ id, page, notify }) {
   const [tab, setTab] = useState(tabFromLink);
-  const [editing, setEditing] = useState(false);
-  const [viewing, setViewing] = useState(false);
+  const [dialog, setDialog] = useState(null);
   const modules = useCompanyModules(id, notify);
+  const activity = useCompanyActivity(id);
+  const { t } = useTerminology(id);
   const { company } = page.data;
   const status = useStatusToggle(company, notify, page.reload);
+  const ctx = {
+    id, page, modules, activity, notify, setTab,
+  };
   return (
     <>
-      <CompanyHero
-        company={company}
-        busy={status.busy}
-        onEdit={() => setEditing(true)}
-        onViewAs={() => setViewing(true)}
-        onToggle={status.toggle}
-      />
-      <Tabs value={tab} onChange={setTab} />
-      <TabBody
-        tab={tab}
-        id={id}
-        page={page}
-        modules={modules}
-        notify={notify}
-        reload={page.reload}
-      />
-      {viewing && <ViewAsModal company={company} onClose={() => setViewing(false)} />}
-      {editing && (
-        <CompanyFormModal
-          company={company}
-          onClose={() => setEditing(false)}
-          showToast={notify}
-          onSaved={(message) => {
-            setEditing(false);
-            notify(message);
-            page.reload();
-            modules.reload();
-          }}
+      <Header company={company} onViewAs={() => setDialog("view")} />
+      <div className="wk-co-layout">
+        <CompanyProfile
+          data={page.data}
+          t={t}
+          busy={status.busy}
+          onEdit={() => setDialog("edit")}
+          onToggle={status.toggle}
         />
-      )}
+        <div className="wk-co-main">
+          <Tabs
+            label="Company"
+            idPrefix={TABS_ID}
+            active={tab}
+            onChange={setTab}
+            items={companyTabs(company, modules, activity)}
+          />
+          <div className="wk-co-panel" {...tabPanelProps(TABS_ID, tab)}>
+            <TabBody tab={tab} ctx={ctx} />
+          </div>
+        </div>
+      </div>
+      <CompanyDialogs ctx={ctx} dialog={dialog} close={() => setDialog(null)} />
     </>
   );
 }

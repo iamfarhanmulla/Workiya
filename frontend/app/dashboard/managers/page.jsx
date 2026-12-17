@@ -4,39 +4,22 @@ import { useState } from "react";
 import { ToastContainer } from "@/components/Toast";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { ListBody } from "@/components/DataStates";
+import Icon from "@/components/Icon";
 import ListToolbar from "@/components/ListToolbar";
 import PageHeader from "@/components/PageHeader";
 import { useHasModule } from "@/hooks/useHasModule";
-import StatTile from "@/components/StatTile";
+import StatStrip from "@/components/StatStrip";
 import Paged from "@/components/Paged";
 import InviteModal from "@/components/invites/InviteModal";
-import { PEOPLE_STATUS_OPTIONS, peopleCounts } from "@/components/invites/inviteStatus";
+import { peopleCounts } from "@/components/invites/inviteStatus";
 import ImportModal from "@/components/import/ImportModal";
 import NotSentBanner from "@/components/import/NotSentBanner";
+import { ListHead, StatusTabs } from "@/app/dashboard/employees/_components/PeopleListParts";
 import ManagerFormModal from "./_components/ManagerFormModal";
 import ManagerViewModal from "./_components/ManagerViewModal";
 import ManagersTable from "./_components/ManagersTable";
 import useManagersPage from "./_components/useManagersPage";
-import { managerCounts } from "./_components/managerForm";
-
-function ManagerStats({ managers }) {
-  const c = managerCounts(managers);
-  const tiles = [
-    ["supervisor_account", "Total managers", c.total, "Across all companies"],
-    ["check_circle", "Active", c.active, "Can sign in"],
-    ["mark_email_unread", "Invited", c.invited, "Waiting to accept"],
-    ["badge", "Employees led", c.employees, "In their teams"],
-  ];
-  return (
-    <div className="wk-kpis">
-      {tiles.map(([icon, label, value, foot]) => (
-        <StatTile key={label} icon={icon} label={label} value={value}>
-          <span className="wk-stat-foot">{foot}</span>
-        </StatTile>
-      ))}
-    </div>
-  );
-}
+import { managerCounts, managerStrip } from "./_components/managerForm";
 
 function ManagerFormDialog({ page }) {
   const { dialog } = page;
@@ -113,14 +96,6 @@ function ManagerFilters({ page }) {
           onChange: setFilter("company"),
           options: page.companies.map((c) => ({ value: String(c.Id), label: c.Name })),
         },
-        {
-          key: "status",
-          label: "Status filter",
-          allLabel: "All statuses",
-          value: filters.status,
-          onChange: setFilter("status"),
-          options: PEOPLE_STATUS_OPTIONS,
-        },
       ]}
     />
   );
@@ -132,12 +107,12 @@ function HeaderActions({ page, onImport }) {
   return (
     <>
       <button type="button" className="wk-btn wk-btn--secondary" onClick={page.openAdd}>
-        <span className="material-symbols-outlined" aria-hidden="true">key</span>
+        <Icon name="key" />
         Add with password
       </button>
       {canImport && (
         <button type="button" className="wk-btn wk-btn--secondary" onClick={onImport}>
-          <span className="material-symbols-outlined" aria-hidden="true">upload_file</span>
+          <Icon name="upload_file" />
           Import from Excel
         </button>
       )}
@@ -146,12 +121,43 @@ function HeaderActions({ page, onImport }) {
         className="wk-btn wk-btn--primary"
         onClick={page.invites.openInvite}
       >
-        <span className="material-symbols-outlined" aria-hidden="true">forward_to_inbox</span>
+        <Icon name="forward_to_inbox" />
         Invite manager
       </button>
     </>
   );
 }
+
+function ManagerList({ page }) {
+  return (
+    <section className="wk-card wk-results" aria-label="Managers">
+      <ListHead title="Manager list" sub="Managers and the field teams they lead">
+        <ManagerFilters page={page} />
+      </ListHead>
+      <StatusTabs
+        rows={page.searched}
+        status={page.filters.status}
+        onStatus={page.setFilter("status")}
+        idPrefix="mgr-status"
+        label="Manager status"
+      >
+        <ListBody
+          list={page.managers}
+          plural="managers"
+          shown={page.shown.length}
+          emptyTitle="No managers found"
+          emptyText="Try another name, company or status."
+        >
+          <Paged items={page.shown}>
+            {(rows) => <ManagersTable managers={rows} handlers={page.handlers} />}
+          </Paged>
+        </ListBody>
+      </StatusTabs>
+    </section>
+  );
+}
+
+const CRUMBS = [{ label: "People" }, { label: "Managers" }];
 
 export default function ManagersPage() {
   const page = useManagersPage();
@@ -160,7 +166,11 @@ export default function ManagersPage() {
     <div className="wk-app">
       <div className="wk-main">
         <ToastContainer toasts={page.toasts} />
-        <PageHeader title="Managers" sub="Company managers and the field teams they lead">
+        <PageHeader
+          title="Managers"
+          sub="Company managers and the field teams they lead"
+          crumbs={CRUMBS}
+        >
           <HeaderActions page={page} onImport={() => setImporting(true)} />
         </PageHeader>
         <NotSentBanner
@@ -176,21 +186,11 @@ export default function ManagersPage() {
             onFinished={page.managers.reload}
           />
         )}
-        <ManagerStats managers={page.managers.items} />
-        <section className="wk-card wk-results" aria-label="Managers">
-          <ManagerFilters page={page} />
-          <ListBody
-            list={page.managers}
-            plural="managers"
-            shown={page.shown.length}
-            emptyTitle="No managers found"
-            emptyText="Try another name, company or status."
-          >
-            <Paged items={page.shown}>
-              {(rows) => <ManagersTable managers={rows} handlers={page.handlers} />}
-            </Paged>
-          </ListBody>
-        </section>
+        <StatStrip
+          label="Manager summary"
+          items={managerStrip(managerCounts(page.managers.items), page.managers.items)}
+        />
+        <ManagerList page={page} />
         <ManagerDialogs page={page} />
       </div>
     </div>

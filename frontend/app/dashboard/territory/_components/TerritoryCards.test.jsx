@@ -3,7 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { AreasCard, TerritorySummary } from "./TerritoryCards";
 
 const LABELS = {
-  "branch.singular": "HQ", "branch.plural": "HQs", "area.singular": "Area", "area.plural": "Areas",
+  "branch.singular": "HQ",
+  "branch.plural": "HQs",
+  "area.singular": "Area",
+  "area.plural": "Areas",
+  "account.plural": "Clients",
 };
 const t = (key) => LABELS[key];
 
@@ -32,7 +36,8 @@ describe("TerritorySummary", () => {
     // Assert
     expect(screen.getByText("5 HQ · 3 Ex-HQ · 1 Out-station")).toBeInTheDocument();
     expect(screen.getByText("Areas without anyone")).toBeInTheDocument();
-    expect(screen.getByText("2", { selector: ".wk-stat-value--danger" })).toBeInTheDocument();
+    expect(screen.getByText("Need someone")).toHaveClass("wk-strip-note--down");
+    expect(screen.getByText("Clients placed")).toBeInTheDocument();
     expect(screen.getByText("1,500")).toBeInTheDocument();
     expect(screen.getByText("of 2,000 clients")).toBeInTheDocument();
   });
@@ -42,7 +47,8 @@ describe("TerritorySummary", () => {
     render(<TerritorySummary summary={{ ...SUMMARY, areasWithoutPeople: 0 }} t={t} />);
 
     // Assert
-    expect(screen.getByText("0")).not.toHaveClass("wk-stat-value--danger");
+    expect(screen.getByText("All covered")).toHaveClass("wk-strip-note--up");
+    expect(screen.queryByText("Need someone")).not.toBeInTheDocument();
   });
 });
 

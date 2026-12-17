@@ -1,27 +1,28 @@
 "use client";
 
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import RowButton from "@/components/RowButton";
-import PersonCell from "@/components/PersonCell";
 import {
   HEALTH, INDUSTRY_LABELS, MODULE_SHORT, lastSeenLabel,
 } from "@/lib/platform";
+import { CompanyCell } from "./CompanyBadge";
 import { companyLocation, planLabel } from "./companyForm";
 
-const SHOWN_MODULES = 3;
+const SHOWN_MODULES = 2;
+const NEAR_LIMIT = 0.9;
 
-// actions: { onView, onEdit, onToggle, onDelete }; without them only Modules is offered (the
-// dashboard's short list).
+// actions: { onView, onEdit, onToggle, onDelete }; without them only Open and Modules are
+// offered (the dashboard's short list).
 function CompanyActions({ company, actions }) {
   return (
     <div className="wk-row-actions">
       <Link
         href={`/dashboard/companies/${company.Id}`}
-        className="wk-btn wk-btn--ghost wk-btn--icon wk-btn--sm"
+        className="wk-btn wk-btn--secondary wk-btn--sm"
         aria-label={`Open ${company.Name}`}
-        title="Open"
       >
-        <span className="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+        Open
       </Link>
       <Link
         href={`/dashboard/companies/${company.Id}?tab=access`}
@@ -29,7 +30,7 @@ function CompanyActions({ company, actions }) {
         aria-label={`Modules of ${company.Name}`}
         title="Modules & access"
       >
-        <span className="material-symbols-outlined" aria-hidden="true">tune</span>
+        <Icon name="tune" size={17} />
       </Link>
       {actions && (
         <>
@@ -61,7 +62,10 @@ function ModuleTags({ modules = [] }) {
         <span key={m} className="wk-tag">{MODULE_SHORT[m] || m}</span>
       ))}
       {extra > 0 && (
-        <span className="wk-tag" title={modules.slice(SHOWN_MODULES).join(", ")}>
+        <span
+          className="wk-tag"
+          title={modules.slice(SHOWN_MODULES).map((m) => MODULE_SHORT[m] || m).join(", ")}
+        >
           {`+${extra}`}
         </span>
       )}
@@ -69,20 +73,18 @@ function ModuleTags({ modules = [] }) {
   );
 }
 
-// People against the plan's limit: a bar that turns amber from 90%.
-function Seats({ count = 0, limit }) {
-  if (!limit) return <span>{count}</span>;
-  const share = Math.min(1, count / limit);
+// People against the plan's limit: a meter that turns amber from 90%.
+function SeatMeterCell({ count, limit }) {
+  const used = Number(count) || 0;
+  if (!limit) return <span className="wk-co-meter">{`${used} · no limit`}</span>;
+  const share = Math.min(1, used / limit);
   return (
-    <div className="wk-seats">
-      <span className="wk-seats-bar" aria-hidden="true">
-        <span
-          className={share >= 0.9 ? "is-near" : ""}
-          style={{ width: `${Math.round(share * 100)}%` }}
-        />
+    <span className={`wk-co-meter${share >= NEAR_LIMIT ? " is-hot" : ""}`}>
+      <span className="wk-co-meter-bar" aria-hidden="true">
+        <i style={{ width: `${Math.round(share * 100)}%` }} />
       </span>
-      <span>{`${count} / ${limit}`}</span>
-    </div>
+      {`${used} / ${limit}`}
+    </span>
   );
 }
 
@@ -99,7 +101,7 @@ function subline(company) {
 export default function CompaniesTable({ companies, actions }) {
   return (
     <div className="wk-table-wrap">
-      <table className="wk-table">
+      <table className="wk-table wk-co-table">
         <thead>
           <tr>
             <th scope="col">Company</th>
@@ -116,13 +118,17 @@ export default function CompaniesTable({ companies, actions }) {
             <tr key={c.Id}>
               <td>
                 <Link href={`/dashboard/companies/${c.Id}`} className="wk-row-link">
-                  <PersonCell name={c.Name} sub={subline(c)} square />
+                  <CompanyCell id={c.Id} name={c.Name} sub={subline(c)} />
                 </Link>
               </td>
-              <td>{c.PlanName || planLabel(c.Plan)}</td>
+              <td>
+                <span className="wk-pill wk-pill--neutral wk-pill--plain">
+                  {c.PlanName || planLabel(c.Plan)}
+                </span>
+              </td>
               <td><ModuleTags modules={c.Modules} /></td>
-              <td><Seats count={c.SeatCount ?? c.TotalUsers} limit={c.UserLimit} /></td>
-              <td className="wk-nowrap">{lastSeenLabel(c.LastSignInAt)}</td>
+              <td><SeatMeterCell count={c.SeatCount ?? c.TotalUsers} limit={c.UserLimit} /></td>
+              <td className="wk-muted">{lastSeenLabel(c.LastSignInAt)}</td>
               <td><HealthPill health={c.Health} /></td>
               <td className="col-actions"><CompanyActions company={c} actions={actions} /></td>
             </tr>

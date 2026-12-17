@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { selectUser } from "@/store/authSlice";
 import { LEVELS, currentAnnouncements, dismissAnnouncement } from "@/lib/system";
+import Icon from "@/components/Icon";
 
 // WorKiya's announcements for the signed-in person, one banner each, until they close it.
 // The Super Admin writes them and does not get them.
@@ -35,7 +36,7 @@ export default function AnnouncementBanner() {
             className={`wk-banner wk-banner--${level.tone} wk-announcement`}
             role="status"
           >
-            <span className="material-symbols-outlined" aria-hidden="true">{level.icon}</span>
+            <Icon name={level.icon} size={20} />
             <span><b>{a.title}</b>{` · ${a.body}`}</span>
             <button
               type="button"
@@ -43,7 +44,7 @@ export default function AnnouncementBanner() {
               aria-label={`Close: ${a.title}`}
               onClick={() => close(a.id)}
             >
-              <span className="material-symbols-outlined" aria-hidden="true">close</span>
+              <Icon name="close" size={16} />
             </button>
           </div>
         );

@@ -5,6 +5,9 @@ import userEvent from "@testing-library/user-event";
 import { api } from "@/lib/apiClient";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import UsersPage from "./page";
+import {
+  REPORTS_TO, USERS, mockGets, ok,
+} from "./_components/usersTestData";
 
 jest.mock("@/lib/apiClient", () => ({
   ...jest.requireActual("@/lib/apiClient"),
@@ -14,72 +17,6 @@ jest.mock("@/lib/apiClient", () => ({
 }));
 
 jest.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: jest.fn() }));
-
-const ok = (data) => Promise.resolve({ data: { success: true, data } });
-
-const USERS = [
-  {
-    Id: 1,
-    FirstName: "Asha",
-    LastName: "Rao",
-    Email: "asha@x.in",
-    RoleId: 2,
-    RoleName: "Manager",
-    CompanyId: 5,
-    CompanyName: "Sunrise Pharma",
-    IsActive: true,
-  },
-  {
-    Id: 2,
-    FirstName: "Ravi",
-    LastName: "Kumar",
-    Email: "ravi@x.in",
-    RoleId: 3,
-    RoleName: "Employee",
-    CompanyId: 5,
-    ManagerId: 1,
-    ManagerName: "Asha Rao",
-    IsActive: false,
-  },
-  {
-    Id: 3,
-    FirstName: "Meera",
-    Email: "meera@x.in",
-    RoleId: 4,
-    RoleName: "Company Admin",
-    CompanyId: 5,
-    IsActive: false,
-    InviteStatus: "Invited",
-    InviteExpiresAt: "2099-01-01T00:00:00Z",
-  },
-];
-const ROLES = [
-  { Id: 1, Name: "Super Admin", Code: "SUPER_ADMIN" },
-  { Id: 4, Name: "Company Admin", Code: "ADMIN" },
-  { Id: 2, Name: "Manager", Code: "MANAGER" },
-  { Id: 3, Name: "Employee", Code: "EMPLOYEE" },
-];
-const COMPANIES = [
-  { Id: 5, Name: "Sunrise Pharma", City: "Pune" },
-  { Id: 6, Name: "Medilife" },
-];
-// GET /team/reports-to: managers for an employee; admins (then managers) for a manager.
-const REPORTS_TO = {
-  EMPLOYEE: [{
-    id: 1, name: "Asha Rao", roleCode: "MANAGER", designationName: "Area Manager",
-  }],
-  MANAGER: [{ id: 9, name: "Kiran Admin", roleCode: "ADMIN" }],
-};
-
-function mockGets({ users = ok(USERS), reportsTo = REPORTS_TO } = {}) {
-  api.get.mockImplementation((path, config) => {
-    if (path === "/users") return users;
-    if (path === "/users/roles") return ok(ROLES);
-    if (path === "/users/companies") return ok(COMPANIES);
-    if (path === "/team/reports-to") return ok(reportsTo[config.params.role]);
-    return Promise.reject(new Error(path));
-  });
-}
 
 async function renderPage() {
   const user = userEvent.setup();
@@ -293,20 +230,34 @@ describe("UsersPage", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
-  it("shows who is waiting to join and filters by status", async () => {
+  it("shows who is waiting to join and filters by the status tabs", async () => {
     // Arrange
     const user = await renderPage();
 
     // Act
-    await user.selectOptions(screen.getByLabelText("Status filter"), "INVITED");
+    await user.click(screen.getByRole("tab", { name: "Invited" }));
 
     // Assert
-    const waiting = screen.getByText("Waiting to join").closest(".wk-stat");
-    expect(within(waiting).getByText("1")).toBeInTheDocument();
-    expect(screen.getByText("in 1 company")).toBeInTheDocument();
-    const table = screen.getByRole("table");
-    expect(within(table).getByText("meera@x.in")).toBeInTheDocument();
-    expect(within(table).queryByText("ravi@x.in")).not.toBeInTheDocument();
+    const strip = within(screen.getByRole("region", { name: "Users at a glance" }));
+    expect(strip.getByText("Waiting to join").parentElement).toHaveTextContent("1");
+    expect(strip.getByText("in 1 company")).toBeInTheDocument();
+    const table = within(screen.getByRole("tabpanel"));
+    expect(table.getByText("meera@x.in")).toBeInTheDocument();
+    expect(table.queryByText("ravi@x.in")).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Invited" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("counts each status tab and shows roles and companies as badges", async () => {
+    // Act
+    await renderPage();
+
+    // Assert
+    expect(screen.getByRole("tab", { name: "Everyone" })).toHaveTextContent("3");
+    expect(screen.getByRole("tab", { name: "Active" })).toHaveTextContent("1");
+    expect(screen.getByRole("tab", { name: "Inactive" })).toHaveTextContent("1");
+    const row = within(screen.getByText("asha@x.in").closest("tr"));
+    expect(row.getByText("Manager")).toHaveClass("wk-pill--info");
+    expect(row.getByText("Sunrise Pharma").previousSibling).toHaveClass("wk-co-badge");
   });
 
   it("shows when each person last signed in", async () => {

@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import Icon from "@/components/Icon";
 import { EmptyState, LoadError, SkeletonRows } from "@/components/DataStates";
 import RowButton from "@/components/RowButton";
-import useLoad from "@/hooks/useLoad";
 import { getErrorMessage } from "@/lib/apiClient";
 import { fmtDate } from "@/lib/format";
 import {
-  LEVELS, announcementState, audienceText, deleteAnnouncement, listAnnouncements,
+  LEVELS, announcementState, audienceText, deleteAnnouncement,
 } from "@/lib/system";
 import AnnouncementModal from "./AnnouncementModal";
 
@@ -30,7 +30,7 @@ function Row({
   return (
     <li className="wk-announcement-row">
       <span className={`wk-attention-icon wk-level--${level.tone}`} aria-hidden="true">
-        <span className="material-symbols-outlined">{level.icon}</span>
+        <Icon name={level.icon} />
       </span>
       <span className="wk-attention-main">
         <b>{a.title}</b>
@@ -85,8 +85,8 @@ function useDelete(notify, reload) {
 }
 
 // Announcements: write a banner for chosen companies and roles; edit, pause or delete it.
-export default function AnnouncementsTab({ companies, notify }) {
-  const list = useLoad(listAnnouncements, "announcements", "Could not load the announcements.");
+// list: the page's useLoad of the announcements (useSystemData).
+export default function AnnouncementsTab({ list, companies, notify }) {
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting, confirmDelete] = useDelete(notify, list.reload);
   if (list.error) {
@@ -94,15 +94,18 @@ export default function AnnouncementsTab({ companies, notify }) {
   }
   if (!list.data) return <SkeletonRows rows={3} />;
   return (
-    <section className="wk-card" aria-label="Announcements">
+    <section className="wk-card wk-ctl-card" aria-labelledby="announcements-title">
       <div className="wk-card-hd">
-        <span className="wk-card-sub">Banners in the app for the people you choose</span>
+        <div>
+          <h2 className="wk-card-title" id="announcements-title">Announcements</h2>
+          <p className="wk-card-sub">Banners in the app for the people you choose</p>
+        </div>
         <button
           type="button"
           className="wk-btn wk-btn--primary wk-btn--sm"
           onClick={() => setEditing({})}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">add</span>
+          <Icon name="add" />
           New announcement
         </button>
       </div>

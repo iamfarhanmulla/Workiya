@@ -1,49 +1,79 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { priceLabel, userLimitLabel } from "@/lib/plans";
+import { companiesLabel } from "./usePlans";
 
-// One plan: price, user limit, every optional module (ticked when included) and how many
-// companies use it. featured: the most used plan.
+// A steady look per card position (prototype: seedling, rocket, skyscraper, bank). The most
+// used plan always gets the accent tile.
+const LOOKS = Object.freeze([
+  { icon: "eco", tone: "gr" },
+  { icon: "rocket_launch", tone: "or" },
+  { icon: "apartment", tone: "acc" },
+  { icon: "account_balance", tone: "bl" },
+]);
+
+export function planLook(index, featured) {
+  const look = LOOKS[index % LOOKS.length];
+  return featured ? { ...look, tone: "acc" } : look;
+}
+
+function Feature({ on, children }) {
+  return (
+    <li className={on ? "" : "is-off"}>
+      <Icon name={on ? "check" : "close"} size={16} />
+      {children}
+      <span className="wk-sr">{on ? " (included)" : " (not included)"}</span>
+    </li>
+  );
+}
+
+// One plan (prototype .plan): icon tile, price per person, companies on it, then the user
+// limit and every optional module, ticked when included. featured: the most used plan.
 export default function PlanCard({
-  plan, modules, featured, onEdit,
+  plan, modules, index = 0, featured, onEdit,
 }) {
   const included = new Set(plan.modules);
   const optional = modules.filter((m) => !m.core);
-  const companies = plan.companyCount === 1 ? "1 company" : `${plan.companyCount} companies`;
-  const classes = ["wk-plan-card", featured && "is-featured", !plan.isActive && "is-inactive"];
+  const look = planLook(index, featured);
+  const classes = ["wk-card", "wk-ctl-plan", featured && "is-featured",
+    !plan.isActive && "is-inactive"];
   return (
     <article className={classes.filter(Boolean).join(" ")} aria-labelledby={`plan-${plan.id}`}>
-      {featured && <span className="wk-plan-badge">Most used</span>}
+      {featured && (
+        <span className="wk-ctl-plan-rib">
+          {`Most used · ${companiesLabel(plan.companyCount)}`}
+        </span>
+      )}
+      <span className={`wk-tile wk-tile--lg wk-tile--${look.tone}`} aria-hidden="true">
+        <Icon name={look.icon} size={20} />
+      </span>
       <h3 id={`plan-${plan.id}`}>
         {plan.name}
-        {!plan.isActive && <span className="wk-tag" style={{ marginLeft: 8 }}>Hidden</span>}
+        {!plan.isActive && <span className="wk-tag">Hidden</span>}
       </h3>
-      <p>{plan.description || " "}</p>
-      <div className="wk-plan-price">
+      <p className="wk-ctl-plan-desc">{plan.description || " "}</p>
+      <div className="wk-ctl-plan-price">
         {priceLabel(plan)}
-        {plan.pricePerUser !== null && <small> / user / month</small>}
+        {plan.pricePerUser !== null && <small> / person / month</small>}
       </div>
-      <div className="wk-plan-limit">{userLimitLabel(plan)}</div>
-      <ul className="wk-plan-list">
+      <p className="wk-ctl-plan-desc">{companiesLabel(plan.companyCount)}</p>
+      <ul className="wk-ctl-plan-list">
         <li>
-          <span className="material-symbols-outlined" aria-hidden="true">check_circle</span>
+          <Icon name="check" size={16} />
+          {userLimitLabel(plan)}
+        </li>
+        <li>
+          <Icon name="check" size={16} />
           People, clients and visits
         </li>
         {optional.map((m) => (
-          <li key={m.key} className={included.has(m.key) ? "" : "is-off"}>
-            <span className="material-symbols-outlined" aria-hidden="true">
-              {included.has(m.key) ? "check_circle" : "remove"}
-            </span>
-            {m.name}
-            <span className="wk-sr">
-              {included.has(m.key) ? " (included)" : " (not included)"}
-            </span>
-          </li>
+          <Feature key={m.key} on={included.has(m.key)}>{m.name}</Feature>
         ))}
       </ul>
-      <div className="wk-plan-foot">
-        <span>{companies}</span>
+      <div className="wk-ctl-plan-foot">
         <button type="button" className="wk-btn wk-btn--secondary wk-btn--sm" onClick={onEdit}>
+          <Icon name="edit" size={16} />
           Edit plan
         </button>
       </div>

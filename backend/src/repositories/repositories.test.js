@@ -52,6 +52,8 @@ describe("user.repository", () => {
     expect(row).toEqual({ id: 9 });
     expect(db.calls[0].params).toEqual({ id: 9 });
     expect(db.calls[0].text).toContain("r.code AS role_code");
+    expect(db.calls[0].text).toContain("c.name AS company_name");
+    expect(db.calls[0].text).toContain("LEFT JOIN companies c ON c.id = u.company_id");
   });
 
   it("finds an active user by id with the password columns for a password change", async () => {

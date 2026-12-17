@@ -1,25 +1,28 @@
 "use client";
 
-import StatTile from "@/components/StatTile";
-import { fmtDate } from "@/lib/format";
-import { lastSeenLabel } from "@/lib/platform";
+import Icon from "@/components/Icon";
+import { LoadError, SkeletonRows } from "@/components/DataStates";
+import ActivityTimeline from "./ActivityTimeline";
+import ModulesCard from "./ModulesCard";
 import { CHECKLIST_TEXT, doneCount } from "./checklist";
+
+const RECENT = 5;
 
 function Checklist({ steps }) {
   return (
     <section className="wk-card" aria-labelledby="checklist-title">
       <div className="wk-card-hd">
-        <h2 className="wk-card-title" id="checklist-title">Setup checklist</h2>
-        <span className="wk-card-sub">{`${doneCount(steps)} of ${steps.length} done`}</span>
+        <div>
+          <h2 className="wk-card-title" id="checklist-title">Setup checklist</h2>
+          <p className="wk-card-sub">{`${doneCount(steps)} of ${steps.length} done`}</p>
+        </div>
       </div>
       <ul className="wk-checklist">
         {steps.map((step) => {
           const [title, hint] = CHECKLIST_TEXT[step.key] || [step.key, ""];
           return (
             <li key={step.key} className={step.done ? "is-done" : ""}>
-              <span className="material-symbols-outlined" aria-hidden="true">
-                {step.done ? "check_circle" : "radio_button_unchecked"}
-              </span>
+              <Icon name={step.done ? "check_circle" : "radio_button_unchecked"} />
               <span>
                 <b>{title}</b>
                 <small>{hint}</small>
@@ -33,44 +36,48 @@ function Checklist({ steps }) {
   );
 }
 
-function Details({ company, roles }) {
-  const rows = [
-    ["Contact email", company.ContactEmail],
-    ["Contact phone", company.ContactPhone],
-    ["Address", [company.Address, company.City, company.Country].filter(Boolean).join(", ")],
-    ["Key", company.Key],
-    ["People", `${roles.admins} admin · ${roles.managers} managers · ${roles.employees} employees`],
-    ["Added", fmtDate(company.CreatedAtUtc)],
-  ];
+function RecentBody({ activity }) {
+  if (!activity.first && activity.error) {
+    return <LoadError what="the activity" detail={` ${activity.error}`} />;
+  }
+  if (!activity.first) return <SkeletonRows rows={4} />;
+  const items = activity.first.items.slice(0, RECENT);
+  if (items.length === 0) return <p className="wk-muted">Nothing recorded yet.</p>;
+  return <ActivityTimeline items={items} />;
+}
+
+function RecentActivity({ activity, onMore }) {
   return (
-    <section className="wk-card" aria-labelledby="details-title">
+    <section className="wk-card" aria-labelledby="recent-activity-title">
       <div className="wk-card-hd">
-        <h2 className="wk-card-title" id="details-title">Company details</h2>
+        <div>
+          <h2 className="wk-card-title" id="recent-activity-title">Recent activity</h2>
+          <p className="wk-card-sub">The latest changes in this company</p>
+        </div>
+        <button type="button" className="wk-link-btn wk-lnk" onClick={onMore}>
+          All activity
+          <Icon name="arrow_forward" size={16} />
+        </button>
       </div>
-      <dl className="wk-audit-facts wk-card-bd">
-        {rows.map(([label, value]) => (
-          <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>
-        ))}
-      </dl>
+      <div className="wk-card-bd">
+        <RecentBody activity={activity} />
+      </div>
     </section>
   );
 }
 
-// Numbers, the setup checklist and the company's details.
-export default function OverviewTab({ page }) {
-  const { stats } = page;
+// Modules with their switches, recent activity and the setup checklist.
+// onTab(key): open another tab of the company page.
+export default function OverviewTab({
+  page, modules, activity, onTab,
+}) {
   return (
     <>
-      <div className="wk-kpis">
-        <StatTile icon="group" label="People" value={stats.people} />
-        <StatTile icon="storefront" label="Clients" value={stats.clients} />
-        <StatTile icon="task_alt" label="Visits this month" value={stats.visitsThisMonth} />
-        <StatTile icon="login" label="Last sign-in" value={lastSeenLabel(stats.lastSignInAt)} />
+      <div className="wk-co-grid">
+        <ModulesCard modules={modules} onMore={() => onTab("access")} />
+        <RecentActivity activity={activity} onMore={() => onTab("activity")} />
       </div>
-      <div className="wk-dash-grid">
-        <Checklist steps={page.checklist} />
-        <Details company={page.company} roles={page.roles} />
-      </div>
+      <Checklist steps={page.checklist} />
     </>
   );
 }

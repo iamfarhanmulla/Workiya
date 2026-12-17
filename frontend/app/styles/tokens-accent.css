@@ -1,0 +1,57 @@
+/* ==========================================================================
+   WorKiya accent: html[data-accent="lime|teal|indigo"] (lime is the default).
+   Saved under localStorage "wk-accent"; applied before paint by the early script.
+   Lime fails contrast as text, so the accent is split:
+     --accent / --accent-2  fills (always with dark text --on-accent)
+     --accent-text          links, active tabs, selected text
+     --accent-soft          tinted backgrounds
+     --data-1               data bars and meters
+   Order matters: the dark block comes last so it wins over the light text colours.
+   ========================================================================== */
+
+:root,
+[data-accent="lime"] {
+  --accent: #CBEF4A;
+  --accent-2: #B5DC2E;
+  --accent-text: #3F6D10;
+  --accent-soft: #EEF8C9;
+  --data-1: #3F6D14;
+}
+
+[data-accent="teal"] {
+  --accent: #5EE6C8;
+  --accent-2: #34CDB0;
+  --accent-text: #0D6B5C;
+  --accent-soft: #D9F6EF;
+  --data-1: #0F6F60;
+}
+
+[data-accent="indigo"] {
+  --accent: #A9B4FF;
+  --accent-2: #8794F5;
+  --accent-text: #3646C4;
+  --accent-soft: #E6E9FE;
+  --data-1: #3646C4;
+}
+
+[data-theme="dark"] {
+  --accent-text: var(--accent);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --data-1: color-mix(in srgb, var(--accent) 62%, #2B2E35);
+}
+
+/* Semantic roles built on the accent, so every page follows the switch. */
+:root {
+  --on-accent:              #14160F;
+  --color-primary:          var(--accent);
+  --color-primary-hover:    var(--accent-2);
+  --color-primary-active:   var(--accent-2);
+  --color-primary-subtle:   var(--accent-soft);
+  --color-primary-muted:    color-mix(in srgb, var(--accent) 38%, transparent);
+  --color-on-primary:       var(--on-accent);
+  --color-primary-text:     var(--accent-text);
+  --color-link:             var(--accent-text);
+  --color-surface-selected: var(--accent-soft);
+  --color-focus-ring:       var(--accent-text);
+  --focus-ring:             0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-focus-ring);
+}

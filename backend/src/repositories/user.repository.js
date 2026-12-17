@@ -3,7 +3,13 @@ const db = require("../config/db");
 const PROFILE_COLUMNS = `
   u.id, u.company_id, u.role_id, r.code AS role_code, r.name AS role_name,
   u.username, u.email, u.display_name, u.first_name, u.middle_name, u.last_name,
-  u.phone_number, u.status, u.must_change_password`;
+  u.phone_number, u.status, u.must_change_password, c.name AS company_name`;
+
+// The role and company joins behind PROFILE_COLUMNS. Super Admin has no company, so its
+// company_name is null.
+const PROFILE_FROM = `users u
+    LEFT JOIN roles r ON r.id = u.role_id AND NOT r.is_deleted
+    LEFT JOIN companies c ON c.id = u.company_id`;
 
 // An invited account stays out of sign-in and "Forgot password" until the invite is accepted.
 const ACTIVE_USER_FILTER = `u.is_active AND NOT u.is_deleted
@@ -16,8 +22,7 @@ async function findActiveByEmail(email) {
     SELECT ${PROFILE_COLUMNS},
       u.password_hash, u.password_salt, u.password_iterations,
       u.failed_login_count, u.lockout_end_at
-    FROM users u
-    LEFT JOIN roles r ON r.id = u.role_id AND NOT r.is_deleted
+    FROM ${PROFILE_FROM}
     WHERE u.email = @email AND ${ACTIVE_USER_FILTER}
     ORDER BY u.id
     LIMIT 1
@@ -28,8 +33,7 @@ async function findActiveByEmail(email) {
 async function findActiveById(id) {
   const { rows } = await db.query(`
     SELECT ${PROFILE_COLUMNS}
-    FROM users u
-    LEFT JOIN roles r ON r.id = u.role_id AND NOT r.is_deleted
+    FROM ${PROFILE_FROM}
     WHERE u.id = @id AND ${ACTIVE_USER_FILTER}
   `, { id });
   return rows[0] || null;
@@ -40,8 +44,7 @@ async function findActiveWithPasswordById(id) {
   const { rows } = await db.query(`
     SELECT ${PROFILE_COLUMNS},
       u.password_hash, u.password_salt, u.password_iterations
-    FROM users u
-    LEFT JOIN roles r ON r.id = u.role_id AND NOT r.is_deleted
+    FROM ${PROFILE_FROM}
     WHERE u.id = @id AND ${ACTIVE_USER_FILTER}
   `, { id });
   return rows[0] || null;

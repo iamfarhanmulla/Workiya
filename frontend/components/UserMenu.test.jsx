@@ -1,5 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { api } from "@/lib/apiClient";
@@ -45,11 +45,16 @@ describe("UserMenu", () => {
     const user = userEvent.setup();
 
     // Act
-    await user.click(screen.getByRole("button", { name: /Account menu/ }));
+    const trigger = screen.getByRole("button", { name: /Account menu/ });
+    await user.click(trigger);
 
     // Assert
-    expect(screen.getByText("Asha Rao")).toBeInTheDocument();
-    expect(screen.getByText("Admin · asha@example.com")).toBeInTheDocument();
+    const sub = screen.getByText("Admin · asha@example.com");
+    expect(within(sub.closest(".wk-menu")).getByText("Asha Rao")).toBeInTheDocument();
+    // The topbar trigger also shows the name and role (hidden from screen readers, which
+    // read its aria-label instead).
+    expect(within(trigger).getByText("Asha Rao")).toBeInTheDocument();
+    expect(within(trigger).getByText("Admin")).toBeInTheDocument();
   });
 
   it("signs out through the API, clears the user and goes to the login page", async () => {

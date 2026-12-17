@@ -7,6 +7,8 @@ import InviteRowActions from "@/components/invites/InviteRowActions";
 import { isPendingInvite } from "@/components/invites/inviteStatus";
 import { personName } from "@/lib/format";
 import { lastSeenLabel } from "@/lib/platform";
+import { CompanyName } from "@/app/dashboard/companies/_components/CompanyBadge";
+import RolePill from "./RolePill";
 
 const muted = (value) => value || <span className="wk-muted">—</span>;
 
@@ -50,11 +52,13 @@ export default function UsersTable({ users, actions }) {
           {users.map((u) => (
             <tr key={u.Id}>
               <td><PersonCell name={personName(u)} sub={u.Email} /></td>
-              <td>{muted(u.CompanyName)}</td>
-              <td>{u.RoleName ? <span className="wk-tag">{u.RoleName}</span> : muted()}</td>
-              <td>{muted(u.ManagerName?.trim())}</td>
+              <td>
+                {u.CompanyName ? <CompanyName id={u.CompanyId} name={u.CompanyName} /> : muted()}
+              </td>
+              <td><RolePill user={u} /></td>
+              <td className="wk-muted">{muted(u.ManagerName?.trim())}</td>
               <td><InviteStatusPill row={u} /></td>
-              <td className="wk-nowrap">{lastSeenLabel(u.LastLoginAt)}</td>
+              <td className="wk-muted">{lastSeenLabel(u.LastLoginAt)}</td>
               <td className="col-actions"><RowActions user={u} actions={actions} /></td>
             </tr>
           ))}

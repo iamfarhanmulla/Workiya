@@ -15,7 +15,10 @@ jest.mock("@/hooks/useCurrentUser", () => ({
   useCurrentUser: jest.fn(),
 }));
 const LABELS = {
-  "branch.singular": "HQ", "branch.plural": "HQs", "area.plural": "Areas",
+  "branch.singular": "HQ",
+  "branch.plural": "HQs",
+  "area.plural": "Areas",
+  "account.plural": "Clients",
 };
 jest.mock("@/hooks/useTerminology", () => ({
   useTerminology: () => ({ t: (key) => LABELS[key] }),
@@ -72,11 +75,13 @@ const PEOPLE = [
 
 const ok = (data) => Promise.resolve({ data: { success: true, data } });
 
-async function renderPage(roleCode = "ADMIN") {
+// chart: switch from the team cards (the default) to the org chart.
+async function renderPage(roleCode = "ADMIN", { chart = true } = {}) {
   useCurrentUser.mockReturnValue({ id: 1, roleCode });
   const user = userEvent.setup();
   render(<TeamPage />);
   await screen.findByText("Kiran Joshi");
+  if (chart) await user.click(screen.getByRole("button", { name: "Org chart" }));
   return user;
 }
 
@@ -88,6 +93,24 @@ describe("TeamPage", () => {
     api.get.mockImplementation((url) => (url === "/companies"
       ? ok([{ Id: 6, Name: "Moonlight Labs" }, { Id: 7, Name: "Sunrise Pharma" }])
       : ok(PEOPLE)));
+  });
+
+  it("starts with a card per team lead and a summary strip", async () => {
+    // Act
+    await renderPage("ADMIN", { chart: false });
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Team cards" }))
+      .toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("heading", { name: "Asha's team" })).toBeInTheDocument();
+    const meena = within(screen.getByRole("article", { name: "Meena's team" }));
+    expect(meena.getByText("2 direct · 2 in total · Pune")).toBeInTheDocument();
+    expect(meena.getByText("ZSM · team lead")).toBeInTheDocument();
+    expect(meena.getByText("Ravi Kumar")).toHaveClass("wk-sr");
+    expect(screen.getByText("Team leads").parentElement).toHaveTextContent("2");
+    expect(screen.getByText("Without a manager").parentElement).toHaveTextContent("0");
+    expect(screen.queryByRole("button", { name: /expand all/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Team structure" })).not.toBeInTheDocument();
   });
 
   it("shows the whole team as a tree with HQ and designation filters", async () => {

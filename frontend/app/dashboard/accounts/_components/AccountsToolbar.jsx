@@ -1,5 +1,7 @@
 "use client";
 
+import Icon from "@/components/Icon";
+
 function ViewButton({
   mode, icon, text, label, view, onView,
 }) {
@@ -10,26 +12,27 @@ function ViewButton({
       aria-pressed={view === mode}
       onClick={() => onView(mode)}
     >
-      <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>
+      <Icon name={icon} />
       {text}
     </button>
   );
 }
 
+// Search, status and the grid / list switch, in the list card's header row.
 export default function AccountsToolbar({
   plural, list, view, onView,
 }) {
   const lower = plural.toLowerCase();
   const toggle = { view, onView };
   return (
-    <div className="wk-toolbar">
+    <div className="wk-toolbar wk-toolbar--bare wk-field-tools">
       <div className="wk-input-wrap wk-toolbar-search">
-        <span className="material-symbols-outlined" aria-hidden="true">search</span>
+        <Icon name="search" />
         <input
           type="text"
           className="wk-input"
           aria-label={`Search ${lower}`}
-          placeholder={`Search ${lower}, cities, phone…`}
+          placeholder="Name, city, phone or email…"
           value={list.search}
           onChange={(e) => list.setSearch(e.target.value)}
         />
@@ -44,7 +47,6 @@ export default function AccountsToolbar({
         <option value="active">Active</option>
         <option value="inactive">Inactive</option>
       </select>
-      <span className="wk-spacer" />
       <div className="wk-seg" role="group" aria-label="Layout">
         <ViewButton mode="grid" icon="grid_view" text="Grid" label="Grid view" {...toggle} />
         <ViewButton mode="list" icon="table_rows" text="List" label="List view" {...toggle} />

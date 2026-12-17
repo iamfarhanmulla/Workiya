@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Icon from "@/components/Icon";
 import Modal, { ModalFooter } from "@/components/Modal";
 import { SelectField } from "@/components/FormFields";
 import usePlanOptions from "@/hooks/usePlanOptions";
@@ -45,7 +46,7 @@ export function ChangePlanModal({
         </p>
       )}
       <div className="wk-banner wk-banner--warning" role="note">
-        <span className="material-symbols-outlined" aria-hidden="true">warning</span>
+        <Icon name="warning" />
         <span>Modules added or removed only for this company go back to the plan.</span>
       </div>
     </Modal>

@@ -74,6 +74,8 @@ export default function useEmployeesPage() {
     filters,
     setFilter: (key) => (value) => setFilters((f) => ({ ...f, [key]: value })),
     shown: filterEmployees(employees.items, filters),
+    // Search and company only: the status tabs count these.
+    searched: filterEmployees(employees.items, { ...filters, status: "All" }),
     dialog,
     openAdd: () => setDialog({ employee: null }),
     openEdit: (employee) => {

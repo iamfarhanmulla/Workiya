@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { downloadClientProblems } from "@/lib/clientSheet";
+import Icon from "@/components/Icon";
 
 const NONE = "__none";
 const SHOWN_ROWS = 100;
@@ -97,7 +98,7 @@ function RowBar({
           className="wk-btn wk-btn--ghost wk-btn--sm"
           onClick={() => downloadClientProblems(bad)}
         >
-          <span className="material-symbols-outlined" aria-hidden="true">download</span>
+          <Icon name="download" />
           Download rows that need a look
         </button>
       )}

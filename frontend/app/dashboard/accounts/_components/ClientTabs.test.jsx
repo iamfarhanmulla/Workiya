@@ -3,7 +3,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { api } from "@/lib/apiClient";
-import ClientTabs, { useTypeCounts } from "./ClientTabs";
+import ClientTabs, { CLIENT_TABS_ID, useTypeCounts } from "./ClientTabs";
 
 jest.mock("@/lib/apiClient", () => ({
   ...jest.requireActual("@/lib/apiClient"),
@@ -28,12 +28,22 @@ describe("ClientTabs", () => {
     await user.click(screen.getByRole("tab", { name: /chemists/i }));
 
     // Assert
-    expect(screen.getByRole("tab", { name: /doctors/i })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: /chemists/i }))
+    expect(screen.getByRole("tablist", { name: "Client types" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Doctors" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Chemists" }))
       .toHaveAttribute("aria-selected", "false");
-    expect(screen.getByText("12,500")).toHaveClass("wk-count--primary");
-    expect(screen.getByText("0")).not.toHaveClass("wk-count--primary");
+    expect(screen.getByText("12,500")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText("0")).toHaveClass("wk-tab-n");
     expect(onSelect).toHaveBeenCalledWith(2);
+  });
+
+  it("points each tab at the list panel for its type", () => {
+    // Arrange / Act
+    render(<ClientTabs types={TYPES} selectedId={2} counts={{}} onSelect={jest.fn()} />);
+
+    // Assert
+    expect(screen.getByRole("tab", { name: "Chemists" }))
+      .toHaveAttribute("aria-controls", `${CLIENT_TABS_ID}-2-panel`);
   });
 });
 

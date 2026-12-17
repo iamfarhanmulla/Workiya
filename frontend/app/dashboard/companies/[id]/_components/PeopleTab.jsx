@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import Icon from "@/components/Icon";
 import PersonCell, { ActiveState } from "@/components/PersonCell";
 import InviteStatusPill from "@/components/invites/InviteStatusPill";
 import { ListBody } from "@/components/DataStates";
 import Paged from "@/components/Paged";
 import useRecordList from "@/hooks/useRecordList";
+import { lastSeenLabel } from "@/lib/platform";
+import RolePill from "@/app/dashboard/users/_components/RolePill";
 
 const nameOf = (u) => u.DisplayName
   || [u.FirstName, u.LastName].filter(Boolean).join(" ") || u.Email;
@@ -19,6 +22,7 @@ function PeopleTable({ rows }) {
             <th scope="col">Person</th>
             <th scope="col">Role</th>
             <th scope="col">Reports to</th>
+            <th scope="col">Last sign-in</th>
             <th scope="col">Status</th>
           </tr>
         </thead>
@@ -26,8 +30,9 @@ function PeopleTable({ rows }) {
           {rows.map((u) => (
             <tr key={u.Id}>
               <td><PersonCell name={nameOf(u)} sub={u.Email} /></td>
-              <td><span className="wk-tag">{u.RoleName}</span></td>
-              <td>{u.ManagerName?.trim() || "—"}</td>
+              <td><RolePill user={u} /></td>
+              <td className="wk-muted">{u.ManagerName?.trim() || "—"}</td>
+              <td className="wk-muted">{lastSeenLabel(u.LastLoginAt)}</td>
               <td>
                 {u.InviteStatus
                   ? <InviteStatusPill row={u} />
@@ -46,10 +51,14 @@ export default function PeopleTab({ companyId }) {
   const users = useRecordList("/users");
   const mine = users.items.filter((u) => u.CompanyId === companyId);
   return (
-    <section className="wk-card" aria-label="People">
+    <section className="wk-card wk-results" aria-labelledby="company-people-title">
       <div className="wk-card-hd">
-        <span className="wk-card-sub">{`${mine.length} people`}</span>
+        <div>
+          <h2 className="wk-card-title" id="company-people-title">People</h2>
+          <p className="wk-card-sub">Everyone who can sign in to this company</p>
+        </div>
         <Link href="/dashboard/users" className="wk-btn wk-btn--secondary wk-btn--sm">
+          <Icon name="manage_accounts" size={16} />
           Manage on the Users page
         </Link>
       </div>

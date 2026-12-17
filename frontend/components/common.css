@@ -1,0 +1,17 @@
+/* v2 styles for the shared "common" components (ComingSoon, Pagination).
+   Uses the tokens from app/styles/tokens-*.css. */
+
+/* ---- Coming soon: an intro row, then one preview card per planned feature --- */
+.wk-soon { padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+.wk-soon-hd { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+.wk-soon-intro { flex: 1 1 320px; min-width: 0; }
+.wk-soon-title { margin: 0; font-size: 20px; font-weight: var(--weight-bold); letter-spacing: var(--tracking-tight); line-height: 1.25; }
+.wk-soon-intro p { margin: 6px 0 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
+.wk-soon-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.wk-soon-item { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: var(--color-surface-2); border: 1px solid var(--color-border); }
+.wk-soon-item-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.wk-soon-item-hd b { font-size: var(--text-base); font-weight: var(--weight-semibold); padding-top: 7px; }
+.wk-soon-item p { margin: 0; font-size: 13px; line-height: var(--leading-normal); color: var(--color-text-secondary); }
+
+/* ---- Pagination: "…" between skipped page numbers ------------------------- */
+.wk-page-gap { min-width: 20px; text-align: center; color: var(--color-text-muted); font-size: var(--text-sm); }

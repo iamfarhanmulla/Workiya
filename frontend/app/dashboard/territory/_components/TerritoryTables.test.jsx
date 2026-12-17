@@ -3,7 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { AreaTable, BranchTable } from "./TerritoryTables";
 
 const LABELS = {
-  "branch.singular": "HQ", "branch.plural": "HQs", "area.singular": "Area", "area.plural": "Areas",
+  "branch.singular": "HQ",
+  "branch.plural": "HQs",
+  "area.singular": "Area",
+  "area.plural": "Areas",
+  "account.plural": "Clients",
 };
 const t = (key) => LABELS[key];
 

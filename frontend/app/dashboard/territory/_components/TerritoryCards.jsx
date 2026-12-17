@@ -1,42 +1,54 @@
 "use client";
 
-import StatTile from "@/components/StatTile";
+import Icon from "@/components/Icon";
+import StatStrip from "@/components/StatStrip";
 import { EmptyState } from "@/components/DataStates";
 import { AreaTable } from "./TerritoryTables";
 
 const num = (n) => Number(n || 0).toLocaleString("en-IN");
 
+// The summary strip: HQs, areas by type, areas nobody covers and how many accounts have an
+// area. Everything comes from /territory/summary.
 export function TerritorySummary({ summary, t }) {
   if (!summary) return null;
   const { LOCAL, DAY_TRIP, OVERNIGHT } = summary.areasByType;
   const empty = summary.areasWithoutPeople;
-  return (
-    <div className="wk-kpis">
-      <StatTile icon="location_city" label={t("branch.plural")} value={summary.branches} />
-      <StatTile icon="map" label={t("area.plural")} value={summary.areas}>
-        <span className="wk-stat-foot">
-          {`${LOCAL} HQ · ${DAY_TRIP} Ex-HQ · ${OVERNIGHT} Out-station`}
-        </span>
-      </StatTile>
-      <StatTile
-        icon="person_off"
-        label={`${t("area.plural")} without anyone`}
-        value={empty}
-        tone={empty ? "danger" : undefined}
-      />
-      <StatTile icon="stethoscope" label="Clients placed" value={num(summary.clientsPlaced)}>
-        <span className="wk-stat-foot">{`of ${num(summary.clients)} clients`}</span>
-      </StatTile>
-    </div>
-  );
+  const accounts = t("account.plural");
+  const items = [
+    { icon: "location_city", label: t("branch.plural"), value: summary.branches },
+    {
+      icon: "map",
+      tone: "gr",
+      label: t("area.plural"),
+      value: summary.areas,
+      note: `${LOCAL} HQ · ${DAY_TRIP} Ex-HQ · ${OVERNIGHT} Out-station`,
+    },
+    {
+      icon: "person_off",
+      tone: empty ? "rd" : "gr",
+      label: `${t("area.plural")} without anyone`,
+      value: empty,
+      note: empty ? "Need someone" : "All covered",
+      noteTone: empty ? "down" : "up",
+    },
+    {
+      icon: "storefront",
+      tone: "gr",
+      label: `${accounts} placed`,
+      value: num(summary.clientsPlaced),
+      note: `of ${num(summary.clients)} ${accounts.toLowerCase()}`,
+    },
+  ];
+  return <StatStrip label="Territory summary" items={items} />;
 }
 
 function AreasHeader({
   branch, t, onAdd, onEditBranch,
 }) {
   const areas = t("area.plural").toLowerCase();
+  const accounts = t("account.plural").toLowerCase();
   const sub = branch
-    ? [branch.state, `${branch.peopleCount} people`, `${num(branch.clientCount)} clients`]
+    ? [branch.state, `${branch.peopleCount} people`, `${num(branch.clientCount)} ${accounts}`]
       .filter(Boolean).join(" · ")
     : null;
   return (
@@ -50,11 +62,11 @@ function AreasHeader({
       {branch && (
         <div className="wk-actions">
           <button type="button" className="wk-btn wk-btn--ghost wk-btn--sm" onClick={onEditBranch}>
-            <span className="material-symbols-outlined" aria-hidden="true">edit</span>
+            <Icon name="edit" />
             {`Edit ${t("branch.singular")}`}
           </button>
           <button type="button" className="wk-btn wk-btn--secondary wk-btn--sm" onClick={onAdd}>
-            <span className="material-symbols-outlined" aria-hidden="true">add</span>
+            <Icon name="add" />
             {`Add ${t("area.singular").toLowerCase()}`}
           </button>
         </div>

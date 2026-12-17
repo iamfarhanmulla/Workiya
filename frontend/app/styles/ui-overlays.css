@@ -1,0 +1,99 @@
+/* ==========================================================================
+   WorKiya UI v2: modal, form rows, menu/dropdown, toast, banner, empty states,
+   skeletons, breadcrumbs, description lists.
+   ========================================================================== */
+
+/* ---- Modal: sm 420 / md 560 / lg 720 · radius 20 ---------------------------- */
+.wk-overlay { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; padding: 16px; background: var(--color-overlay); animation: wk-fade var(--duration-base) ease; }
+.wk-modal {
+  width: 560px; max-width: 100%; max-height: calc(100dvh - 32px); background: var(--color-surface-raised);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-xl); border: 1px solid var(--color-border);
+  display: flex; flex-direction: column; overflow: hidden; animation: wk-pop 0.18s ease;
+}
+.wk-modal:focus { outline: none; }
+.wk-modal--sm { width: 420px; }
+.wk-modal--lg { width: 720px; }
+.wk-modal-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 24px 16px; }
+.wk-modal-hd-main { display: flex; gap: 14px; min-width: 0; }
+.wk-modal-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-content: center; flex-shrink: 0; background: var(--accent-soft); color: var(--accent-text); }
+.wk-modal-icon--danger { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.wk-modal-title { font-size: var(--text-xl); font-weight: var(--weight-bold); letter-spacing: var(--tracking-tight); }
+.wk-modal-sub { font-size: var(--text-sm); color: var(--color-text-muted); margin-top: 4px; }
+.wk-modal-bd { padding: 0 24px 20px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+.wk-modal-ft { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--color-divider); background: var(--color-surface-2); flex-wrap: wrap; }
+
+/* Form rows inside modals and pages: 2 or 3 equal columns, one column on phones */
+.wk-form-row { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 16px; }
+.wk-form-row--3 { --cols: 3; }
+.wk-form-heading { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--color-text); }
+@media (max-width: 640px) { .wk-form-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Menu / dropdown ---------------------------------------------------------- */
+.wk-dropdown { position: relative; }
+.wk-dropdown-panel { position: absolute; top: calc(100% + 8px); left: 0; z-index: var(--z-dropdown); animation: wk-pop 0.18s ease; }
+.wk-dropdown-panel--end { left: auto; right: 0; }
+.wk-menu { min-width: 230px; margin: 0; padding: 6px; list-style: none; background: var(--color-surface-raised); border: 1px solid var(--color-border); border-radius: 14px; box-shadow: var(--shadow-lg); }
+.wk-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 9px 10px; border: 0; background: none; border-radius: 9px; font: inherit; font-size: 13.5px; color: var(--color-text); cursor: pointer; text-align: left; text-decoration: none; }
+:where(.wk-app) a.wk-menu-item { color: var(--color-text); }
+.wk-menu-item:hover, .wk-menu-item.is-active { background: var(--color-surface-2); text-decoration: none; }
+.wk-menu-item[aria-current="page"] { color: var(--accent-text); font-weight: var(--weight-semibold); }
+.wk-menu-item svg.wk-icon { color: var(--color-text-muted); }
+.wk-menu-item--danger, .wk-menu-item--danger svg.wk-icon { color: var(--color-danger-fg); }
+.wk-menu-head { padding: 8px 10px 10px; border-bottom: 1px solid var(--color-divider); margin-bottom: 6px; }
+.wk-menu-head-title { font-weight: var(--weight-semibold); }
+.wk-menu-head-sub { font-size: var(--text-xs); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.wk-menu-sep { height: 1px; background: var(--color-divider); margin: 6px 0; }
+
+/* ---- Toast: ink bar, bottom centre ------------------------------------------- */
+.wk-toasts { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: var(--z-toast); display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: calc(100vw - 32px); }
+.wk-toast {
+  display: flex; align-items: center; gap: 10px; max-width: 460px; padding: 11px 16px;
+  background: var(--ink); color: var(--on-ink); border-radius: var(--radius-btn); box-shadow: var(--shadow-lg);
+  font-weight: var(--weight-semibold); font-size: 13.5px; animation: wk-fade var(--duration-slow) ease;
+}
+.wk-toast > svg.wk-icon { flex-shrink: 0; }
+.wk-toast--success > svg.wk-icon { color: var(--accent); }
+.wk-toast--danger > svg.wk-icon { color: #F07468; }
+.wk-toast--warning > svg.wk-icon { color: #F2B04D; }
+.wk-toast--info > svg.wk-icon { color: #7FA8F5; }
+[data-theme="dark"] .wk-toast > svg.wk-icon { color: var(--on-ink); }
+.wk-toast-title { font-weight: var(--weight-semibold); font-size: 13.5px; }
+.wk-toast-msg { font-size: var(--text-sm); opacity: 0.8; margin-top: 2px; }
+@media (max-width: 767px) { .wk-toasts { left: 16px; right: 16px; bottom: 16px; transform: none; } .wk-toast { width: 100%; } }
+
+/* ---- Banner -------------------------------------------------------------------- */
+.wk-banner { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid; font-size: var(--text-sm); color: var(--color-text); }
+.wk-banner--danger { background: var(--color-danger-bg); border-color: var(--color-danger-border); }
+.wk-banner--success { background: var(--color-success-bg); border-color: var(--color-success-border); }
+.wk-banner--warning { background: var(--color-warning-bg); border-color: var(--color-warning-border); }
+.wk-banner--info { background: var(--color-info-bg); border-color: var(--color-info-border); }
+.wk-banner--danger > :first-child, .wk-banner--danger strong { color: var(--color-danger-fg); }
+.wk-banner--success > :first-child, .wk-banner--success strong { color: var(--color-success-fg); }
+.wk-banner--warning > :first-child, .wk-banner--warning strong { color: var(--color-warning-fg); }
+.wk-banner--info > :first-child, .wk-banner--info strong { color: var(--color-info-fg); }
+.wk-banner strong { display: block; font-weight: var(--weight-semibold); }
+
+/* ---- Empty, skeleton, breadcrumb ----------------------------------------------- */
+.wk-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 48px 24px; }
+.wk-empty-icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-content: center; background: var(--accent-soft); color: var(--accent-text); margin-bottom: 8px; }
+.wk-empty-title { font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.wk-empty-text { font-size: var(--text-sm); color: var(--color-text-muted); max-width: 360px; }
+
+.wk-skel { display: block; height: 12px; border-radius: var(--radius-xs); background: linear-gradient(90deg, var(--color-surface-2) 0%, var(--color-surface-3) 50%, var(--color-surface-2) 100%); background-size: 200% 100%; animation: wk-shimmer 1.4s ease-in-out infinite; }
+.wk-skel--circle { border-radius: 50%; }
+@keyframes wk-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+.wk-crumbs { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 0; list-style: none; font-size: 13.5px; color: var(--color-text-secondary); flex-wrap: wrap; }
+.wk-crumbs-item { display: inline-flex; align-items: center; gap: 6px; }
+.wk-crumbs a { color: var(--color-text-secondary); }
+.wk-crumbs a:hover { color: var(--color-text); }
+.wk-crumbs svg.wk-icon { width: 14px; height: 14px; color: var(--color-text-muted); }
+.wk-crumbs [aria-current="page"] { color: var(--color-text); font-weight: var(--weight-medium); }
+
+/* ---- Description list (detail pages) ------------------------------------------- */
+.wk-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px 24px; margin: 0; }
+.wk-dl--2col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 640px) { .wk-dl--2col { grid-template-columns: minmax(0, 1fr); } }
+.wk-dl > div { min-width: 0; }
+.wk-dl dt { font-size: var(--text-xs); color: var(--color-text-muted); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+.wk-dl dd { margin: 0; font-size: var(--text-base); color: var(--color-text); overflow-wrap: anywhere; }

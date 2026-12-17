@@ -1,0 +1,65 @@
+/* Chart hover (components/charts): one floating readout per chart; the hovered mark lifts
+   and the others fade back. Light charts get a dark readout, dark ones a light readout. */
+
+:root {
+  --tip-bg: #17191C;
+  --tip-fg: #FFFFFF;
+  --tip-muted: rgba(255, 255, 255, 0.64);
+  --tip-shadow: 0 10px 28px rgba(15, 17, 12, 0.22);
+}
+[data-theme="dark"],
+.wk-hero {
+  --tip-bg: #F6F7F2;
+  --tip-fg: #14160F;
+  --tip-muted: #62655C;
+  --tip-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+.wk-tipbox { position: relative; }
+
+.wk-tip {
+  --tip-tx: -50%;
+  --tip-ty: calc(-100% - 10px);
+  position: absolute; z-index: 30; pointer-events: none;
+  min-width: 96px; max-width: 240px; padding: 8px 11px 9px; border-radius: 10px;
+  background: var(--tip-bg); color: var(--tip-fg); box-shadow: var(--tip-shadow);
+  font-size: 12px; line-height: 1.35; white-space: nowrap; text-align: left;
+  transform: translate(var(--tip-tx), var(--tip-ty));
+  animation: wk-tip-in 0.14s var(--ease-out);
+}
+.wk-tip--start { --tip-tx: -16px; }
+.wk-tip--end { --tip-tx: calc(-100% + 16px); }
+.wk-tip--below { --tip-ty: 12px; }
+
+.wk-tip-title { margin-bottom: 3px; font-size: 11.5px; color: var(--tip-muted); }
+.wk-tip-row { display: flex; align-items: center; gap: 7px; }
+.wk-tip-row + .wk-tip-row { margin-top: 2px; }
+.wk-tip-row b { font-size: 14px; font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.wk-tip-row span { color: var(--tip-muted); }
+.wk-tip-key { flex: none; width: 12px; height: 3px; border-radius: 2px; }
+.wk-tip-note { margin-top: 4px; font-size: 11.5px; color: var(--tip-muted); }
+
+@keyframes wk-tip-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Marks: lift the hovered one, fade the rest. */
+.wk-tip-mark { cursor: default; transition: opacity 0.16s var(--ease-out), filter 0.16s var(--ease-out), stroke-width 0.16s var(--ease-out); }
+.wk-tipbox.has-active .wk-tip-mark:not(.is-active) { opacity: 0.38; }
+.wk-tip-mark.is-active { filter: brightness(1.12) saturate(1.08); }
+.wk-hero .wk-tip-mark.is-active i { filter: brightness(1.5); }
+.wk-hero .wk-hbar--now.is-active i { filter: none; }
+.wk-tip-mark:focus { outline: none; }
+.wk-tip-mark:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wk-tip { animation: none; }
+  .wk-tip-mark { transition: none; }
+}
+
+/* KPI mini bars with tooltips: each bar sits in a full-height hit area. */
+.wk-minibars--tips { gap: 3px; }
+.wk-minibars--tips > span { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; min-width: 0; }
+.wk-minibars--tips > span > i { flex: none; width: 100%; max-width: 9px; }
+

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { downloadProblems } from "@/lib/peopleSheet";
+import Icon from "@/components/Icon";
 import { ACCESS } from "./usePeopleImport";
 
 const VIEWS = [["all", "All"], ["problem", "Problems"], ["ready", "Ready"]];
@@ -28,9 +29,7 @@ function CheckCell({ result }) {
   const ready = result.status === "ready";
   return (
     <span className={ready ? "wk-import-ok" : "wk-import-problem"}>
-      <span className="material-symbols-outlined" aria-hidden="true">
-        {ready ? "check_circle" : "error"}
-      </span>
+      <Icon name={ready ? "check_circle" : "error"} size={16} />
       {ready ? "Ready" : result.problem}
     </span>
   );
@@ -79,7 +78,7 @@ function AccessOption({
     <div className={`wk-import-opt${on ? " is-on" : ""}`}>
       <label className="top">
         <input type="radio" name="import-access" checked={on} onChange={() => onPick(value)} />
-        <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>
+        <Icon name={icon} />
         <span><b>{title}</b><small>{text}</small></span>
       </label>
       {on && children}
@@ -166,7 +165,7 @@ export default function ImportCheckStep({ flow }) {
             className="wk-btn wk-btn--ghost wk-btn--sm"
             onClick={() => downloadProblems(file.rows, problems)}
           >
-            <span className="material-symbols-outlined" aria-hidden="true">download</span>
+            <Icon name="download" />
             Download problem rows
           </button>
         )}

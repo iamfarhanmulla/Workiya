@@ -5,7 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { api } from "@/lib/apiClient";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import PlansPage from "./page";
-import { mostUsedPlan } from "./_components/usePlans";
+import { companiesLabel, mostUsedPlan } from "./_components/usePlans";
+import { planLook } from "./_components/PlanCard";
 
 jest.mock("@/lib/apiClient", () => ({
   ...jest.requireActual("@/lib/apiClient"),
@@ -86,7 +87,22 @@ describe("PlansPage", () => {
     expect(startup.getByText("Up to 50 users")).toBeInTheDocument();
     expect(startup.getByText("5 companies")).toBeInTheDocument();
     expect(startup.getByText("Visit plans").closest("li")).toHaveClass("is-off");
-    expect(within(card("Professional")).getByText("Most used")).toBeInTheDocument();
+    expect(within(card("Professional")).getByText("Most used · 7 companies")).toBeInTheDocument();
+    expect(within(card("Professional")).getByText("/ person / month")).toBeInTheDocument();
+  });
+
+  it("ticks each plan's optional modules in the Modules by plan table", async () => {
+    // Arrange / Act
+    await renderPage();
+
+    // Assert
+    const table = within(screen.getByRole("table"));
+    expect(table.getByRole("columnheader", { name: "Startup 5 companies" })).toBeInTheDocument();
+    expect(table.queryByRole("rowheader", { name: "People & teams" })).not.toBeInTheDocument();
+    const visitPlans = within(table.getByRole("rowheader", { name: "Visit plans" }).closest("tr"));
+    expect(visitPlans.getAllByText(/included/i).map((n) => n.textContent))
+      .toEqual(["Not included", "Included"]);
+    expect(table.getByText("Field work")).toBeInTheDocument();
   });
 
   it("adds a plan and reloads the cards", async () => {
@@ -152,6 +168,18 @@ describe("PlansPage", () => {
   });
 });
 
+describe("planLook", () => {
+  it("cycles the tile looks and gives the most used plan the accent tile", () => {
+    // Act
+    const fifth = planLook(4, false);
+    const featured = planLook(1, true);
+
+    // Assert
+    expect(fifth).toEqual(planLook(0, false));
+    expect(featured).toEqual({ icon: "rocket_launch", tone: "acc" });
+  });
+});
+
 describe("mostUsedPlan", () => {
   it.each([
     [[{ code: "A", companyCount: 1 }, { code: "B", companyCount: 3 }], "B"],
@@ -161,4 +189,14 @@ describe("mostUsedPlan", () => {
     // Act / Assert
     expect(mostUsedPlan(plans)).toBe(expected);
   });
+});
+
+describe("companiesLabel", () => {
+  it.each([[1, "1 company"], [0, "0 companies"], [undefined, "0 companies"], [4, "4 companies"]])(
+    "says %p as %p",
+    (count, expected) => {
+      // Act / Assert
+      expect(companiesLabel(count)).toBe(expected);
+    },
+  );
 });

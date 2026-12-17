@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getTeam } from "@/lib/companySetup";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import Icon from "@/components/Icon";
 
 // How many people work under the signed-in manager (GET /team returns them and their team).
 function useTeamSize(enabled) {
@@ -33,7 +34,7 @@ export default function TeamScopeNote() {
   if (!isManager) return null;
   return (
     <div className="wk-banner wk-banner--info" role="note" style={{ marginBottom: 14 }}>
-      <span className="material-symbols-outlined" aria-hidden="true">groups</span>
+      <Icon name="groups" />
       <span>{`${teamNote(size)}. People in other teams are not listed.`}</span>
     </div>
   );

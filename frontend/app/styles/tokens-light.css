@@ -1,0 +1,141 @@
+/* ==========================================================================
+   WorKiya design tokens v2: light theme (default).
+   Dark values are in tokens-dark.css; the early script in app/layout.jsx sets
+   data-theme on <html> before paint (saved choice, else the OS setting).
+   Accent-driven tokens (--color-primary*, --color-link) are in tokens-accent.css.
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* ---- Neutral: warm grey ------------------------------------------------ */
+  --neutral-0:   #FFFFFF;
+  --neutral-25:  #F9F9F6;
+  --neutral-50:  #F4F4F0;
+  --neutral-100: #EDEDE8;
+  --neutral-200: #E4E4DD;
+  --neutral-300: #D6D6CE;
+  --neutral-400: #A3A49F;
+  --neutral-500: #72747B;
+  --neutral-600: #55575E;
+  --neutral-700: #3A3D45;
+  --neutral-800: #26292F;
+  --neutral-900: #16181D;
+  --neutral-950: #0E0F12;
+
+  /* ---- Surfaces ---------------------------------------------------------- */
+  --color-bg:               #EDEDE8;  /* app background */
+  --color-surface:          #FFFFFF;  /* cards, tables, panels */
+  --color-surface-2:        #F4F4F0;  /* table header, wells, hover */
+  --color-surface-3:        #EAEAE4;  /* meter tracks */
+  --color-surface-raised:   #FFFFFF;  /* menus, modals */
+  --color-surface-sunken:   #F4F4F0;
+  --color-surface-hover:    #F4F4F0;
+  --color-overlay:          rgba(14, 15, 18, 0.48);
+
+  /* ---- Text -------------------------------------------------------------- */
+  --color-text:             #16181D;
+  --color-text-secondary:   #3A3D45;
+  --color-text-muted:       #72747B;
+  --color-text-disabled:    #A3A49F;
+  --color-text-inverse:     #FFFFFF;
+
+  /* ---- Borders ----------------------------------------------------------- */
+  --color-border:           #E4E4DD;
+  --color-border-strong:    #D6D6CE;
+  --color-border-input:     #D6D6CE;
+  --color-divider:          #E4E4DD;
+  --color-grid:             #E6E6E0;
+
+  /* ---- Ink (primary buttons), sidebar and hero --------------------------- */
+  --ink:          #16181D;
+  --on-ink:       #FFFFFF;
+  --sidebar-bg:   #16181D;
+  --sidebar-bg-2: #23262C;
+  --sidebar-bg-3: #2E3138;
+  --sidebar-text: #E6E7EA;
+  --sidebar-muted: #80838B;
+  --sidebar-icon: #B9BCC4;
+  --hero-bg:      #16181D;
+  --hero-bg-2:    #26292F;
+  --hero-muted:   #A6A9B1;
+
+  /* ---- Feedback: fg = text/icon on the soft bg ---------------------------- */
+  --color-success:          #3B7A12;
+  --color-success-fg:       #3B7A12;
+  --color-success-bg:       #E6F4D3;
+  --color-success-border:   #C7E3A6;
+
+  --color-warning:          #B4610A;
+  --color-warning-fg:       #B4610A;
+  --color-warning-bg:       #FCEFD9;
+  --color-warning-border:   #F3D3A1;
+
+  --color-danger:           #C2362B;
+  --color-danger-hover:     #A72C22;
+  --color-danger-fg:        #C2362B;
+  --color-danger-bg:        #FBE6E3;
+  --color-danger-border:    #F2C1BB;
+
+  --color-info:             #2F67C9;
+  --color-info-fg:          #2F67C9;
+  --color-info-bg:          #E4ECFB;
+  --color-info-border:      #BFD1F4;
+
+  --color-neutral-fg:       #3A3D45;
+  --color-neutral-bg:       #F4F4F0;
+  --color-neutral-border:   #E4E4DD;
+
+  /* ---- Status mapping (activities, reviews, records) ---------------------- */
+  --status-pending-fg:      var(--color-warning-fg);
+  --status-pending-bg:      var(--color-warning-bg);
+  --status-pending-dot:     var(--color-warning);
+  --status-inprogress-fg:   var(--color-info-fg);
+  --status-inprogress-bg:   var(--color-info-bg);
+  --status-inprogress-dot:  var(--color-info);
+  --status-completed-fg:    var(--color-success-fg);
+  --status-completed-bg:    var(--color-success-bg);
+  --status-completed-dot:   var(--color-success);
+  --status-cancelled-fg:    var(--color-neutral-fg);
+  --status-cancelled-bg:    var(--color-neutral-bg);
+  --status-cancelled-dot:   var(--neutral-400);
+  --status-missed-fg:       var(--color-danger-fg);
+  --status-missed-bg:       var(--color-danger-bg);
+  --status-missed-dot:      var(--color-danger);
+
+  --review-pending-fg:      var(--status-pending-fg);
+  --review-pending-bg:      var(--status-pending-bg);
+  --review-approved-fg:     var(--status-completed-fg);
+  --review-approved-bg:     var(--status-completed-bg);
+  --review-rejected-fg:     var(--status-missed-fg);
+  --review-rejected-bg:     var(--status-missed-bg);
+
+  --record-active-dot:      #3FB950;
+  --record-inactive-dot:    var(--neutral-400);
+
+  --priority-high:          var(--color-danger);
+  --priority-medium:        var(--color-warning);
+  --priority-low:           var(--neutral-400);
+
+  /* ---- Data colours ------------------------------------------------------ */
+  --data-orange: #EFA23A;
+  --data-dark:   #2B2E35;
+  --chart-1: var(--data-1);       /* completed / primary series (accent-driven) */
+  --chart-2: var(--accent-2);     /* comparison series */
+  --chart-3: #0F8B8D;
+  --chart-4: var(--data-orange);
+  --chart-5: #B4387A;
+  --chart-6: var(--data-dark);
+  --chart-missed: var(--color-danger);
+  --chart-grid:   var(--color-grid);
+  --chart-axis:   var(--color-text-muted);
+
+  /* ---- Elevation --------------------------------------------------------- */
+  --shadow-xs: 0 1px 2px rgba(20, 22, 26, 0.04);
+  --shadow-sm: 0 1px 3px rgba(20, 22, 26, 0.08);
+  --shadow-md: 0 12px 28px -14px rgba(20, 22, 26, 0.22);
+  --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.14);
+  --shadow-xl: 0 24px 48px -12px rgba(20, 22, 26, 0.28);
+  --shadow-ink: 0 6px 14px -6px rgba(0, 0, 0, 0.45);
+}

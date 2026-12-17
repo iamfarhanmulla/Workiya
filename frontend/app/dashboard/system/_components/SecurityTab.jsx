@@ -1,52 +1,53 @@
 "use client";
 
 import { useState } from "react";
+import PersonCell from "@/components/PersonCell";
 import { EmptyState, LoadError, SkeletonRows } from "@/components/DataStates";
 import useLoad from "@/hooks/useLoad";
 import { getErrorMessage } from "@/lib/apiClient";
 import { whenLabel } from "@/lib/auditLog";
-import {
-  getSecurity, getSessions, revokeOtherSessions, unlockUser,
-} from "@/lib/system";
+import { getSessions, revokeOtherSessions, unlockUser } from "@/lib/system";
 
-function Card({
-  title, sub, action, children,
+// A shared card (wk-card + header) holding one shared table (wk-table).
+function TableCard({
+  id, title, sub, action, head, children,
 }) {
   return (
-    <section className="wk-card" aria-label={title}>
+    <section className="wk-card wk-ctl-card" aria-labelledby={id}>
       <div className="wk-card-hd">
         <div>
-          <h2 className="wk-card-title">{title}</h2>
-          {sub && <span className="wk-card-sub">{sub}</span>}
+          <h2 className="wk-card-title" id={id}>{title}</h2>
+          {sub && <p className="wk-card-sub">{sub}</p>}
         </div>
         {action}
       </div>
-      {children}
+      {head ? (
+        <div className="wk-table-wrap">
+          <table className="wk-table">
+            <thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+            <tbody>{children}</tbody>
+          </table>
+        </div>
+      ) : children}
     </section>
   );
 }
 
-function Table({ head, rows }) {
-  return (
-    <div className="wk-table-wrap">
-      <table className="wk-table">
-        <thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
-        <tbody>{rows}</tbody>
-      </table>
-    </div>
-  );
-}
-
 function Locked({ list, onUnlock, busyId }) {
-  if (list.length === 0) return <EmptyState icon="lock_open" title="Nobody is locked out" />;
+  const empty = list.length === 0;
   return (
-    <Table
-      head={["Person", "Company", "Wrong passwords", "Locked until", ""]}
-      rows={list.map((p) => (
+    <TableCard
+      id="locked-title"
+      title="Locked accounts"
+      sub="Too many wrong passwords"
+      head={empty ? null : ["Person", "Company", "Wrong passwords", "Locked until", ""]}
+    >
+      {empty && <EmptyState icon="lock_open" title="Nobody is locked out" />}
+      {list.map((p) => (
         <tr key={p.userId}>
-          <td><b>{p.name}</b><div className="wk-muted">{p.email}</div></td>
+          <td><PersonCell name={p.name} sub={p.email} /></td>
           <td>{p.companyName || "—"}</td>
-          <td>{p.failedCount}</td>
+          <td><span className="wk-pill wk-pill--bad">{p.failedCount}</span></td>
           <td className="wk-nowrap">{whenLabel(p.lockedUntil)}</td>
           <td className="col-actions">
             <button
@@ -60,53 +61,42 @@ function Locked({ list, onUnlock, busyId }) {
           </td>
         </tr>
       ))}
-    />
+    </TableCard>
   );
 }
 
 function FailedSignIns({ list }) {
-  if (list.length === 0) {
-    return <EmptyState icon="verified_user" title="No failed sign-ins this week" />;
-  }
+  const empty = list.length === 0;
   return (
-    <Table
-      head={["Person", "Company", "Attempts", "Last try", "From IP"]}
-      rows={list.map((p) => (
+    <TableCard
+      id="failed-sign-ins-title"
+      title="Failed sign-ins"
+      sub="Last 7 days, most attempts first"
+      head={empty ? null : ["Person", "Company", "Attempts", "Last try", "From IP"]}
+    >
+      {empty && <EmptyState icon="verified_user" title="No failed sign-ins this week" />}
+      {list.map((p) => (
         <tr key={p.userId ?? "unknown"}>
-          <td><b>{p.name}</b>{p.email && <div className="wk-muted">{p.email}</div>}</td>
+          <td><PersonCell name={p.name} sub={p.email} /></td>
           <td>{p.companyName || "—"}</td>
-          <td>{p.attempts}</td>
+          <td><span className="wk-pill wk-pill--warn">{p.attempts}</span></td>
           <td className="wk-nowrap">{whenLabel(p.lastAt)}</td>
-          <td className="wk-muted">{p.lastIp || "—"}</td>
+          <td className="wk-mono wk-muted">{p.lastIp || "—"}</td>
         </tr>
       ))}
-    />
-  );
-}
-
-function Sessions({ list }) {
-  return (
-    <Table
-      head={["Signed in", "Browser", "IP", ""]}
-      rows={list.map((s) => (
-        <tr key={s.id}>
-          <td className="wk-nowrap">{whenLabel(s.signedInAt)}</td>
-          <td className="wk-audit-details">{s.userAgent || "—"}</td>
-          <td className="wk-muted">{s.ip || "—"}</td>
-          <td>{s.current && <span className="wk-pill wk-pill--primary">This browser</span>}</td>
-        </tr>
-      ))}
-    />
+    </TableCard>
   );
 }
 
 // Your sessions, and signing out every other one.
-function SessionsCard({ list, busy, onSignOutOthers }) {
+function Sessions({ list, busy, onSignOutOthers }) {
   const others = list.filter((s) => !s.current).length;
   return (
-    <Card
+    <TableCard
+      id="sessions-title"
       title="Your sessions"
-      sub="where your Super Admin account is signed in"
+      sub="Where your Super Admin account is signed in"
+      head={["Signed in", "Browser", "IP", ""]}
       action={(
         <button
           type="button"
@@ -118,8 +108,15 @@ function SessionsCard({ list, busy, onSignOutOthers }) {
         </button>
       )}
     >
-      <Sessions list={list} />
-    </Card>
+      {list.map((s) => (
+        <tr key={s.id}>
+          <td className="wk-nowrap">{whenLabel(s.signedInAt)}</td>
+          <td className="wk-ctl-wrap">{s.userAgent || "—"}</td>
+          <td className="wk-mono wk-muted">{s.ip || "—"}</td>
+          <td>{s.current && <span className="wk-pill wk-pill--primary">This browser</span>}</td>
+        </tr>
+      ))}
+    </TableCard>
   );
 }
 
@@ -141,8 +138,8 @@ function useAction(notify, reload) {
 }
 
 // Sign-in problems (unlock), and the Super Admin's own sessions (sign out the others).
-export default function SecurityTab({ notify }) {
-  const security = useLoad(getSecurity, "security", "Could not load sign-in problems.");
+// security: the page's useLoad of /system/security (useSystemData).
+export default function SecurityTab({ security, notify }) {
   const sessions = useLoad(getSessions, "sessions", "Could not load your sessions.");
   const action = useAction(notify, () => {
     security.reload();
@@ -150,11 +147,7 @@ export default function SecurityTab({ notify }) {
   });
   if (security.error) {
     return (
-      <LoadError
-        what="sign-in problems"
-        detail={` ${security.error}`}
-        onRetry={security.reload}
-      />
+      <LoadError what="sign-in problems" detail={` ${security.error}`} onRetry={security.reload} />
     );
   }
   if (!security.data || !sessions.data) return <SkeletonRows rows={5} />;
@@ -169,13 +162,9 @@ export default function SecurityTab({ notify }) {
   );
   return (
     <>
-      <Card title="Locked accounts" sub="too many wrong passwords">
-        <Locked list={security.data.lockedAccounts} onUnlock={unlock} busyId={action.busyId} />
-      </Card>
-      <Card title="Failed sign-ins" sub="last 7 days, most attempts first">
-        <FailedSignIns list={security.data.failedSignIns} />
-      </Card>
-      <SessionsCard
+      <Locked list={security.data.lockedAccounts} onUnlock={unlock} busyId={action.busyId} />
+      <FailedSignIns list={security.data.failedSignIns} />
+      <Sessions
         list={sessions.data}
         busy={action.busyId === "sessions"}
         onSignOutOthers={signOutOthers}

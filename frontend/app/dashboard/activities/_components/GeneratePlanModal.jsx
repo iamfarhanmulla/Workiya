@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Icon from "@/components/Icon";
 import Modal, { ModalFooter } from "@/components/Modal";
 import { SelectField } from "@/components/FormFields";
 import FormError from "@/components/FormError";
@@ -52,7 +53,7 @@ function PlanSummary({ plan, labels }) {
   const people = totals.reps === 1 ? labels.rep : labels.reps;
   return (
     <div className="wk-banner" role="status">
-      <span className="material-symbols-outlined" aria-hidden="true">event_upcoming</span>
+      <Icon name="event_upcoming" />
       <div>
         <strong>{`${totals.toCreate} new visit(s) for ${totals.reps} ${people}`}</strong>
         {` · ${totals.alreadyPlanned} already planned · ${plan.workingDays} working days (Mon–Sat)`}

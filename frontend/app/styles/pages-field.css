@@ -1,0 +1,131 @@
+/* ==========================================================================
+   WorKiya UI v2: field work pages. Clients (app/dashboard/accounts) and
+   Visits (app/dashboard/activities): list cards, client tiles and class pills,
+   the status board, the review queue and the report details.
+   Prototype: #ca-clients, #mgr-reps, #mgr-rep.
+   ========================================================================== */
+
+/* ---- List card (prototype .card.nh with .ch header) ----------------------- */
+.wk-field-list { padding-bottom: 6px; }
+.wk-field-list > .wk-card-hd { align-items: center; padding-bottom: 16px; }
+.wk-field-list > .wk-card-hd > div:first-child { flex: 1 1 220px; min-width: 0; }
+/* A list card without a header: the table header row keeps the card's inner padding. */
+.wk-field-list > .wk-table-wrap:first-child { padding-top: 20px; }
+.wk-field-list > .wk-tabs { margin: 0 20px 14px; }
+.wk-field-list .wk-empty { padding: 40px 24px; }
+
+/* Search, status and layout switch sit in the header row (prototype .inp + .sel). */
+.wk-field-tools { flex: 0 1 auto; justify-content: flex-end; }
+.wk-field-tools .wk-toolbar-search { flex: 0 1 260px; min-width: 200px; }
+.wk-field-tools .wk-toolbar-select { width: 150px; }
+.wk-field-filters { padding: 0 20px 14px; }
+
+/* ---- Names with a tile (prototype .pw + .tile) ------------------------------ */
+.wk-field-name { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.wk-table .wk-person .wk-tile--sm { width: 32px; height: 32px; }
+
+/* Category ("class") of a client as a pill (prototype .pill.ac / .pill.nu); the colour is the
+   one the company picked for the category (.wk-cat--*). */
+.wk-class-pill {
+  display: inline-flex; align-items: center; min-width: 0; padding: 3px 9px; border-radius: 7px;
+  font-size: 12.5px; line-height: 1.3;
+}
+
+/* Geo tag next to the phone: muted grey when missing, success when tagged. */
+.wk-geo svg.wk-icon { width: 16px; height: 16px; }
+
+/* ---- Client grid cards ----------------------------------------------------- */
+.wk-account-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px;
+  padding: 4px 20px 20px;
+}
+.wk-account-card { padding: 18px; display: flex; flex-direction: column; gap: 14px; border-radius: 14px; }
+.wk-account-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.wk-account-card-top { display: flex; align-items: center; gap: 12px; }
+.wk-account-card-name {
+  font-size: 15px; font-weight: var(--weight-semibold); line-height: var(--leading-snug);
+  letter-spacing: -0.01em; overflow-wrap: anywhere;
+}
+.wk-account-card-info {
+  margin: 0; display: flex; flex-direction: column; gap: 6px;
+  font-size: var(--text-sm); color: var(--color-text-secondary);
+}
+.wk-account-card-row { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.wk-account-card-row dt { display: inline-flex; color: var(--color-text-muted); }
+.wk-account-card-row dt svg.wk-icon { margin-top: 1px; }
+.wk-account-card-row dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.wk-account-card-ft {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding-top: 10px; border-top: 1px solid var(--color-border); margin-top: auto;
+}
+
+/* ---- Visits: status board (kanban) --------------------------------------------- */
+.wk-board {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(270px, 1fr); gap: 16px;
+  overflow-x: auto; padding-bottom: 8px; align-items: start;
+}
+.wk-board-col {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--radius-md);
+  min-height: 260px; background: var(--color-surface-2); border: 1px solid var(--color-border);
+}
+.wk-board-col-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 4px; }
+.wk-board-n {
+  min-width: 24px; padding: 1px 7px; border-radius: 6px; text-align: center;
+  font-size: 11.5px; font-weight: var(--weight-semibold); color: var(--color-text-secondary);
+  background: var(--color-surface); border: 1px solid var(--color-border);
+}
+/* Each column scrolls on its own, so a long column does not stretch the page. */
+.wk-board-cards {
+  display: flex; flex-direction: column; gap: 10px; max-height: max(360px, calc(100vh - 260px));
+  overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; scrollbar-width: thin;
+}
+.wk-board-cards:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.wk-board-empty {
+  margin: 0; padding: 22px 8px; text-align: center; font-size: var(--text-sm); color: var(--color-text-muted);
+  border: 1px dashed var(--color-border-strong); border-radius: 12px;
+}
+.wk-board-add { align-self: stretch; justify-content: center; border: 1px dashed var(--color-border-strong); }
+.wk-board-add:hover { background: var(--color-surface); }
+
+.wk-act-card { padding: 14px; display: flex; flex-direction: column; gap: 10px; border-radius: 14px; }
+.wk-act-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.wk-act-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--text-xs); }
+.wk-act-card-title {
+  font-size: 14.5px; font-weight: var(--weight-semibold); line-height: var(--leading-snug);
+  letter-spacing: -0.01em; overflow-wrap: anywhere;
+}
+.wk-act-card-client { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.wk-act-card-ft {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding-top: 8px; border-top: 1px solid var(--color-border);
+}
+.wk-act-card-due {
+  display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-xs); color: var(--color-text-secondary);
+}
+.wk-act-card-due.is-overdue { color: var(--color-danger-fg); font-weight: var(--weight-medium); }
+.wk-act-card-due svg.wk-icon { flex: none; }
+.wk-act-card-actions { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; padding-top: 2px; }
+
+/* ---- Visit details (modal) -------------------------------------------------- */
+.wk-detail-row > svg.wk-icon { flex: none; margin-top: 2px; color: var(--color-text-muted); }
+
+/* ---- Review: report head, stat boxes and decision (prototype #mgr-rep) ------------ */
+.wk-sub-hd { display: flex; flex-direction: column; gap: 14px; }
+.wk-sub-state { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: var(--text-sm); }
+.wk-sub-name { font-size: 16px; font-weight: var(--weight-semibold); letter-spacing: -0.01em; }
+.wk-sub-boxes { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.wk-sub-decision {
+  display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 14px;
+  background: var(--color-surface-2); border: 1px solid var(--color-border);
+}
+.wk-sub-decision .wk-textarea { background: var(--color-surface); }
+.wk-sub-decision-btns { display: flex; gap: 10px; }
+.wk-sub-decision-btns .wk-btn { flex: 1 1 0; justify-content: center; }
+
+@media (max-width: 767px) {
+  .wk-field-tools { width: 100%; justify-content: flex-start; }
+  .wk-field-tools .wk-toolbar-search { flex: 1 1 100%; }
+  .wk-field-filters { padding: 0 16px 12px; }
+  .wk-field-list > .wk-tabs { margin: 0 16px 12px; }
+  .wk-account-grid { padding: 4px 16px 16px; }
+}

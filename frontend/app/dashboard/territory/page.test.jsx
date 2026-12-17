@@ -5,6 +5,9 @@ import userEvent from "@testing-library/user-event";
 import { api } from "@/lib/apiClient";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import TerritoryPage from "./page";
+import {
+  AREAS, BRANCHES, SUMMARY, TEAM,
+} from "./_components/territoryTestData";
 
 jest.mock("@/lib/apiClient", () => ({
   ...jest.requireActual("@/lib/apiClient"),
@@ -14,7 +17,11 @@ jest.mock("@/lib/apiClient", () => ({
 }));
 jest.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: jest.fn() }));
 const LABELS = {
-  "branch.singular": "HQ", "branch.plural": "HQs", "area.singular": "Area", "area.plural": "Areas",
+  "branch.singular": "HQ",
+  "branch.plural": "HQs",
+  "area.singular": "Area",
+  "area.plural": "Areas",
+  "account.plural": "Clients",
 };
 jest.mock("@/hooks/useTerminology", () => ({
   useTerminology: () => ({ t: (key) => LABELS[key] }),
@@ -24,56 +31,6 @@ const mockUseCompanySetup = jest.fn(() => mockSetup);
 jest.mock("@/hooks/useCompanySetup", () => ({
   useCompanySetup: (...args) => mockUseCompanySetup(...args),
 }));
-
-const SUMMARY = {
-  branches: 2,
-  areas: 3,
-  areasByType: { LOCAL: 2, DAY_TRIP: 1, OVERNIGHT: 0 },
-  areasWithoutPeople: 1,
-  clientsPlaced: 30,
-  clients: 40,
-};
-const BRANCHES = [
-  {
-    id: 1, name: "Pune", state: "MH", areaCount: 2, peopleCount: 1, clientCount: 30,
-  },
-  {
-    id: 2, name: "Nashik", state: null, areaCount: 1, peopleCount: 0, clientCount: 0,
-  },
-];
-const TEAM = [
-  {
-    id: 1, name: "Asha", roleCode: "ADMIN", isActive: true,
-  },
-  {
-    id: 3, name: "Ravi Kumar", roleCode: "EMPLOYEE", isActive: true,
-  },
-  {
-    id: 4, name: "Kiran Joshi", roleCode: "EMPLOYEE", isActive: false,
-  },
-];
-const AREAS = {
-  1: [{
-    id: 7,
-    name: "Kothrud",
-    branchId: 1,
-    areaType: "LOCAL",
-    distanceKm: 5,
-    clientCount: 30,
-    isActive: true,
-    people: [{ id: 3, name: "Ravi Kumar" }],
-  }],
-  2: [{
-    id: 8,
-    name: "Sinnar",
-    branchId: 2,
-    areaType: "DAY_TRIP",
-    distanceKm: 30,
-    clientCount: 0,
-    isActive: true,
-    people: [],
-  }],
-};
 
 const ok = (data) => Promise.resolve({ data: { success: true, data } });
 

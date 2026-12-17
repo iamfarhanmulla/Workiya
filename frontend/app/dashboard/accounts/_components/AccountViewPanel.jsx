@@ -1,6 +1,7 @@
 "use client";
 
 import CustomFieldValues from "@/components/CustomFieldValues";
+import Icon from "@/components/Icon";
 import Modal from "@/components/Modal";
 import { useCustomFields } from "@/hooks/useCustomFields";
 import { useTerminology } from "@/hooks/useTerminology";
@@ -33,7 +34,7 @@ export default function AccountViewPanel({
       <button type="button" className="wk-btn wk-btn--secondary" onClick={onClose}>Close</button>
       {canManage && (
         <button type="button" className="wk-btn wk-btn--primary" onClick={() => onEdit(account)}>
-          <span className="material-symbols-outlined" aria-hidden="true">edit</span>
+          <Icon name="edit" />
           {`Edit ${singular}`}
         </button>
       )}
@@ -52,9 +53,7 @@ export default function AccountViewPanel({
         {detailRows(account, t("rep.plural")).map((row) => (
           <div key={row.label}>
             <dt>
-              <span className="material-symbols-outlined wk-icon--sm" aria-hidden="true">
-                {row.icon}
-              </span>
+              <Icon name={row.icon} size={15} />
               {row.label}
             </dt>
             <dd className={row.mono ? "wk-mono" : undefined}>{row.val}</dd>

@@ -1,11 +1,13 @@
 "use client";
 
+import Icon from "@/components/Icon";
+
 // Form or dialog error: the banner is decoration, only the message is announced.
 export default function FormError({ message }) {
   if (!message) return null;
   return (
     <div className="wk-banner wk-banner--danger">
-      <span className="material-symbols-outlined" aria-hidden="true">error</span>
+      <Icon name="error" size={16} />
       <div role="alert">{message}</div>
     </div>
   );

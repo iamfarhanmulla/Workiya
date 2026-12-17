@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Icon from "@/components/Icon";
 import { LoadError, SkeletonRows } from "@/components/DataStates";
 import { ModuleGroups, PlanStrip } from "./ModuleCards";
 import { ChangePlanModal, ResetModal } from "./PlanModals";
@@ -28,7 +29,7 @@ export default function ModulesTab({ data }) {
       />
       <ModuleGroups modules={modules} onToggle={data.toggle} busy={data.busy} />
       <div className="wk-banner wk-banner--warning" role="note">
-        <span className="material-symbols-outlined" aria-hidden="true">info</span>
+        <Icon name="info" />
         <span>
           Switching a module off hides it from this company&apos;s menu and the server refuses
           its pages. Its data is kept and comes back when you switch it on again.

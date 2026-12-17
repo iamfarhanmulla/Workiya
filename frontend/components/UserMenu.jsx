@@ -6,6 +6,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { logoutUser, selectUser } from "@/store/authSlice";
 import { getDisplayName, getInitials } from "@/hooks/useCurrentUser";
 import Dropdown from "@/components/Dropdown";
+import Icon from "@/components/Icon";
 
 function UserMenuPanel({
   name, user, logoutError, onLogout,
@@ -24,7 +25,7 @@ function UserMenuPanel({
         </p>
       )}
       <button type="button" className="wk-menu-item wk-menu-item--danger" onClick={onLogout}>
-        <span className="material-symbols-outlined" aria-hidden="true">logout</span>
+        <Icon name="logout" />
         Sign out
       </button>
     </>
@@ -54,14 +55,16 @@ export default function UserMenu() {
   return (
     <Dropdown
       align="end"
-      triggerClassName="wk-btn wk-btn--ghost wk-topnav-user"
+      triggerClassName="wk-who"
       triggerLabel={`Account menu: ${name}${role}`}
       triggerContent={(
         <>
-          <span className="wk-avatar" aria-hidden="true">{getInitials(user)}</span>
-          <span className="material-symbols-outlined wk-icon--sm" aria-hidden="true">
-            expand_more
+          <span className="wk-avatar wk-avatar--sm" aria-hidden="true">{getInitials(user)}</span>
+          <span className="wk-who-text" aria-hidden="true">
+            <b>{name}</b>
+            <small>{user?.roleName}</small>
           </span>
+          <Icon name="expand_more" size={16} />
         </>
       )}
     >

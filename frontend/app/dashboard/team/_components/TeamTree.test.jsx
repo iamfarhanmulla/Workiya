@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import TeamTree from "./TeamTree";
 import { buildTree } from "./treeModel";
 
-const LABELS = { "area.plural": "Areas" };
+const LABELS = { "area.plural": "Areas", "account.plural": "Clients" };
 const t = (key) => LABELS[key];
 
 const PEOPLE = [
