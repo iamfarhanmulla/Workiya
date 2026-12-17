@@ -68,6 +68,20 @@ describe("CompanyPage", () => {
     expect(screen.getByText("1 admin · 4 managers · 43 employees")).toBeInTheDocument();
   });
 
+  it("shows the company code people sign in with, ready to copy", async () => {
+    // Arrange
+    const user = await renderPage();
+    const profile = within(screen.getByRole("region", { name: "Medilife Pharma" }));
+
+    // Act
+    await user.click(profile.getByRole("button", { name: "Copy company code" }));
+
+    // Assert
+    expect(profile.getByText("Company code").nextSibling).toHaveTextContent("medilife");
+    expect(await navigator.clipboard.readText()).toBe("medilife");
+    expect(profile.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+  });
+
   it("counts people, modules switched on and activity on the tabs", async () => {
     // Act
     await renderPage();

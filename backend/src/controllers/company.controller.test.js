@@ -208,6 +208,34 @@ describe("company.controller create", () => {
     expect(res.body)
       .toEqual({ success: false, message: "A company with this key already exists." });
   });
+
+  it("finds an existing key in any case (company codes are case-insensitive)", async () => {
+    // Arrange
+    db.reset([rows({ id: 1 })]);
+
+    // Act
+    await call("post", "/companies").send({ ...BODY, key: "Acme" });
+
+    // Assert
+    expect(db.calls[0].text).toContain("lower(key) = lower(@key)");
+  });
+
+  it.each([["WORKIYA-ADMIN"], [" workiya admin "], ["Workiya-Admin"]])(
+    "refuses the reserved platform code %p as a company key",
+    async (key) => {
+      // Act
+      const res = await call("post", "/companies").send({ ...BODY, key });
+
+      // Assert
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({
+        success: false,
+        message: "WORKIYA-ADMIN is reserved for WorKiya. Choose another company code.",
+        errorCode: "VALIDATION_FAILED",
+      });
+      expect(db.calls).toHaveLength(0);
+    },
+  );
 });
 
 describe("company.controller update, status and delete", () => {
@@ -223,6 +251,28 @@ describe("company.controller update, status and delete", () => {
 
     // Assert
     expect(res.status).toBe(status);
+  });
+
+  it("refuses to rename a company to the reserved platform code", async () => {
+    // Act
+    const res = await call("put", "/companies/2").send({ name: "New", key: " workiya-admin" });
+
+    // Assert
+    expect(res.status).toBe(400);
+    expect(res.body.errorCode).toBe("VALIDATION_FAILED");
+    expect(db.calls).toHaveLength(0);
+  });
+
+  it("answers 409 when the new key is already another company's (any case)", async () => {
+    // Arrange
+    db.reset([rows({ id: 2 }), uniqueViolation()]);
+
+    // Act
+    const res = await call("put", "/companies/2").send({ name: "New", key: "Acme" });
+
+    // Assert
+    expect(res.status).toBe(409);
+    expect(res.body.message).toBe("A company with this key already exists.");
   });
 
   it("writes every column, defaulting missing ones to NULL and isActive to true", async () => {

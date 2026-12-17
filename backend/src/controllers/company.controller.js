@@ -6,10 +6,18 @@ const { isUniqueViolation } = require("../config/dbErrors");
 const logger = require("../utils/logger");
 const changeAudit = require("../services/changeAudit");
 const { attentionOf, statusOf } = require("../services/companyHealth");
+const { PLATFORM_CODE, isPlatformCode } = require("../constants/platform");
+const { ERROR_CODES } = require("../constants/errorCodes");
 
 const NOT_FOUND = { success: false, message: "Company not found." };
 const DB_ERROR = { success: false, message: "Database error." };
 const DUPLICATE_KEY = { success: false, message: "A company with this key already exists." };
+// The key is the company code people sign in with; the platform code is the Super Admin's.
+const RESERVED_KEY = {
+  success: false,
+  message: `${PLATFORM_CODE} is reserved for WorKiya. Choose another company code.`,
+  errorCode: ERROR_CODES.VALIDATION_FAILED,
+};
 
 function deriveKey(key, name) {
   return (key || name)
@@ -83,6 +91,7 @@ async function create(req, res) {
   const { name, key } = req.body;
   if (!name) return res.status(400).json({ success: false, message: "Company name is required." });
   const derivedKey = deriveKey(key, name);
+  if (isPlatformCode(derivedKey)) return res.status(400).json(RESERVED_KEY);
   const ctx = { ip: req.ip, userAgent: (req.get("user-agent") || "").slice(0, 500) };
 
   try {
@@ -128,6 +137,7 @@ function updateFields(body, actor) {
 // PUT /api/v1/companies/:id
 // A new plan moves the company to it: its modules become the plan's (see companyModule).
 async function update(req, res) {
+  if (isPlatformCode(req.body.key)) return res.status(400).json(RESERVED_KEY);
   try {
     const current = await companies.findById(req.params.id);
     if (!current) return res.status(404).json(NOT_FOUND);
@@ -144,6 +154,8 @@ async function update(req, res) {
     if (err instanceof AppError) {
       return res.status(err.status).json({ success: false, message: err.message });
     }
+    // Company codes are unique in any case (ux_companies_key / ux_companies_key_lower).
+    if (isUniqueViolation(err)) return res.status(409).json(DUPLICATE_KEY);
     logger.error({ err }, "companies update error");
     return res.status(500).json(DB_ERROR);
   }

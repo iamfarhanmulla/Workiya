@@ -3,7 +3,7 @@
 import { useId } from "react";
 import Link from "next/link";
 import {
-  Alert, EmailField, PasswordField, SubmitButton,
+  Alert, CompanyCodeField, LoginField, PasswordField, SubmitButton,
 } from "@/components/AuthFormParts";
 import { ArrowRight, Mail } from "@/components/marketing/icons";
 import { useCodeRequest, useNewPassword } from "@/hooks/usePasswordReset";
@@ -32,11 +32,19 @@ function CodeField({ value, onChange, bad }) {
   );
 }
 
-function EmailStep({ request }) {
+// Step 1: who the person is. The code goes to the email saved on their account.
+function AccountStep({ request }) {
+  const { errors } = request;
   return (
     <form onSubmit={request.submit} noValidate>
       <Alert message={request.error} />
-      <EmailField value={request.email} onChange={request.setEmail} bad={request.badEmail} />
+      <CompanyCodeField
+        value={request.companyCode}
+        onChange={request.setCompanyCode}
+        error={errors.companyCode}
+        onForget={request.forgetCode}
+      />
+      <LoginField value={request.login} onChange={request.setLogin} error={errors.login} />
       <div className="rise" style={{ "--i": 6 }}>
         <SubmitButton status={request.status} label="Send code" doneLabel="Sent" />
       </div>
@@ -56,8 +64,8 @@ function StepLinks({ request }) {
       >
         {waiting ? `Resend code in ${request.cooldown}s` : "Resend code"}
       </button>
-      <button className="link" type="button" onClick={request.changeEmail}>
-        Use a different email
+      <button className="link" type="button" onClick={request.changeAccount}>
+        Use a different account
       </button>
     </div>
   );
@@ -109,10 +117,11 @@ function CodeStep({ request }) {
   );
 }
 
-// "Forgot password": ask for an emailed 6-digit code, then set a new password with it.
+// "Forgot password": ask for an emailed 6-digit code (company code + username or email), then
+// set a new password with it.
 export default function ForgotPasswordForm() {
   const request = useCodeRequest();
   return request.sentTo
     ? <CodeStep request={request} />
-    : <EmailStep request={request} />;
+    : <AccountStep request={request} />;
 }

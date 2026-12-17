@@ -32,10 +32,10 @@ export function sendingLine(outcome) {
   return ["schedule_send", `Invite emails sent (${why})`, counts];
 }
 
-function PasswordsCard({ outcome, companyName, onDownloaded }) {
+function PasswordsCard({ outcome, company, onDownloaded }) {
   const count = outcome.passwords.length;
   async function download() {
-    await downloadPasswords(outcome.passwords, companyName);
+    await downloadPasswords(outcome.passwords, company.name, company.code);
     onDownloaded();
   }
   return (
@@ -81,7 +81,7 @@ function SkippedLine({ count, onDownload }) {
 }
 
 // Step 3: what happened, the passwords file (passwords mode) and the skipped rows.
-export default function ImportDoneStep({ flow, companyName, onDownloaded }) {
+export default function ImportDoneStep({ flow, company, onDownloaded }) {
   const { outcome, file } = flow;
   const added = outcome.managers + outcome.employees;
   const sending = sendingLine(outcome);
@@ -98,7 +98,7 @@ export default function ImportDoneStep({ flow, companyName, onDownloaded }) {
         </p>
       </div>
       {passwords && added > 0 && (
-        <PasswordsCard outcome={outcome} companyName={companyName} onDownloaded={onDownloaded} />
+        <PasswordsCard outcome={outcome} company={company} onDownloaded={onDownloaded} />
       )}
       <div className="wk-import-res">
         <ResultLine

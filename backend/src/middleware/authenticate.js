@@ -6,6 +6,11 @@ const { fail } = require("../utils/apiResponse");
 
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
+// The cid claim: the user's company, null for a Super Admin (who belongs to no company).
+function companyIdOf(claims) {
+  return claims.cid === undefined || claims.cid === null ? null : Number(claims.cid);
+}
+
 // "View as admin": only a Super Admin's own view cookie counts (its act must be them). A bad or
 // expired one is dropped and they carry on as themselves.
 function viewOf(req, res, user) {
@@ -26,7 +31,7 @@ function viewOf(req, res, user) {
 function viewedAdmin(claims, actor) {
   return {
     id: Number(claims.sub),
-    companyId: claims.cid,
+    companyId: companyIdOf(claims),
     roleId: claims.rid,
     roleCode: claims.role,
     mustChangePassword: false,
@@ -63,7 +68,7 @@ function createAuthenticate({ allowPasswordChange = false, allowViewAsWrite = fa
     }
     req.user = {
       id: Number(claims.sub),
-      companyId: claims.cid,
+      companyId: companyIdOf(claims),
       roleId: claims.rid,
       roleCode: claims.role,
       mustChangePassword: claims.pwc === true,
@@ -96,4 +101,6 @@ const authenticate = createAuthenticate();
 const authenticateForPasswordChange = createAuthenticate({ allowPasswordChange: true });
 const authenticateViewAsExit = createAuthenticate({ allowViewAsWrite: true });
 
-module.exports = { authenticate, authenticateForPasswordChange, authenticateViewAsExit };
+module.exports = {
+  authenticate, authenticateForPasswordChange, authenticateViewAsExit, companyIdOf,
+};

@@ -12,11 +12,14 @@ import ReportsToField from "@/components/people/ReportsToField";
 import PersonCompanyField, {
   changeOf, useChoosesCompany,
 } from "@/components/people/PersonCompanyField";
+import { useTakenErrors } from "@/components/people/takenErrors";
 import {
   EMPTY_FORM, formProblem, toBody, toForm,
 } from "./employeeForm";
 
 const STATUS_OPTIONS = [{ value: 1, label: "Active" }, { value: 0, label: "Inactive" }];
+// Fields the API can refuse as already used in the company.
+const UNIQUE_FIELD_IDS = { email: "employee-email" };
 
 function useEmployeeForm({ employee, onSaved, showToast }) {
   const [form, setForm] = useState(() => (
@@ -24,12 +27,17 @@ function useEmployeeForm({ employee, onSaved, showToast }) {
   ));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const taken = useTakenErrors(UNIQUE_FIELD_IDS);
   const isEdit = Boolean(employee);
-  const set = (key) => (value) => setForm((f) => ({ ...f, ...changeOf(key, value) }));
+  const set = (key) => (value) => {
+    setForm((f) => ({ ...f, ...changeOf(key, value) }));
+    taken.clearField(key);
+  };
 
   async function save() {
     const problem = formProblem(form, isEdit);
     setError(problem);
+    taken.clearAll();
     if (problem) return;
     setSaving(true);
     try {
@@ -43,6 +51,7 @@ function useEmployeeForm({ employee, onSaved, showToast }) {
       }
       onSaved(isEdit ? "Employee updated successfully!" : "Employee created successfully!");
     } catch (err) {
+      if (taken.showTaken(err)) return;
       const message = getErrorMessage(err, "Failed to save.");
       setError(message);
       if (!err.response) showToast(message, "error");
@@ -52,7 +61,7 @@ function useEmployeeForm({ employee, onSaved, showToast }) {
   }
 
   return {
-    form, set, save, saving, error, isEdit,
+    form, set, save, saving, error, isEdit, fieldErrors: taken.fieldErrors,
   };
 }
 
@@ -80,7 +89,7 @@ function AssignmentFields({ form, set, companies }) {
 }
 
 function EmployeeFields({
-  form, set, isEdit, companies, showToast,
+  form, set, isEdit, companies, showToast, fieldErrors,
 }) {
   const text = (key, id, label, extra = {}) => (
     <TextField id={id} label={label} value={form[key]} onChange={set(key)} {...extra} />
@@ -95,7 +104,10 @@ function EmployeeFields({
         {text("lastName", "employee-last-name", "Last name", { placeholder: "Doe" })}
       </div>
       {text("email", "employee-email", "Email address", {
-        type: "email", required: true, placeholder: "employee@company.com",
+        type: "email",
+        required: true,
+        placeholder: "employee@company.com",
+        error: fieldErrors.email,
       })}
       {text("phoneNumber", "employee-phone", "Phone", {
         type: "tel", placeholder: "+91 98765 43210",
@@ -152,6 +164,7 @@ export default function EmployeeFormModal({
         isEdit={isEdit}
         companies={companies}
         showToast={showToast}
+        fieldErrors={employeeForm.fieldErrors}
       />
       {!isEdit && <TempPasswordNotice />}
     </Modal>

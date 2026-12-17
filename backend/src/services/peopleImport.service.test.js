@@ -29,7 +29,9 @@ beforeEach(() => {
   [adminUsers, inviteRepository, importRepository].forEach((repo) => {
     Object.values(repo).filter(jest.isMockFunction).forEach((fn) => fn.mockReset());
   });
-  importRepository.existingEmails.mockResolvedValue(new Set(["taken@globex.test"]));
+  importRepository.existingIdentities.mockResolvedValue({
+    emails: new Set(["taken@globex.test"]), usernames: new Set(["uname@globex.test"]),
+  });
   importRepository.managersByEmail.mockResolvedValue(new Map([["boss@globex.test", 20]]));
   importRepository.placeLookups.mockResolvedValue({
     designations: new Map([
@@ -59,7 +61,7 @@ describe("peopleImport.service who may import", () => {
 
     // Act / Assert
     await expect(service.check(actor, body)).rejects.toMatchObject({ status });
-    expect(importRepository.existingEmails).not.toHaveBeenCalled();
+    expect(importRepository.existingIdentities).not.toHaveBeenCalled();
   });
 });
 
@@ -72,14 +74,17 @@ describe("peopleImport.service check", () => {
       }),
       person(3, "taken@globex.test", "Employee"),
       person(4, "x@globex.test", "Manager", { designation: "TBM" }),
+      person(5, "Uname@globex.test", "Employee"),
     ];
 
     // Act
     const result = await service.check(USERS.superAdmin, { companyId: 2, rows });
 
     // Assert
-    expect(importRepository.existingEmails)
-      .toHaveBeenCalledWith(["rep@globex.test", "taken@globex.test", "x@globex.test"]);
+    expect(importRepository.existingIdentities).toHaveBeenCalledWith(
+      2,
+      ["rep@globex.test", "taken@globex.test", "x@globex.test", "uname@globex.test"],
+    );
     expect(importRepository.managersByEmail).toHaveBeenCalledWith(2, ["boss@globex.test"]);
     expect(importRepository.placeLookups).toHaveBeenCalledWith(2);
     expect(result.rows).toEqual([
@@ -87,14 +92,23 @@ describe("peopleImport.service check", () => {
         row: 2, status: "ready", problem: null, role: "EMPLOYEE",
       },
       {
-        row: 3, status: "problem", problem: "Already in WorKiya.", role: "EMPLOYEE",
+        row: 3,
+        status: "problem",
+        problem: "This email is already used in this company.",
+        role: "EMPLOYEE",
       },
       {
         row: 4, status: "problem", problem: "TBM is an employee designation.", role: "MANAGER",
       },
+      {
+        row: 5,
+        status: "problem",
+        problem: "This username is already used in this company.",
+        role: "EMPLOYEE",
+      },
     ]);
     expect(result.summary).toEqual({
-      total: 3, ready: 1, problems: 2, managers: 0, employees: 1,
+      total: 4, ready: 1, problems: 3, managers: 0, employees: 1,
     });
   });
 });
@@ -190,11 +204,15 @@ describe("peopleImport.service importBatch", () => {
   it("reports rows with problems and rows taken meanwhile, in row order", async () => {
     // Arrange
     inviteRepository.insertPerson
-      .mockRejectedValueOnce(Object.assign(new Error("duplicate"), { code: "23505" }));
+      .mockRejectedValueOnce(Object.assign(new Error("duplicate"), { code: "23505" }))
+      .mockRejectedValueOnce(Object.assign(new Error("duplicate"), {
+        code: "23505", constraint: "ux_users_company_username_ci",
+      }));
     const rows = [
       person(2, "a@globex.test", "Employee"),
       person(3, "taken@globex.test", "Employee"),
-      person(4, "c@globex.test", "Employee"),
+      person(4, "b@globex.test", "Employee"),
+      person(5, "c@globex.test", "Employee"),
     ];
 
     // Act
@@ -204,9 +222,10 @@ describe("peopleImport.service importBatch", () => {
 
     // Assert
     expect(results).toEqual([
-      { row: 2, problem: "Already in WorKiya." },
-      { row: 3, problem: "Already in WorKiya." },
-      { row: 4, id: 41, password: null },
+      { row: 2, problem: "This email is already used in this company." },
+      { row: 3, problem: "This email is already used in this company." },
+      { row: 4, problem: "This username is already used in this company." },
+      { row: 5, id: 41, password: null },
     ]);
     expect(auditService.log).toHaveBeenCalledTimes(1);
     expect(auditService.log).toHaveBeenCalledWith({
@@ -215,7 +234,7 @@ describe("peopleImport.service importBatch", () => {
       entityId: 41,
       companyId: 2,
       performedBy: 10,
-      newValue: { access: "INVITE", row: 4 },
+      newValue: { access: "INVITE", row: 5 },
       ipAddress: "10.0.0.1",
       userAgent: "jest",
     });

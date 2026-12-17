@@ -45,6 +45,18 @@ function userFields(row) {
   return { entityId: row.id, companyId: row.company_id, performedBy: row.id };
 }
 
+// Why no account was found, plus what was typed (company code and login, never a secret).
+function unknownFields(match, typed, extra = {}) {
+  return {
+    newValue: {
+      ...extra,
+      reason: match.companyFound ? "UNKNOWN_USER" : "UNKNOWN_COMPANY",
+      companyCode: typed.companyCode,
+      login: typed.login,
+    },
+  };
+}
+
 async function sendCode(row, code) {
   try {
     return await mailService.send({
@@ -89,24 +101,28 @@ async function issueCode(row, ctx) {
   });
 }
 
-async function answerRequest(row, email, ctx) {
-  if (row) {
+// Someone without an email cannot get a code: their admin resets the password for them.
+async function answerRequest(match, typed, ctx) {
+  const { row } = match;
+  if (row && row.email) {
     await issueCode(row, ctx);
     return;
   }
-  await audit(AUDIT_EVENTS.AUTH_PASSWORD_RESET_REQUESTED, ctx, {
-    newValue: { sent: false, reason: "UNKNOWN_EMAIL", email },
-  });
+  await audit(AUDIT_EVENTS.AUTH_PASSWORD_RESET_REQUESTED, ctx, row
+    ? { ...userFields(row), newValue: { sent: false, reason: "NO_EMAIL" } }
+    : unknownFields(match, typed, { sent: false }));
 }
 
-// The reply is the same, and about as fast, whether or not the email has an account: the
-// lookup is the only work done before answering. Making and emailing the code runs after the
-// response; waitUntil keeps a Vercel function alive until it ends (elsewhere it does
-// nothing). The returned task lets tests wait for it.
-async function requestCode({ email, ip, userAgent }) {
+// The reply is the same, and about as fast, whether or not the company and the person exist
+// (or have an email): the lookup is the only work done before answering. Making and emailing
+// the code runs after the response; waitUntil keeps a Vercel function alive until it ends
+// (elsewhere it does nothing). The returned task lets tests wait for it.
+async function requestCode({
+  companyCode, login, ip, userAgent,
+}) {
   const ctx = { ip, userAgent };
-  const row = await userRepository.findActiveByEmail(email);
-  const task = answerRequest(row, email, ctx)
+  const match = await userRepository.findActiveForLogin(companyCode, login);
+  const task = answerRequest(match, { companyCode, login }, ctx)
     .catch((err) => logger.error({ err }, "Password reset request failed"));
   waitUntil(task);
   return { task };
@@ -120,9 +136,11 @@ async function verifyCode(live, code) {
   }
 }
 
-// Unknown email, no live code and a wrong code all cost one Argon2 check and give the same
-// 400, so the answer does not reveal which one it was. A wrong code uses up one of its tries.
-async function checkCode(row, { email, code }, ctx) {
+// Unknown company or person, no live code and a wrong code all cost one Argon2 check and
+// give the same 400, so the answer does not reveal which one it was. A wrong code uses up one
+// of its tries.
+async function checkCode(match, { typed, code }, ctx) {
+  const { row } = match;
   const live = row
     ? await resetCodeRepository.findLive(row.id, PURPOSE, config.auth.resetCodeMaxAttempts)
     : null;
@@ -130,7 +148,7 @@ async function checkCode(row, { email, code }, ctx) {
     await passwordService.dummyVerify();
     await audit(AUDIT_EVENTS.AUTH_PASSWORD_RESET_FAILED, ctx, row
       ? { ...userFields(row), newValue: { reason: "NO_LIVE_CODE" } }
-      : { newValue: { reason: "UNKNOWN_EMAIL", email } });
+      : unknownFields(match, typed));
     throw invalidCode();
   }
   if (!(await verifyCode(live, code))) {
@@ -146,11 +164,12 @@ async function checkCode(row, { email, code }, ctx) {
 // Using the code, setting the password, clearing any lockout and signing out every session
 // happen in one transaction; a code that another request used first changes nothing.
 async function resetPassword({
-  email, code, newPassword, ip, userAgent,
+  companyCode, login, code, newPassword, ip, userAgent,
 }) {
   const ctx = { ip, userAgent };
-  const row = await userRepository.findActiveByEmail(email);
-  const live = await checkCode(row, { email, code }, ctx);
+  const match = await userRepository.findActiveForLogin(companyCode, login);
+  const live = await checkCode(match, { typed: { companyCode, login }, code }, ctx);
+  const { row } = match;
   const hashed = await passwordService.hashPassword(newPassword);
   const result = await db.withTransaction(async (tx) => {
     if (!(await resetCodeRepository.consume(tx, live.id))) {

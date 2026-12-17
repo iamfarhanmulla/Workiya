@@ -16,6 +16,8 @@ const service = require("./forgotPassword.service");
 
 const CTX = { ip: "10.0.0.7", userAgent: "jest-agent" };
 const USER = { id: 30, company_id: 2, email: "eve@globex.test" };
+const TYPED = { companyCode: "Globex", login: "eve" };
+const found = (row) => ({ companyFound: true, row });
 
 function auditEvents() {
   return auditService.log.mock.calls.map(([entry]) => [entry.eventType, entry.newValue]);
@@ -27,14 +29,14 @@ async function liveCode(code) {
 
 function resetWith(code) {
   return service.resetPassword({
-    email: USER.email, code, newPassword: "new-password-1", ...CTX,
+    ...TYPED, code, newPassword: "new-password-1", ...CTX,
   });
 }
 
 beforeEach(() => {
   jest.clearAllMocks();
   db.reset();
-  userRepository.findActiveByEmail.mockResolvedValue(USER);
+  userRepository.findActiveForLogin.mockResolvedValue(found(USER));
   resetCodeRepository.requestedWithin.mockResolvedValue(false);
   resetCodeRepository.replace.mockResolvedValue(5);
   mailService.send.mockResolvedValue(true);
@@ -53,11 +55,11 @@ describe("forgotPassword.service generateCode", () => {
 describe("forgotPassword.service requestCode", () => {
   it("stores only a hash of the code, valid 10 minutes, and emails the code", async () => {
     // Act
-
-    const { task } = await service.requestCode({ email: USER.email, ...CTX });
+    const { task } = await service.requestCode({ ...TYPED, ...CTX });
     await task;
 
     // Assert
+    expect(userRepository.findActiveForLogin).toHaveBeenCalledWith("Globex", "eve");
     const stored = resetCodeRepository.replace.mock.calls[0][0];
     const mail = mailService.send.mock.calls[0][0];
     const code = mail.subject.slice(0, 6);
@@ -74,19 +76,46 @@ describe("forgotPassword.service requestCode", () => {
     expect(auditEvents()).toEqual([["AUTH_PASSWORD_RESET_REQUESTED", { sent: true }]]);
   });
 
-  it("does nothing visible for an unknown email except an audit row", async () => {
+  it.each([
+    ["an unknown company", false, "UNKNOWN_COMPANY"],
+    ["an unknown person", true, "UNKNOWN_USER"],
+  ])("does nothing visible for %s except an audit row", async (_label, companyFound, reason) => {
     // Arrange
-    userRepository.findActiveByEmail.mockResolvedValue(null);
+    userRepository.findActiveForLogin.mockResolvedValue({ companyFound, row: null });
 
     // Act
-    const { task } = await service.requestCode({ email: "nobody@x.test", ...CTX });
+    const { task } = await service.requestCode({
+      companyCode: "nope", login: "nobody", password: "never-logged", ...CTX,
+    });
     await task;
 
     // Assert
     expect(resetCodeRepository.replace).not.toHaveBeenCalled();
     expect(mailService.send).not.toHaveBeenCalled();
     expect(auditEvents()).toEqual([["AUTH_PASSWORD_RESET_REQUESTED",
-      { sent: false, reason: "UNKNOWN_EMAIL", email: "nobody@x.test" }]]);
+      {
+        sent: false, reason, companyCode: "nope", login: "nobody",
+      }]]);
+  });
+
+  it("sends nothing to someone without an email (their admin resets it)", async () => {
+    // Arrange
+    userRepository.findActiveForLogin.mockResolvedValue(found({ ...USER, email: null }));
+
+    // Act
+    const { task } = await service.requestCode({ ...TYPED, ...CTX });
+    await task;
+
+    // Assert
+    expect(resetCodeRepository.replace).not.toHaveBeenCalled();
+    expect(mailService.send).not.toHaveBeenCalled();
+    const [entry] = auditService.log.mock.calls[0];
+    expect(entry).toMatchObject({
+      eventType: "AUTH_PASSWORD_RESET_REQUESTED",
+      entityId: 30,
+      companyId: 2,
+      newValue: { sent: false, reason: "NO_EMAIL" },
+    });
   });
 
   it("sends nothing when the last code was asked for under a minute ago", async () => {
@@ -94,7 +123,7 @@ describe("forgotPassword.service requestCode", () => {
     resetCodeRepository.requestedWithin.mockResolvedValue(true);
 
     // Act
-    const { task } = await service.requestCode({ email: USER.email, ...CTX });
+    const { task } = await service.requestCode({ ...TYPED, ...CTX });
     await task;
 
     // Assert
@@ -108,7 +137,7 @@ describe("forgotPassword.service requestCode", () => {
     mailService.send.mockRejectedValue(new Error("SMTP down"));
 
     // Act
-    const { task } = await service.requestCode({ email: USER.email, ...CTX });
+    const { task } = await service.requestCode({ ...TYPED, ...CTX });
     await task;
 
     // Assert
@@ -153,11 +182,12 @@ describe("forgotPassword.service resetPassword", () => {
   });
 
   it.each([
-    ["no live code", USER, "NO_LIVE_CODE"],
-    ["an unknown email", null, "UNKNOWN_EMAIL"],
-  ])("gives the same 400 for %s", async (_label, user, reason) => {
+    ["no live code", found(USER), "NO_LIVE_CODE"],
+    ["an unknown person", found(null), "UNKNOWN_USER"],
+    ["an unknown company", { companyFound: false, row: null }, "UNKNOWN_COMPANY"],
+  ])("gives the same 400 for %s", async (_label, match, reason) => {
     // Arrange
-    userRepository.findActiveByEmail.mockResolvedValue(user);
+    userRepository.findActiveForLogin.mockResolvedValue(match);
     resetCodeRepository.findLive.mockResolvedValue(null);
 
     // Act
@@ -166,6 +196,7 @@ describe("forgotPassword.service resetPassword", () => {
     // Assert
     await expect(run).rejects.toMatchObject({ status: 400, errorCode: "AUTH_RESET_CODE_INVALID" });
     expect(auditEvents()[0][1].reason).toBe(reason);
+    expect(auditEvents()[0][1]).not.toHaveProperty("sent");
     expect(userPasswordRepository.resetPasswordIn).not.toHaveBeenCalled();
   });
 

@@ -59,7 +59,7 @@ describe("manager.controller reads", () => {
 describe("manager.controller create", () => {
   it("creates a manager in the ADMIN's company by role code", async () => {
     // Arrange
-    db.reset([rows(), rows({ id: 4 }), rows({ id: 21 })]);
+    db.reset([rows(), rows(), rows({ id: 4 }), rows({ id: 21 })]);
 
     // Act
     const res = await call("post", "/managers").send(NEW_MANAGER);
@@ -67,15 +67,16 @@ describe("manager.controller create", () => {
     // Assert
     expect(res.status).toBe(201);
     expect(res.body).toEqual({ success: true, message: "Manager created.", id: 21 });
-    expect(db.calls[1].params).toEqual({ code: "MANAGER" });
-    expect(db.calls[2].params).toMatchObject({
+    expect(db.calls[0].params).toMatchObject({ companyId: 2, email: "mgr@example.com" });
+    expect(db.calls[2].params).toEqual({ code: "MANAGER" });
+    expect(db.calls[3].params).toMatchObject({
       companyId: 2, roleId: 4, managerId: null, username: "mgr", passwordIterations: 0,
     });
   });
 
   it("returns 500 when the MANAGER role is missing", async () => {
     // Arrange
-    db.reset([rows(), rows()]);
+    db.reset([rows(), rows(), rows()]);
 
     // Act
     const res = await call("post", "/managers").send(NEW_MANAGER);
@@ -98,15 +99,18 @@ describe("manager.controller create", () => {
     expect(db.calls).toHaveLength(0);
   });
 
-  it("returns 409 for an email already in use", async () => {
+  it("returns 409 EMAIL_TAKEN for an email already used in the company", async () => {
     // Arrange
-    db.reset([rows({ "?column?": 1 })]);
+    db.reset([rows({ username_taken: false, email_taken: true })]);
 
     // Act
     const res = await call("post", "/managers").send(NEW_MANAGER);
 
     // Assert
     expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({
+      message: "This email is already used in this company.", errorCode: "EMAIL_TAKEN",
+    });
   });
 });
 
@@ -114,17 +118,17 @@ describe("manager.controller update", () => {
   it("returns 404 when an ADMIN rewrites a non-manager or another company's user "
     + "through /managers", async () => {
     // Arrange
-    db.reset([affected(0)]);
+    db.reset([rows(), affected(0)]);
 
     // Act
     const res = await call("put", "/managers/1").send({ companyId: 2, email: "x@example.com" });
 
     // Assert
     expect(res.status).toBe(404);
-    expect(db.calls[0].text)
+    expect(db.calls[1].text)
       .toContain(`WHERE id = @id AND NOT is_deleted AND ${MANAGER_AND_COMPANY}`);
     // Managers can report to a manager above them (team levels).
-    expect(db.calls[0].text).toContain("manager_id = @managerId");
+    expect(db.calls[1].text).toContain("manager_id = @managerId");
   });
 
   it("resets the manager's password and signs out their sessions", async () => {

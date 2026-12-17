@@ -58,20 +58,33 @@ describe("importRules", () => {
     ]);
   });
 
-  it("flags repeats and people already in WorKiya, and counts what is ready", () => {
+  it("flags repeats and emails or usernames already used in the company, and counts what "
+    + "is ready", () => {
     // Arrange
-    const rows = [row(2), row(3, { email: "p2@acme.test" }), row(4, { email: "eve@acme.test" })];
+    const rows = [
+      row(2),
+      row(3, { email: "P2@acme.test" }),
+      row(4, { email: "eve@acme.test" }),
+      row(5, { email: "sam@acme.test" }),
+    ];
 
     // Act
-    const known = { existing: new Set(["eve@acme.test"]), dbManagers: new Map() };
+    const known = {
+      existing: new Set(["eve@acme.test"]),
+      takenUsernames: new Set(["sam@acme.test"]),
+      dbManagers: new Map(),
+    };
     const results = checkRows(rows, known);
 
     // Assert
     expect(results.map((r) => r.problem)).toEqual([
-      null, "Same email as row 2.", "Already in WorKiya.",
+      null,
+      "Same email as row 2.",
+      "This email is already used in this company.",
+      "This username is already used in this company.",
     ]);
     expect(summarize(results)).toEqual({
-      total: 3, ready: 1, problems: 2, managers: 0, employees: 1,
+      total: 4, ready: 1, problems: 3, managers: 0, employees: 1,
     });
   });
 });

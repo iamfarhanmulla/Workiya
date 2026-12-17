@@ -69,6 +69,7 @@
 .wk-co-kv > div { display: contents; }
 .wk-co-kv dt { color: var(--color-text-secondary); }
 .wk-co-kv dd { margin: 0; text-align: right; font-weight: var(--weight-medium); color: var(--color-text); overflow-wrap: anywhere; }
+.wk-co-code { display: inline-flex; align-items: center; gap: 2px; margin: -6px 0; }
 .wk-co-profile-actions { display: flex; gap: 10px; margin-top: 18px; }
 .wk-co-profile-actions .wk-btn { flex: 1 1 0; justify-content: center; }
 .wk-btn.wk-co-bad { color: var(--color-danger-fg); }

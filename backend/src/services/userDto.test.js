@@ -14,6 +14,7 @@ describe("toUserDto", () => {
       id: 11,
       companyId: 2,
       companyName: "Globex",
+      companyCode: "globex",
       roleId: 4,
       roleCode: "MANAGER",
       roleName: "Manager",
@@ -41,9 +42,11 @@ describe("toUserDto", () => {
     expect(dto.roleName).toBeNull();
   });
 
-  it("returns a null companyName for a Super Admin with no company", () => {
+  it("returns a null companyName and companyCode for a Super Admin with no company", () => {
     // Arrange
-    const row = userRow({ company_id: null, company_name: null, role_code: "SUPER_ADMIN" });
+    const row = userRow({
+      company_id: null, company_name: null, company_key: null, role_code: "SUPER_ADMIN",
+    });
 
     // Act
     const dto = toUserDto(row);
@@ -51,5 +54,6 @@ describe("toUserDto", () => {
     // Assert
     expect(dto.companyId).toBeNull();
     expect(dto.companyName).toBeNull();
+    expect(dto.companyCode).toBeNull();
   });
 });

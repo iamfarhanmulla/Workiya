@@ -137,6 +137,43 @@ describe("PostgreSQL schema", () => {
     await expect(run).rejects.toThrow(`audit_logs is append-only: ${operation} is not allowed.`);
   });
 
+  it(
+    "keeps usernames unique per company in any case, and the platform code reserved",
+    async () => {
+      // Arrange
+      const insertUser = "INSERT INTO users (company_id, role_id, username, first_name,"
+        + " last_name, display_name, email, password_hash)"
+        + " VALUES (@companyId, 3, @username, 'N', 'N', 'N', @email, 'x')";
+
+      // Act
+      const sameCompany = await db.query(insertUser, {
+        companyId: 2, username: "EMPLOYEE", email: "n1@globex.test",
+      }).catch((err) => err);
+      const otherCompany = await db.query(insertUser, {
+        companyId: 1, username: "employee", email: "eve@globex.test",
+      });
+      const secondPlatform = await db.query(insertUser, {
+        companyId: null, username: "Super", email: "n2@workiya.test",
+      }).catch((err) => err);
+      const reserved = await db.query(
+        "INSERT INTO companies (name, key) VALUES ('X', 'Workiya-Admin')",
+      ).catch((err) => err);
+      const caseCopy = await db.query(
+        "INSERT INTO companies (name, key) VALUES ('G', 'GLOBEX')",
+      ).catch((err) => err);
+
+      // Assert
+      expect(sameCompany)
+        .toMatchObject({ code: "23505", constraint: "ux_users_company_username_ci" });
+      expect(otherCompany.rowCount).toBe(1);
+      expect(secondPlatform)
+        .toMatchObject({ code: "23505", constraint: "ux_users_platform_username" });
+      expect(reserved)
+        .toMatchObject({ code: "23514", constraint: "ck_companies_key_not_platform" });
+      expect(caseCopy).toMatchObject({ code: "23505", constraint: "ux_companies_key_lower" });
+    },
+  );
+
   it("rejects a second active custom field with the same key (23505)", async () => {
     // Arrange
     const insert = "INSERT INTO custom_field_definitions"

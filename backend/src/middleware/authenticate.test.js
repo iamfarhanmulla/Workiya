@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 const config = require("../config/env");
-const { authenticate, authenticateForPasswordChange } = require("./authenticate");
+const { authenticate, authenticateForPasswordChange, companyIdOf } = require("./authenticate");
 const { signAccessToken } = require("../services/token.service");
 const { mockResponse } = require("../../test/helpers/mockResponse");
 
@@ -26,6 +26,32 @@ describe("authenticate middleware", () => {
     expect(req.user).toEqual({
       id: 5, companyId: 2, roleId: 1, roleCode: "SUPER_ADMIN", mustChangePassword: false,
     });
+  });
+
+  it("sets a null companyId for a Super Admin, who belongs to no company", () => {
+    // Arrange
+    const token = signAccessToken({
+      id: 1, companyId: null, roleId: 1, roleCode: "SUPER_ADMIN",
+    });
+    const req = { cookies: { wk_at: token } };
+    const next = jest.fn();
+
+    // Act
+    authenticate(req, mockResponse(), next);
+
+    // Assert
+    expect(next).toHaveBeenCalledWith();
+    expect(req.user.companyId).toBeNull();
+  });
+
+  it.each([
+    [{ cid: 4 }, 4],
+    [{ cid: "4" }, 4],
+    [{ cid: null }, null],
+    [{}, null],
+  ])("reads the cid claim %o as %p", (claims, expected) => {
+    // Act / Assert
+    expect(companyIdOf(claims)).toBe(expected);
   });
 
   it("returns 403 AUTH_PASSWORD_CHANGE_REQUIRED while an admin-set password is unchanged", () => {

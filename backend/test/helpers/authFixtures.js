@@ -10,6 +10,7 @@ function userRow(overrides = {}) {
     id: 11,
     company_id: 2,
     company_name: "Globex",
+    company_key: "globex",
     role_id: 4,
     role_code: "MANAGER",
     role_name: "Manager",
@@ -26,6 +27,12 @@ function userRow(overrides = {}) {
     ...credentials,
     ...overrides,
   };
+}
+
+// What user.repository.findActiveForLogin answers: the company was found and the person in it
+// (row) or not (null).
+function loginMatch(row, companyFound = true) {
+  return { companyFound, row };
 }
 
 // A refresh_tokens row as refreshToken.repository returns it.
@@ -96,5 +103,12 @@ function cookieValue(response, name) {
 }
 
 module.exports = {
-  TEST_PASSWORD, HOUR_MS, userRow, tokenRecord, installFakeTokenStore, cookieHeader, cookieValue,
+  TEST_PASSWORD,
+  HOUR_MS,
+  userRow,
+  loginMatch,
+  tokenRecord,
+  installFakeTokenStore,
+  cookieHeader,
+  cookieValue,
 };

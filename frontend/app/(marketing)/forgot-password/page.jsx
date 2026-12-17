@@ -18,7 +18,8 @@ export default function ForgotPasswordPage() {
     <AuthShell
       badge="Reset password"
       title={<>Forgot your <span className="hl">password?</span></>}
-      sub="Enter your work email. We will send you a 6-digit code to set a new password."
+      sub={"Enter your company code and username or email. We will email you a 6-digit code "
+        + "to set a new password."}
       help={HELP}
     >
       <ForgotPasswordForm />

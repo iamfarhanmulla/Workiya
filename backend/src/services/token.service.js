@@ -4,9 +4,10 @@ const config = require("../config/env");
 
 const ALGORITHM = "RS256";
 
+// cid is null for a Super Admin, who belongs to no company.
 function signAccessToken(userDto) {
   const claims = {
-    cid: userDto.companyId,
+    cid: userDto.companyId ?? null,
     rid: userDto.roleId,
     role: userDto.roleCode,
   };

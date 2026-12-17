@@ -27,6 +27,14 @@ const ERROR_CODES = Object.freeze({
   MODULE_DISABLED: "MODULE_DISABLED",
   PLAN_LIMIT_REACHED: "PLAN_LIMIT_REACHED",
   VIEW_AS_READ_ONLY: "VIEW_AS_READ_ONLY",
+  USERNAME_TAKEN: "USERNAME_TAKEN",
+  EMAIL_TAKEN: "EMAIL_TAKEN",
 });
 
-module.exports = { ERROR_CODES };
+// Shared wording for errors raised in more than one place.
+const ERROR_MESSAGES = Object.freeze({
+  USERNAME_TAKEN: "This username is already used in this company.",
+  EMAIL_TAKEN: "This email is already used in this company.",
+});
+
+module.exports = { ERROR_CODES, ERROR_MESSAGES };

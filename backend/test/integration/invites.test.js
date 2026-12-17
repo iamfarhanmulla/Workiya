@@ -19,6 +19,10 @@ let db;
 let sendSpy;
 
 // The token from the last emailed invite link.
+function lastMail() {
+  return sendSpy.mock.calls[sendSpy.mock.calls.length - 1][0];
+}
+
 function lastToken() {
   const { text } = sendSpy.mock.calls[sendSpy.mock.calls.length - 1][0];
   return text.match(/#token=([A-Za-z0-9_-]{43})/)[1];
@@ -59,7 +63,9 @@ describe("invites against PostgreSQL", () => {
     // Act
     const details = await inviteService.details(token);
     const statusBefore = await inviteStatus("employee", id);
-    await expect(authService.login({ email: PRIYA.email, password: "x", ...CTX }))
+    await expect(authService.login({
+      companyCode: "globex", login: PRIYA.email, password: "x", ...CTX,
+    }))
       .rejects.toMatchObject({ status: 401 });
     const session = await accept(token);
 
@@ -67,6 +73,8 @@ describe("invites against PostgreSQL", () => {
     expect(details).toMatchObject({
       email: PRIYA.email,
       companyName: "Globex",
+      companyCode: "globex",
+      username: PRIYA.email,
       roleName: "Employee",
       inviterName: "Ada Admin",
       managerName: "Max Manager",
@@ -74,7 +82,9 @@ describe("invites against PostgreSQL", () => {
     expect(statusBefore).toBe("Invited");
     expect(session.user).toMatchObject({ id, email: PRIYA.email, mustChangePassword: false });
     expect(await inviteStatus("employee", id)).toBeNull();
-    await expect(authService.login({ email: PRIYA.email, password: "priya-own-pass", ...CTX }))
+    await expect(authService.login({
+      companyCode: "GLOBEX", login: PRIYA.email, password: "priya-own-pass", ...CTX,
+    }))
       .resolves.toMatchObject({ user: { id } });
     await expect(inviteService.details(token)).rejects.toMatchObject({
       status: 400, errorCode: "AUTH_INVITE_INVALID",
@@ -155,10 +165,29 @@ describe("invites against PostgreSQL", () => {
 
     // Act / Assert
     await expect(inviteService.invite(USERS.admin, PRIYA, CTX)).rejects.toMatchObject({
-      status: 409, message: expect.stringMatching(/Resend/),
+      status: 409, errorCode: "EMAIL_TAKEN", message: expect.stringMatching(/Resend/),
     });
     await expect(inviteService.invite(USERS.admin, { ...PRIYA, email: "EVE@globex.test" }, CTX))
-      .rejects.toMatchObject({ status: 409, message: "Someone already uses this email." });
+      .rejects.toMatchObject({
+        status: 409,
+        errorCode: "EMAIL_TAKEN",
+        message: "This email is already used in this company.",
+      });
+  });
+
+  it("lets another company invite the same email (unique per company only)", async () => {
+    // Act
+    const result = await inviteService.invite(
+      USERS.superAdmin,
+      {
+        ...PRIYA, email: "eve@globex.test", role: "EMPLOYEE", companyId: 1,
+      },
+      CTX,
+    );
+
+    // Assert
+    expect(result.id).toEqual(expect.any(Number));
+    expect(lastMail().text).toContain("Company code: acme");
   });
 
   it("sends no reset code to a pending invite", async () => {
@@ -167,7 +196,9 @@ describe("invites against PostgreSQL", () => {
     sendSpy.mockClear();
 
     // Act
-    const { task } = await forgotPassword.requestCode({ email: PRIYA.email, ...CTX });
+    const { task } = await forgotPassword.requestCode({
+      companyCode: "globex", login: PRIYA.email, ...CTX,
+    });
     await task;
 
     // Assert
@@ -178,7 +209,7 @@ describe("invites against PostgreSQL", () => {
     // Arrange
     await passwordReset.resetPassword(USERS.admin, 30, "temp-pass-123", REQ);
     const locked = await authService.login({
-      email: "eve@globex.test", password: "temp-pass-123", ...CTX,
+      companyCode: "globex", login: "eve@globex.test", password: "temp-pass-123", ...CTX,
     });
 
     // Act

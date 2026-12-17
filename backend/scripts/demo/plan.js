@@ -1,0 +1,82 @@
+const { INDUSTRY_TEMPLATES } = require("../../src/constants/industryTemplates");
+const { seededRandom, makeDice } = require("./random");
+const { buildTeam } = require("./team");
+const { buildClients } = require("./clients");
+const { buildVisits } = require("./visits");
+
+// The whole demo data plan of one company, built only from its id, industry template and the
+// current date and time in its time zone. Pure and seeded: each part (team, clients, visits)
+// has its own generator, so the same company keeps the same people and clients on every run.
+
+const SEED = 7919;
+
+function diceFor(companyId, part) {
+  return makeDice(seededRandom(companyId * SEED + part));
+}
+
+// input: { companyId, companyKey, industry (template code or null), features: { categories },
+//   today: "YYYY-MM-DD", nowMinutes, taken: { usernames: Set, emails: Set } }.
+function buildDemoPlan(input) {
+  const industry = INDUSTRY_TEMPLATES[input.industry] ? input.industry : "GENERAL";
+  const template = INDUSTRY_TEMPLATES[industry];
+  const team = buildTeam(diceFor(input.companyId, 1), {
+    companyId: input.companyId,
+    companyKey: input.companyKey,
+    template,
+    taken: input.taken,
+  });
+  const clients = buildClients(diceFor(input.companyId, 2), {
+    industry,
+    template,
+    features: { categories: Boolean(input.features?.categories) },
+    territory: team.territory,
+    today: input.today,
+  }, team.reps);
+  const weakRep = team.reps[team.reps.length - 1];
+  const neglectedKey = clients.find((c) => c.repKey === weakRep.key).key;
+  const visits = buildVisits(diceFor(input.companyId, 3), {
+    industry, today: input.today, nowMinutes: input.nowMinutes, neglectedKey,
+  }, clients, team.reps);
+  return {
+    industry, ...team, clients, neglectedKey, visits,
+  };
+}
+
+function countBy(list, keyOf) {
+  return list.reduce((counts, item) => {
+    const key = keyOf(item);
+    return { ...counts, [key]: (counts[key] ?? 0) + 1 };
+  }, {});
+}
+
+// Counts for the dry-run and after-write summaries.
+function summarize(plan, today) {
+  const todays = plan.visits.filter((v) => v.date === today);
+  return {
+    managers: plan.managers.length,
+    reps: plan.reps.length,
+    invites: plan.invites.length,
+    clients: plan.clients.length,
+    clientsByType: countBy(plan.clients, (c) => c.typeCode ?? "UNTYPED"),
+    visits: plan.visits.length,
+    visitsByStatus: countBy(plan.visits, (v) => v.status),
+    today: countBy(todays, (v) => v.status),
+    reports: countBy(plan.visits.filter((v) => v.review), (v) => v.review),
+  };
+}
+
+function formatCounts(counts) {
+  return Object.entries(counts).map(([key, n]) => `${key} ${n}`).join(", ") || "none";
+}
+
+function describePlan(summary) {
+  return [
+    `team ${summary.managers} managers + ${summary.reps} reps, ${summary.invites} pending invites`,
+    `clients ${summary.clients} (${formatCounts(summary.clientsByType)})`,
+    `visits ${summary.visits} (${formatCounts(summary.visitsByStatus)})`,
+    `today ${formatCounts(summary.today)}`,
+    `reports ${formatCounts(summary.reports)}`,
+  ].join("\n    ");
+}
+
+module.exports = { buildDemoPlan, summarize, describePlan };

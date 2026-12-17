@@ -277,4 +277,25 @@ describe("EmployeesPage", () => {
     expect(dialog.getByLabelText("Team")).toHaveValue("Your team · Meena Iyer");
     expect(dialog.queryByLabelText("Reports to")).not.toBeInTheDocument();
   });
+
+  it("shows an email already used in the company under the email field", async () => {
+    // Arrange
+    api.put.mockRejectedValue(Object.assign(new Error("409"), {
+      response: { status: 409, data: { success: false, errorCode: "EMAIL_TAKEN" } },
+    }));
+    const user = await renderPage();
+    await user.click(rowOf("ravi@x.in").getByRole("button", { name: "View" }));
+    await user.click(screen.getByRole("button", { name: /Edit employee/ }));
+
+    // Act
+    await user.click(screen.getByRole("button", { name: /Update employee/ }));
+
+    // Assert
+    const email = screen.getByLabelText(/^Email address/);
+    await waitFor(() => expect(email)
+      .toHaveAccessibleDescription("This email is already used in this company."));
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(email).toHaveFocus();
+    expect(screen.queryByText("Employee updated successfully!")).not.toBeInTheDocument();
+  });
 });

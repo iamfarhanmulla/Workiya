@@ -16,11 +16,14 @@ function ipKey(req) {
   return ipKeyGenerator(req.ip || "");
 }
 
+function bodyText(req, name) {
+  const value = req.body ? req.body[name] : undefined;
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
+}
+
+// One budget per IP, company code and username / email.
 function loginKey(req) {
-  const email = req.body && typeof req.body.email === "string"
-    ? req.body.email.trim().toLowerCase()
-    : "";
-  return `${ipKey(req)}|${email}`;
+  return `${ipKey(req)}|${bodyText(req, "companyCode")}|${bodyText(req, "login")}`;
 }
 
 function readRefreshCookie(req) {
@@ -54,12 +57,12 @@ function limiter(name, limit, extra) {
   });
 }
 
-// Ceiling per IP across all emails, against password spraying.
+// Ceiling per IP across all accounts, against password spraying.
 function createLoginIpLimiter() {
   return limiter("login-ip", 100, { keyGenerator: ipKey });
 }
 
-// Tighter ceiling per IP and email, against targeted guessing.
+// Tighter ceiling per IP and account (company code + login), against targeted guessing.
 function createLoginLimiter() {
   return limiter("login", 10, { keyGenerator: loginKey });
 }
@@ -72,7 +75,7 @@ function createRefreshIpLimiter() {
   return limiter("refresh-ip", 600, { keyGenerator: ipKey, skip: hasNoRefreshCookie });
 }
 
-// "Forgot password" emails: a few per email, against flooding someone's inbox.
+// "Forgot password" emails: a few per account, against flooding someone's inbox.
 function createForgotIpLimiter() {
   return limiter("forgot-ip", 20, { keyGenerator: ipKey });
 }

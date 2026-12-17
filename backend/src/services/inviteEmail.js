@@ -2,8 +2,9 @@ const {
   css, FONT, INK, MUTED, STYLE, escapeHtml, page,
 } = require("./emailLayout");
 
-// The invite email: who invited whom, to which company, and an "Accept invite" button.
-// Names come from users, so they are escaped; the link is built by us.
+// The invite email: who invited whom, to which company, the company code (and username) they
+// will sign in with, and an "Accept invite" button. Names and codes come from users, so they
+// are escaped; the link is built by us.
 
 const BUTTON_STYLE = css(
   "display:inline-block;background:#3646C4;color:#FFFFFF;text-decoration:none",
@@ -25,6 +26,29 @@ function intro(invite) {
     </td></tr>`;
 }
 
+const CODE_STYLE = css(
+  `${FONT};font-size:14px;line-height:22px;color:${MUTED}`,
+  "padding:0 44px 6px",
+);
+
+// "Sign in with": the company code, and the username when the invite set one.
+function signInWith(invite) {
+  const user = invite.username
+    ? `<br>Username: <strong style="color:${INK};">${escapeHtml(invite.username)}</strong>`
+    : "";
+  return `<tr><td align="center" style="${CODE_STYLE}">
+      Company code: <strong style="color:${INK};">${escapeHtml(invite.companyCode)}</strong>${user}
+    </td></tr>`;
+}
+
+function signInText(invite) {
+  return [
+    "To sign in later, use:",
+    `  Company code: ${invite.companyCode}`,
+    ...(invite.username ? [`  Username: ${invite.username}`] : []),
+  ];
+}
+
 function expiry(days) {
   return `<tr><td align="center" style="padding:18px 44px 26px;${FONT};">
       <span style="${STYLE.expiry}">Link expires in ${days} days &middot; works once</span>
@@ -38,7 +62,7 @@ function fallback(link) {
     </td></tr>`;
 }
 
-// invite: { inviterName, companyName, roleName, link, days }.
+// invite: { inviterName, companyName, companyCode, username?, roleName, link, days }.
 function inviteEmail(invite) {
   const subject = `${invite.inviterName} invited you to ${invite.companyName} on WorKiya`;
   const text = [
@@ -49,6 +73,9 @@ function inviteEmail(invite) {
     invite.link,
     "",
     `The link works once and expires in ${invite.days} days.`,
+    "",
+    ...signInText(invite),
+    "",
     "Not expecting this? Ignore this email and no account is created.",
   ].join("\n");
   const html = page({
@@ -56,7 +83,7 @@ function inviteEmail(invite) {
     preheader: `${escapeHtml(invite.inviterName)} invited you to `
       + `${escapeHtml(invite.companyName)}. Set your password to get started.`,
     tagline: "You're invited",
-    rows: [intro(invite), expiry(invite.days), fallback(invite.link)],
+    rows: [intro(invite), expiry(invite.days), signInWith(invite), fallback(invite.link)],
     footerLines: [
       "Not expecting this? Ignore it and no account is created.",
       `<strong style="color:${INK};">WorKiya</strong> &middot; Every visit, verified.`,

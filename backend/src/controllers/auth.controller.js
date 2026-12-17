@@ -6,6 +6,7 @@ const passwordChangeService = require("../services/passwordChange.service");
 const viewAsService = require("../services/viewAs.service");
 const authSessions = require("../services/authSessions.service");
 const { verifyViewAsToken } = require("../services/token.service");
+const { companyIdOf } = require("../middleware/authenticate");
 const { ok } = require("../utils/apiResponse");
 const {
   COOKIE_NAMES, setAuthCookies, clearAuthCookies, clearViewAsCookie,
@@ -23,9 +24,11 @@ function readRefreshCookie(req) {
 }
 
 async function login(req, res) {
-  const { email, password, rememberMe } = req.body;
+  const {
+    companyCode, login: typedLogin, password, rememberMe,
+  } = req.body;
   const session = await authService.login({
-    email, password, rememberMe, ...requestContext(req),
+    companyCode, login: typedLogin, password, rememberMe, ...requestContext(req),
   });
   setAuthCookies(res, session);
   return ok(res, { user: session.user }, "Login successful.");
@@ -59,7 +62,7 @@ async function endViewOnSignOut(req) {
     const claims = verifyViewAsToken(token);
     await viewAsService.end({
       id: Number(claims.sub),
-      companyId: claims.cid,
+      companyId: companyIdOf(claims),
       viewAs: { actorId: claims.act, adminName: claims.un },
     }, "sign-out", requestContext(req));
   } catch {
@@ -110,21 +113,27 @@ async function me(req, res) {
   return ok(res, { user: viewAs ? { ...user, viewAs } : user });
 }
 
-// Always the same answer, so it cannot be used to find out which emails have an account.
+// Always the same answer, so it cannot be used to find out which companies or people exist
+// (or whether they have an email: someone without one asks their admin to reset it).
 async function forgotPassword(req, res) {
-  await forgotPasswordService.requestCode({ email: req.body.email, ...requestContext(req) });
+  const { companyCode, login: typedLogin } = req.body;
+  await forgotPasswordService.requestCode({
+    companyCode, login: typedLogin, ...requestContext(req),
+  });
   return ok(
     res,
     null,
-    "If this email is registered, we have sent a 6-digit code to it. "
+    "If this account exists and has an email address, we have sent a 6-digit code to it. "
       + `It is valid for ${config.auth.resetCodeMinutes} minutes.`,
   );
 }
 
 async function resetPassword(req, res) {
-  const { email, code, newPassword } = req.body;
+  const {
+    companyCode, login: typedLogin, code, newPassword,
+  } = req.body;
   await forgotPasswordService.resetPassword({
-    email, code, newPassword, ...requestContext(req),
+    companyCode, login: typedLogin, code, newPassword, ...requestContext(req),
   });
   return ok(res, null, "Password changed. Sign in with your new password.");
 }

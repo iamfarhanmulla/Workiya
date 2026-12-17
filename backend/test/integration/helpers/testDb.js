@@ -82,15 +82,16 @@ const SEED_SQL = `
   INSERT INTO companies (id, name, key) VALUES (1, 'Acme', 'acme'), (2, 'Globex', 'globex');
   INSERT INTO users (id, company_id, role_id, manager_id, username, first_name, last_name,
     display_name, email, password_hash) VALUES
-    (1, 1, 1, NULL, 'super', 'Super', 'Admin', 'Super Admin', 'super@acme.test', 'x'),
+    (1, NULL, 1, NULL, 'super', 'Super', 'Admin', 'Super Admin', 'super@acme.test', 'x'),
     (10, 2, 2, NULL, 'admin', 'Ada', 'Admin', 'Ada Admin', 'admin@globex.test', 'x'),
     (20, 2, 4, NULL, 'manager', 'Max', 'Manager', 'Max Manager', 'manager@globex.test', 'x'),
     (30, 2, 3, 20, 'employee', 'Eve', 'Employee', 'Eve Employee', 'eve@globex.test', 'x'),
     (40, 1, 3, NULL, 'other', 'Otto', 'Other', 'Otto Other', 'otto@acme.test', 'x')`;
 
 // resetData() plus reference data and users matching test/helpers/apiHarness USERS:
-// company 2 holds admin 10, manager 20 and employee 30 (managed by 20); company 1 holds the
-// super admin 1 and employee 40. Role ids: 1 SUPER_ADMIN, 2 ADMIN, 3 EMPLOYEE, 4 MANAGER.
+// company 2 holds admin 10, manager 20 and employee 30 (managed by 20); company 1 holds
+// employee 40. Super admin 1 belongs to no company (company_id NULL). Role ids:
+// 1 SUPER_ADMIN, 2 ADMIN, 3 EMPLOYEE, 4 MANAGER.
 async function seedBasics() {
   await resetData();
   await db.query(SEED_SQL);

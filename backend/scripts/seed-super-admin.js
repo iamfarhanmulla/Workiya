@@ -1,10 +1,13 @@
 const path = require("node:path");
 const { ROLES } = require("../src/constants/roles");
+const { PLATFORM_CODE } = require("../src/constants/platform");
 const passwordService = require("../src/services/password.service");
 
-// Creates the first company and its SUPER_ADMIN on a fresh database (no copied data). Does
-// nothing when a SUPER_ADMIN already exists. The email and password come from the environment
-// (SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD); the password is never printed.
+// Creates the first company and the SUPER_ADMIN on a fresh database (no copied data). The
+// SUPER_ADMIN belongs to no company (company_id NULL) and signs in with the platform code
+// (constants/platform). Does nothing when a SUPER_ADMIN already exists. The email and password
+// come from the environment (SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD); the password is never
+// printed.
 const DEFAULT_URL_ENV = "DATABASE_URL_DIRECT";
 const DEFAULT_COMPANY_NAME = "Workiya";
 const LOCK_KEY = "workiya.seed-super-admin";
@@ -69,17 +72,16 @@ async function ensureCompany(tx, { companyName, key }) {
   return rows[0].id;
 }
 
-async function insertSuperAdmin(tx, companyId, { email, hashed }) {
+async function insertSuperAdmin(tx, { email, hashed }) {
   const { rows } = await tx.query(`
     INSERT INTO users
       (company_id, role_id, username, first_name, last_name, display_name, email,
        password_hash, password_salt, password_iterations, status, is_active)
     VALUES
-      (@companyId, (SELECT id FROM roles WHERE code = @superAdminCode), @username,
+      (NULL, (SELECT id FROM roles WHERE code = @superAdminCode), @username,
        'Super', 'Admin', 'Super Admin', @email,
        @passwordHash, @passwordSalt, @passwordIterations, 1, true)
     RETURNING id`, {
-    companyId,
     superAdminCode: ROLES.SUPER_ADMIN,
     username: email.split("@")[0],
     email,
@@ -98,7 +100,7 @@ async function seedSuperAdmin(db, input) {
       return { created: false, userId: existingId };
     }
     const companyId = await ensureCompany(tx, input);
-    const userId = await insertSuperAdmin(tx, companyId, { email: input.email, hashed });
+    const userId = await insertSuperAdmin(tx, { email: input.email, hashed });
     return { created: true, userId, companyId };
   });
 }
@@ -120,8 +122,8 @@ async function run(db, input, { confirmed, out }) {
     out(`Nothing to do: a SUPER_ADMIN already exists (user id ${result.userId}).\n`);
     return 0;
   }
-  out(`Created SUPER_ADMIN ${input.email} (user id ${result.userId}) `
-    + `in company ${input.key} (id ${result.companyId}).\n`);
+  out(`Created SUPER_ADMIN ${input.email} (user id ${result.userId}), signing in with company `
+    + `code ${PLATFORM_CODE}, and company ${input.key} (id ${result.companyId}).\n`);
   return 0;
 }
 

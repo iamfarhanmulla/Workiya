@@ -9,6 +9,7 @@ const refreshTokenRepository = require("../repositories/refreshToken.repository"
 const auditLogRepository = require("../repositories/auditLog.repository");
 const {
   TEST_PASSWORD: PASSWORD,
+  loginMatch,
   userRow: fixtureUserRow,
   installFakeTokenStore,
   cookieHeader,
@@ -20,6 +21,7 @@ const ADMIN = {
   id: 21,
   company_id: 4,
   company_name: "Medilife",
+  company_key: "medilife",
   role_id: 2,
   role_code: "ADMIN",
   role_name: "Admin",
@@ -36,13 +38,15 @@ function login(body = {}) {
   return request(app)
     .post("/api/v1/auth/login")
     .set(XHR)
-    .send({ email: "admin@example.com", password: PASSWORD, ...body });
+    .send({
+      companyCode: "medilife", login: "admin", password: PASSWORD, ...body,
+    });
 }
 
 beforeEach(() => {
   tokenStore = installFakeTokenStore(refreshTokenRepository);
   auditLogRepository.insert.mockResolvedValue(undefined);
-  userRepository.findActiveByEmail.mockResolvedValue(userRow());
+  userRepository.findActiveForLogin.mockResolvedValue(loginMatch(userRow()));
   userRepository.findActiveById.mockResolvedValue(userRow());
   userRepository.recordFailedLogin.mockResolvedValue({ failedLoginCount: 1, lockoutEndUtc: null });
 });
@@ -65,8 +69,13 @@ describe("POST /api/v1/auth/login", () => {
       .toMatchObject({ success: true, errorCode: null, message: "Login successful." });
     expect(response.body.data.user)
       .toMatchObject({
-        id: 21, roleCode: "ADMIN", email: "admin@example.com", companyName: "Medilife",
+        id: 21,
+        roleCode: "ADMIN",
+        email: "admin@example.com",
+        companyName: "Medilife",
+        companyCode: "medilife",
       });
+    expect(userRepository.findActiveForLogin).toHaveBeenCalledWith("medilife", "admin");
     expect(JSON.stringify(response.body)).not.toMatch(/"password(Hash|Salt|Iterations)?"/i);
     ["wk_at", "wk_rt", "wk_session"].forEach((name) => {
       const cookie = cookieHeader(response, name);
@@ -90,8 +99,8 @@ describe("POST /api/v1/auth/login", () => {
 
   it("answers a locked account with the same 401 body as a wrong password", async () => {
     // Arrange
-    userRepository.findActiveByEmail
-      .mockResolvedValue(userRow({ lockout_end_at: new Date(Date.now() + 60000) }));
+    userRepository.findActiveForLogin
+      .mockResolvedValue(loginMatch(userRow({ lockout_end_at: new Date(Date.now() + 60000) })));
     const wrong = await login({ password: "wrong-password" });
 
     // Act
@@ -107,13 +116,18 @@ describe("POST /api/v1/auth/login", () => {
   it("signs in and refreshes a SUPER_ADMIN who has no company", async () => {
     // Arrange
     const superAdmin = userRow({
-      id: 1, company_id: null, company_name: null, role_id: 1, role_code: "SUPER_ADMIN",
+      id: 1,
+      company_id: null,
+      company_name: null,
+      company_key: null,
+      role_id: 1,
+      role_code: "SUPER_ADMIN",
     });
-    userRepository.findActiveByEmail.mockResolvedValue(superAdmin);
+    userRepository.findActiveForLogin.mockResolvedValue(loginMatch(superAdmin));
     userRepository.findActiveById.mockResolvedValue(superAdmin);
 
     // Act
-    const loginResponse = await login();
+    const loginResponse = await login({ companyCode: "workiya-admin" });
     const refreshed = await request(app)
       .post("/api/v1/auth/refresh")
       .set(XHR)
@@ -122,7 +136,10 @@ describe("POST /api/v1/auth/login", () => {
     // Assert
     expect(loginResponse.status).toBe(200);
     expect(loginResponse.body.data.user)
-      .toMatchObject({ companyId: null, companyName: null, roleCode: "SUPER_ADMIN" });
+      .toMatchObject({
+        companyId: null, companyName: null, companyCode: null, roleCode: "SUPER_ADMIN",
+      });
+    expect(userRepository.findActiveForLogin).toHaveBeenCalledWith("workiya-admin", "admin");
     expect(refreshed.status).toBe(200);
     expect(tokenStore.map((t) => t.company_id)).toEqual([null, null]);
   });
@@ -131,7 +148,9 @@ describe("POST /api/v1/auth/login", () => {
     // Arrange / Act
     const response = await request(app)
       .post("/api/v1/auth/login")
-      .send({ email: "admin@example.com", password: PASSWORD });
+      .send({
+        companyCode: "medilife", login: "admin", password: PASSWORD,
+      });
 
     // Assert
     expect(response.status).toBe(403);
@@ -140,11 +159,40 @@ describe("POST /api/v1/auth/login", () => {
 
   it("returns 400 VALIDATION_FAILED for a malformed body", async () => {
     // Arrange / Act
-    const response = await login({ email: "nope", rememberMe: "yes" });
+    const response = await login({ rememberMe: "yes" });
 
     // Assert
     expect(response.status).toBe(400);
     expect(response.body.errorCode).toBe("VALIDATION_FAILED");
+  });
+
+  it.each([
+    ["company code", { companyCode: "   " }, "Enter your company code."],
+    ["username or email", { login: "" }, "Enter your username or email."],
+  ])("returns 400 VALIDATION_FAILED without a %s", async (_label, body, message) => {
+    // Arrange / Act
+    const response = await login(body);
+
+    // Assert
+    expect(response.status).toBe(400);
+    expect(response.body.errorCode).toBe("VALIDATION_FAILED");
+    expect(response.body.message).toContain(message);
+    expect(userRepository.findActiveForLogin).not.toHaveBeenCalled();
+  });
+
+  it("answers an unknown company code with the same 401 body as a wrong password", async () => {
+    // Arrange
+    const wrong = await login({ password: "wrong-password" });
+    userRepository.findActiveForLogin.mockResolvedValue(loginMatch(null, false));
+
+    // Act
+    const unknown = await login({ companyCode: "nope" });
+
+    // Assert
+    expect(unknown.status).toBe(401);
+    expect(unknown.body.message).toBe("Invalid company code, username or password.");
+    expect(unknown.body.message).toBe(wrong.body.message);
+    expect(unknown.body.errorCode).toBe(wrong.body.errorCode);
   });
 
   it("returns 400 INVALID_JSON for unparsable JSON", async () => {
@@ -162,7 +210,7 @@ describe("POST /api/v1/auth/login", () => {
 
   it("returns 500 INTERNAL_ERROR without leaking details when the DB fails", async () => {
     // Arrange
-    userRepository.findActiveByEmail.mockRejectedValue(new Error("Connection to db-host failed"));
+    userRepository.findActiveForLogin.mockRejectedValue(new Error("Connection to db-host failed"));
 
     // Act
     const response = await login();
@@ -194,7 +242,8 @@ describe("GET /api/v1/auth/me", () => {
 
     // Assert
     expect(response.status).toBe(200);
-    expect(response.body.data.user).toMatchObject({ id: 21, companyName: "Medilife" });
+    expect(response.body.data.user)
+      .toMatchObject({ id: 21, companyName: "Medilife", companyCode: "medilife" });
   });
 });
 

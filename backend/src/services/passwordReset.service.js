@@ -20,7 +20,8 @@ function readNewPassword(body) {
 
 // Stored as Argon2id, like every new password. The password itself is never logged. The user
 // must replace it at their next sign-in, so the admin never knows their real password.
-async function resetPassword(actor, userId, password, req) {
+// companyId: the person's company, for the audit row (a Super Admin has none of their own).
+async function resetPassword(actor, userId, password, req, companyId = null) {
   const hashed = await passwordService.hashPassword(password);
   const result = await userPasswordRepository.resetPassword({
     userId: Number(userId),
@@ -34,7 +35,7 @@ async function resetPassword(actor, userId, password, req) {
     eventType: AUDIT_EVENTS.USER_PASSWORD_RESET,
     entityType: "User",
     entityId: Number(userId),
-    companyId: actor.companyId ?? null,
+    companyId: companyId ?? actor.companyId ?? null,
     performedBy: actor.id,
     newValue: { revokedSessions: result.revokedSessions },
     ipAddress: req.ip,

@@ -25,24 +25,26 @@ async function repeat(times, send) {
 }
 
 describe("rate limiters", () => {
-  it("allows 10 login attempts per IP and email, then returns 429 RATE_LIMITED", async () => {
+  it("allows 10 login attempts per IP and account, then returns 429 RATE_LIMITED", async () => {
     // Arrange
     const app = appWith(createLoginLimiter());
-    const attempt = (email) => request(app).post("/").send({ email });
-    await repeat(10, () => attempt("User@Example.com"));
+    const attempt = (companyCode, login) => request(app).post("/").send({ companyCode, login });
+    await repeat(10, () => attempt("Globex", "User@Example.com"));
 
     // Act
-    const blocked = await attempt("user@example.com ");
-    const otherEmail = await attempt("someone@example.com");
+    const blocked = await attempt(" globex", "user@example.com ");
+    const otherLogin = await attempt("globex", "someone@example.com");
+    const otherCompany = await attempt("initech", "user@example.com");
 
     // Assert
     expect(blocked.status).toBe(429);
     expect(blocked.body).toMatchObject({ success: false, data: null, errorCode: "RATE_LIMITED" });
     expect(blocked.body.timestamp).toEqual(expect.any(String));
-    expect(otherEmail.status).toBe(200);
+    expect(otherLogin.status).toBe(200);
+    expect(otherCompany.status).toBe(200);
   });
 
-  it("keys login attempts without an email by IP only", async () => {
+  it("keys login attempts without an account by IP only", async () => {
     // Arrange
     const app = appWith(createLoginLimiter());
 
@@ -125,12 +127,12 @@ describe("rate limiters", () => {
 describe("loginKey", () => {
   it("falls back to an empty IP when the request has none", () => {
     // Arrange
-    const req = { body: { email: " A@B.com " } };
+    const req = { body: { companyCode: " Globex ", login: " A@B.com " } };
 
     // Act
     const key = loginKey(req);
 
     // Assert
-    expect(key).toMatch(/\|a@b\.com$/);
+    expect(key).toMatch(/\|globex\|a@b\.com$/);
   });
 });

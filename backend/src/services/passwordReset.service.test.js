@@ -96,6 +96,18 @@ describe("passwordReset.service resetPassword", () => {
     expect(JSON.stringify(audit)).not.toContain("N3w-Passw0rd");
   });
 
+  it("audits a SUPER_ADMIN reset under the person's company when it is known", async () => {
+    // Arrange
+    userPasswordRepository.resetPassword.mockResolvedValue({ updated: true, revokedSessions: 1 });
+    const superAdmin = { id: 9, companyId: null, roleCode: "SUPER_ADMIN" };
+
+    // Act
+    await service.resetPassword(superAdmin, 7, "N3w-Passw0rd", REQ, 4);
+
+    // Assert
+    expect(auditService.log.mock.calls[0][0]).toMatchObject({ companyId: 4, performedBy: 9 });
+  });
+
   it("audits a SUPER_ADMIN reset with no company", async () => {
     // Arrange
     userPasswordRepository.resetPassword.mockResolvedValue({ updated: true, revokedSessions: 0 });

@@ -2,6 +2,10 @@ const AppError = require("../utils/AppError");
 const { ERROR_CODES } = require("../constants/errorCodes");
 const { toId, isSuperAdmin } = require("./tenantScope");
 
+// A Super Admin belongs to no company: company work needs one picked in the company picker
+// (or "View as admin").
+const COMPANY_FIRST = "Choose a company first.";
+
 function isPositiveInt(value) {
   return Number.isInteger(value) && value > 0;
 }
@@ -12,7 +16,7 @@ function requireCompanyId(user, requestedCompanyId) {
   const requested = toId(requestedCompanyId);
   if (isSuperAdmin(user)) {
     if (requested === null) {
-      throw new AppError(400, ERROR_CODES.COMPANY_REQUIRED, "companyId is required.");
+      throw new AppError(400, ERROR_CODES.COMPANY_REQUIRED, COMPANY_FIRST);
     }
     if (!isPositiveInt(requested)) {
       throw new AppError(
@@ -30,4 +34,4 @@ function requireCompanyId(user, requestedCompanyId) {
   return own;
 }
 
-module.exports = { requireCompanyId };
+module.exports = { requireCompanyId, COMPANY_FIRST };

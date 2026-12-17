@@ -27,9 +27,11 @@ function useActiveSection(ids) {
 }
 
 // The settings sections, in page order: { id, label, icon }. activity: t("activity.singular").
-export function settingsSections(activity, { isSuper = false } = {}) {
+// isSuper: the company picker comes first; hasCode: a company admin sees their sign-in code.
+export function settingsSections(activity, { isSuper = false, hasCode = false } = {}) {
   const links = [
     ...(isSuper ? [["#company", "Company", "domain"]] : []),
+    ...(!isSuper && hasCode ? [["#company-code", "Company code", "key"]] : []),
     ["#industry", "Industry & features", "factory"],
     ["#designations", "Designations", "badge"],
     ["#client-types", "Client types", "category"],

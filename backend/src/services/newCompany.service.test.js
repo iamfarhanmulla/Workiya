@@ -1,9 +1,7 @@
-jest.mock("../repositories/invite.repository");
 jest.mock("./companySetup.service");
 jest.mock("./invite.service");
 jest.mock("./companyModule.service");
 
-const inviteRepository = require("../repositories/invite.repository");
 const companySetupService = require("./companySetup.service");
 const inviteService = require("./invite.service");
 const companyModuleService = require("./companyModule.service");
@@ -19,7 +17,6 @@ const ADMIN = {
 describe("newCompany.checkNewCompany", () => {
   beforeEach(() => {
     jest.resetAllMocks();
-    inviteRepository.findEmailOwner.mockResolvedValue(null);
   });
 
   it("returns the admin's cleaned details", async () => {
@@ -31,7 +28,6 @@ describe("newCompany.checkNewCompany", () => {
 
     // Assert
     expect(admin).toEqual(ADMIN);
-    expect(inviteRepository.findEmailOwner).toHaveBeenCalledWith("meera@medilife.test");
   });
 
   it.each([
@@ -49,17 +45,16 @@ describe("newCompany.checkNewCompany", () => {
     expect(error.message).toMatch(message);
   });
 
-  it("refuses an admin email someone already uses", async () => {
-    // Arrange
-    inviteRepository.findEmailOwner.mockResolvedValue({ id: 9, pendingInvite: false });
+  it(
+    "accepts an admin email that another company already uses (unique per company only)",
+    async () => {
+      // Act
+      const admin = await checkNewCompany({ admin: ADMIN });
 
-    // Act
-    const error = await checkNewCompany({ admin: ADMIN }).catch((err) => err);
-
-    // Assert
-    expect(error)
-      .toMatchObject({ status: 409, message: "Someone already uses the admin's email." });
-  });
+      // Assert
+      expect(admin.email).toBe("meera@medilife.test");
+    },
+  );
 });
 
 describe("newCompany.setUp", () => {

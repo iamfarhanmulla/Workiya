@@ -107,14 +107,14 @@ function Footer({
 }
 
 function StepBody({
-  flow, companies, needsCompany, companyName, onDownloaded,
+  flow, companies, needsCompany, company, onDownloaded,
 }) {
   if (flow.step === "upload") {
     return <ImportUploadStep flow={flow} companies={companies} needsCompany={needsCompany} />;
   }
   if (flow.step === "check") return <ImportCheckStep flow={flow} />;
   if (flow.step === "working") return flow.progress ? <Progress progress={flow.progress} /> : null;
-  return <ImportDoneStep flow={flow} companyName={companyName} onDownloaded={onDownloaded} />;
+  return <ImportDoneStep flow={flow} company={company} onDownloaded={onDownloaded} />;
 }
 
 // "Import people from Excel" (admins). onFinished: reload the list behind the dialog.
@@ -152,7 +152,11 @@ export default function ImportModal({
         flow={flow}
         companies={companies}
         needsCompany={needsCompany}
-        companyName={company?.Name}
+        company={{
+          name: company?.Name,
+          // A company admin has no company list: their own code comes with them.
+          code: needsCompany ? company?.Key : user?.companyCode,
+        }}
         onDownloaded={() => setDownloaded(true)}
       />
     </Modal>

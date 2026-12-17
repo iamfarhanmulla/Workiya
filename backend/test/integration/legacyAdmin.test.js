@@ -1,5 +1,6 @@
 const { useTestDb, closeTestDb, seedBasics } = require("./helpers/testDb");
 const adminUsers = require("../../src/repositories/adminUser.repository");
+const identities = require("../../src/repositories/userIdentity.repository");
 const companies = require("../../src/repositories/company.repository");
 const passwordService = require("../../src/services/password.service");
 const { USERS } = require("../helpers/apiHarness");
@@ -132,14 +133,20 @@ describe("adminUser.repository manageable-user scoping", () => {
     });
 
     // Act
-    const inUse = await adminUsers.emailInUse("NEWBIE@globex.test");
+    const inUse = await identities.findTaken({ companyId: 2, email: "NEWBIE@globex.test" });
+    const inOtherCompany = await identities.findTaken({
+      companyId: 1, email: "newbie@globex.test",
+    });
+    const usernameAnyCase = await identities.findTaken({ companyId: 2, username: "NewBie" });
     const updated = await adminUsers.update(EMPLOYEE, USERS.superAdmin, id, {
       firstName: "Renamed", lastName: "Bie", displayName: "Renamed Bie", companyId: null,
     });
     const row = await adminUsers.findById(EMPLOYEE, USERS.admin, id);
 
     // Assert
-    expect(inUse).toBe(true);
+    expect(inUse).toEqual({ usernameTaken: false, emailTaken: true });
+    expect(inOtherCompany).toEqual({ usernameTaken: false, emailTaken: false });
+    expect(usernameAnyCase).toEqual({ usernameTaken: true, emailTaken: false });
     expect(updated).toBe(true);
     expect(row).toMatchObject({
       Id: id, FirstName: "Renamed", CompanyId: 2, ManagerId: null, IsActive: true,
@@ -167,7 +174,7 @@ describe("adminUser.repository manageable-user scoping", () => {
     });
     const after = await adminUsers.findById(USER, USERS.superAdmin, named);
     const bareRow = await adminUsers.findById(USER, USERS.superAdmin, bare);
-    const taken = adminUsers.insert({ ...base, email: "other@globex.test", username: "bare" });
+    const taken = adminUsers.insert({ ...base, email: "other@globex.test", username: "BARE" });
 
     // Assert
     expect(after).toMatchObject({
@@ -175,7 +182,7 @@ describe("adminUser.repository manageable-user scoping", () => {
     });
     expect(bareRow).toMatchObject({ DisplayName: "bare", FirstName: "", LastName: "" });
     await expect(taken).rejects.toMatchObject({
-      code: "23505", constraint: "ux_users_company_username",
+      code: "23505", constraint: "ux_users_company_username_ci",
     });
     expect(adminUsers.displayNameOf({ email: "x@y.in" })).toBe("x@y.in");
     expect(adminUsers.displayNameOf({ displayName: " Sam ", firstName: "S" })).toBe("Sam");

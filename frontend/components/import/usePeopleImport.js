@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api, getErrorMessage } from "@/lib/apiClient";
 import { readPeopleFile } from "@/lib/peopleSheet";
+import { rowProblem } from "@/components/people/takenErrors";
 
 export const CHUNK_ROWS = 25;
 export const ACCESS = Object.freeze({ INVITE: "INVITE", PASSWORDS: "PASSWORDS" });
@@ -59,8 +60,8 @@ async function sendAll(total, progress) {
 function summarizeOutcome(fileRows, checkRows, results) {
   const byRow = new Map(fileRows.map((r) => [r.row, r]));
   const problems = new Map(checkRows.filter((r) => r.status === "problem")
-    .map((r) => [r.row, r.problem]));
-  results.filter((r) => r.problem).forEach((r) => problems.set(r.row, r.problem));
+    .map((r) => [r.row, rowProblem(r)]));
+  results.filter((r) => rowProblem(r)).forEach((r) => problems.set(r.row, rowProblem(r)));
   const created = results.filter((r) => r.id).map((r) => ({ ...r, source: byRow.get(r.row) }));
   return {
     problems,
