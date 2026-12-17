@@ -20,6 +20,8 @@ const BY_HREF = {
   "/dashboard/accounts": { icon: "storefront", section: "field" },
   "/dashboard/territory": { icon: "map", section: "field" },
   "/dashboard/activities": { icon: "map-pin-check", section: "field" },
+  "/dashboard/team-today": { icon: "how_to_reg", section: "field" },
+  "/dashboard/daily-reports": { icon: "description", section: "field" },
   "/dashboard/reports": { icon: "bar_chart", section: "insights" },
   "/dashboard/settings": { icon: "settings", section: "company" },
   "/dashboard/billing": { icon: "credit_card", section: "company" },

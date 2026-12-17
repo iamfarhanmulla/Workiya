@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { LoadError, SkeletonRows } from "@/components/DataStates";
 import { useCan } from "@/hooks/useCan";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useHasModule } from "@/hooks/useHasModule";
 import { isOwnActivity } from "../activities/_components/activityConfig";
 import { useTodayActivities } from "./useDashboardData";
 import { byDue, nextUp } from "./employee/myDayStats";
@@ -16,6 +17,7 @@ import MyDayKpis from "./employee/MyDayKpis";
 import PlanToday from "./employee/PlanToday";
 import RecentReports from "./employee/RecentReports";
 import ComingUp from "./employee/ComingUp";
+import DayCard from "./day/DayCard";
 
 // Today's hero and plan list share one load of today's activities.
 function TodayBlocks({
@@ -38,6 +40,7 @@ function TodayBlocks({
 export default function MyDay({ t }) {
   const user = useCurrentUser();
   const can = useCan();
+  const hasModule = useHasModule();
   const today = useTodayActivities();
   const stats = useMyStats(user?.id);
   const recent = useMyRecentReports(user?.id);
@@ -60,6 +63,7 @@ export default function MyDay({ t }) {
         next={ready ? next : null}
         canAdd={can("VISITS", "ADD") && !user?.viewAs}
       />
+      {hasModule("DAILY_REPORTS") && <DayCard t={t} />}
       <div className="wk-myday-top">
         <TodayBlocks today={today} mine={mine} next={next} stats={stats} labels={labels} />
         <MyDayKpis stats={stats} labels={labels} />

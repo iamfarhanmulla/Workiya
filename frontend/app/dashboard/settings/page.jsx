@@ -2,6 +2,7 @@
 
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTerminology } from "@/hooks/useTerminology";
+import { useHasModule } from "@/hooks/useHasModule";
 import PageHeader from "@/components/PageHeader";
 import { EmptyState } from "@/components/DataStates";
 import { SETTINGS_ROLES } from "@/components/navConfig";
@@ -14,10 +15,13 @@ const CRUMBS = [{ label: "Company" }, { label: "Settings" }];
 export default function SettingsPage() {
   const user = useCurrentUser();
   const { t } = useTerminology();
+  const hasModule = useHasModule();
   const canEdit = SETTINGS_ROLES.includes(user?.roleCode);
   const activity = t("activity.singular");
   const sections = settingsSections(activity, {
-    isSuper: user?.roleCode === "SUPER_ADMIN", hasCode: Boolean(user?.companyCode),
+    isSuper: user?.roleCode === "SUPER_ADMIN",
+    hasCode: Boolean(user?.companyCode),
+    dayRules: hasModule("DAILY_REPORTS"),
   });
 
   return (

@@ -11,13 +11,17 @@ const EXPECTED_TABLES = [
   "account_assignments", "account_assignments_history", "accounts", "accounts_history",
   "activities", "activities_history", "activity_types", "announcement_dismissals",
   "announcements", "announcements_history", "area_assignments",
-  "area_assignments_history", "areas", "areas_history", "audit_logs", "branches",
+  "area_assignments_history", "areas", "areas_history", "attendance_rules",
+  "attendance_rules_history", "audit_logs", "branches",
   "client_categories", "client_types", "companies", "company_modules",
   "company_modules_history", "company_terminology",
-  "custom_field_definitions", "designations", "genders", "password_reset_codes",
+  "custom_field_definitions", "day_types", "day_types_history", "designations", "genders",
+  "password_reset_codes",
   "plan_modules", "plans", "plans_history", "refresh_tokens", "role_permissions",
   "role_permissions_history", "roles",
-  "schema_migrations", "submissions", "submissions_history", "users",
+  "schema_migrations", "submission_companions", "submissions", "submissions_history",
+  "travel_modes", "users", "work_day_areas", "work_day_companions", "work_day_missed_visits",
+  "work_days", "work_days_history",
 ];
 
 let db;

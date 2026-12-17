@@ -13,6 +13,8 @@ export const TERM_KEYS = [
   "branch.plural",
   "area.singular",
   "area.plural",
+  "dailyReport.singular",
+  "dailyReport.plural",
 ];
 
 export const DATA_TYPES = [

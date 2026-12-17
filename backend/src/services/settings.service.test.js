@@ -67,6 +67,8 @@ describe("settings.service terminology", () => {
       "branch.plural": "Branches",
       "area.singular": "Area",
       "area.plural": "Areas",
+      "dailyReport.singular": "Daily report",
+      "dailyReport.plural": "Daily reports",
     });
   });
 

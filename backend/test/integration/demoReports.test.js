@@ -1,10 +1,13 @@
 const { useTestDb, closeTestDb, seedBasics } = require("./helpers/testDb");
-const { runCompany } = require("../../scripts/seed-demo-reports");
+const { writeCompany } = require("../../scripts/seed-demo-data");
+const { loadCompany, loadTaken } = require("../../scripts/demo/load");
+const { buildDemoPlan } = require("../../scripts/demo/plan");
+const { removeDemoData } = require("../../scripts/demo/remove");
 const reportService = require("../../src/services/report.service");
 const { USERS } = require("../helpers/apiHarness");
 
+const HASH = { passwordHash: "x", passwordSalt: "", passwordIterations: 0 };
 let db;
-const out = jest.fn();
 
 beforeAll(async () => {
   db = await useTestDb();
@@ -15,10 +18,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  out.mockClear();
   await seedBasics();
-  await db.query(`INSERT INTO activity_types (company_id, code, name)
-    VALUES (2, 'DOCTOR_VISIT', 'Doctor Visit')`);
 });
 
 // "2026-12" -> "2026-11"
@@ -29,23 +29,29 @@ function previousMonth(month) {
 
 async function count(sql) {
   const { rows } = await db.query(sql);
-  return rows[0].total;
+  return Number(rows[0].total);
 }
 
-describe("seed-demo-reports", () => {
-  it("dry run writes nothing", async () => {
-    // Act
-    await runCompany(db, 2, 0, { confirmed: false, remove: false, out });
-
-    // Assert
-    expect(out.mock.calls[0][0]).toMatch(/would add 3 reps, 8 doctors/);
-    expect(await count("SELECT count(*) AS total FROM accounts")).toBe(0);
+async function seedGlobex(industry) {
+  const company = await loadCompany(db, 2);
+  const plan = buildDemoPlan({
+    companyId: 2,
+    companyKey: company.key,
+    industry,
+    features: { categories: false },
+    today: company.today,
+    nowMinutes: company.now_minutes,
+    taken: await loadTaken(db, 2),
   });
+  return db.withTransaction((tx) => writeCompany(tx, {
+    company, plan, hashes: { login: HASH, locked: HASH },
+  }));
+}
 
-  it("seeds data the coverage report shows, skips a second run and removes it all", async () => {
+describe("demo data against PostgreSQL", () => {
+  it("feeds the coverage report and --remove clears it all", async () => {
     // Act
-    await runCompany(db, 2, 0, { confirmed: true, remove: false, out });
-    await runCompany(db, 2, 0, { confirmed: true, remove: false, out });
+    const written = await seedGlobex("FIELD_SERVICE");
     const report = await reportService.coverage(USERS.admin, {});
     // Early in a month nearly every visit is still pending, so check done/missed on last month.
     const lastMonth = await reportService.coverage(USERS.admin, {
@@ -53,15 +59,13 @@ describe("seed-demo-reports", () => {
     });
 
     // Assert
-    expect(out.mock.calls[1][0]).toMatch(/already has demo data/);
-    expect(report.byRep).toHaveLength(3);
+    expect(written.people).toBeGreaterThan(0);
     expect(report.totals.target).toBeGreaterThan(0);
     expect(lastMonth.totals.completed + lastMonth.totals.missed).toBeGreaterThan(0);
-    expect(report.notVisited.length).toBeGreaterThan(0);
     expect(await count("SELECT count(*) AS total FROM submissions")).toBeGreaterThan(0);
 
     // Act
-    await runCompany(db, 2, 0, { confirmed: true, remove: true, out });
+    await db.withTransaction((tx) => removeDemoData(tx, 2));
 
     // Assert
     expect(await count("SELECT count(*) AS total FROM activities")).toBe(0);
@@ -69,11 +73,14 @@ describe("seed-demo-reports", () => {
     expect(await count("SELECT count(*) AS total FROM users WHERE remarks = 'DEMO_DATA'")).toBe(0);
   });
 
-  it("skips a company without a visit type", async () => {
+  it("replaces earlier demo data instead of adding a second copy", async () => {
     // Act
-    await runCompany(db, 1, 0, { confirmed: true, remove: false, out });
+    const first = await seedGlobex("PHARMA");
+    const second = await seedGlobex("PHARMA");
 
     // Assert
-    expect(out.mock.calls[0][0]).toMatch(/needs an active Manager\/Admin and a visit type/);
+    expect(second.removed).toBeTruthy();
+    expect(await count("SELECT count(*) AS total FROM accounts WHERE NOT is_deleted"))
+      .toBe(first.clients);
   });
 });

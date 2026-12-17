@@ -15,6 +15,15 @@ jest.mock("@/hooks/useCan", () => ({
   useCan: () => (moduleKey, action) => mockCanAdd && moduleKey === "VISITS" && action === "ADD",
 }));
 
+let mockModules = [];
+jest.mock("@/hooks/useHasModule", () => ({
+  useHasModule: () => (key) => mockModules.includes(key),
+}));
+jest.mock("./day/DayCard", () => {
+  const DayCard = () => <section aria-label="Day card" />;
+  return DayCard;
+});
+
 const LABELS = {
   "activity.singular": "Visit", "activity.plural": "Visits", "account.plural": "Doctors",
 };
@@ -104,6 +113,7 @@ describe("MyDay", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockCanAdd = false;
+    mockModules = [];
     jest.useFakeTimers({ now: NOW, doNotFake: REAL_TIMERS });
   });
 
@@ -223,6 +233,31 @@ describe("MyDay", () => {
     const link = screen.getByRole("link", { name: "New Visit" });
     expect(link).toHaveAttribute("href", "/dashboard/activities");
     await screen.findByRole("region", { name: "My plan today" });
+  });
+
+  it("shows the day card only when the company has daily reports", async () => {
+    // Arrange
+    mockApi();
+    mockModules = ["DAILY_REPORTS"];
+
+    // Act
+    renderMyDay();
+
+    // Assert
+    expect(screen.getByRole("region", { name: "Day card" })).toBeInTheDocument();
+    await screen.findByRole("region", { name: "My plan today" });
+  });
+
+  it("has no day card without the module", async () => {
+    // Arrange
+    mockApi();
+
+    // Act
+    renderMyDay();
+
+    // Assert
+    await screen.findByRole("region", { name: "My plan today" });
+    expect(screen.queryByRole("region", { name: "Day card" })).not.toBeInTheDocument();
   });
 
   it("has no create link by default", async () => {

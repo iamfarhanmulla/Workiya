@@ -24,7 +24,9 @@ describe("user.repository", () => {
     const sql = db.calls[0].text;
     expect(sql).toContain("u.failed_login_count, u.lockout_end_at");
     expect(sql).toContain("c.key AS company_key");
-    expect(sql).toContain("(lower(u.username) = lower(@login) OR u.email = @login)");
+    // The email is compared as citext, so any case matches.
+    expect(sql).toContain("lower(u.username) = lower(@login::text)");
+    expect(sql).toContain("u.email = (@login::text)::citext");
     expect(sql)
       .toContain("WHERE lower(lc.key) = @companyCode AND lc.is_active AND NOT lc.is_deleted");
     expect(sql).toContain("u.company_id = lc.id");

@@ -29,6 +29,8 @@ export default function useGeoCheckIn() {
       setCheckIn({
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
+        accuracyM: Number.isFinite(position.coords.accuracy)
+          ? Math.round(position.coords.accuracy) : null,
         at: new Date().toISOString(),
       });
       setLocating(false);

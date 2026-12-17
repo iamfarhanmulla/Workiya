@@ -9,6 +9,7 @@ import { byRep, summarize } from "./dashboardStats";
 import {
   REVIEW_PAGE_SIZE, TODAY_PAGE_SIZE, usePendingReviews, useStaffReports, useTodayActivities,
 } from "./useDashboardData";
+import DayCard from "./day/DayCard";
 import DashboardHeader from "./staff/DashboardHeader";
 import DashCard from "./staff/DashCard";
 import FieldTimeline, { TimelineLegend } from "./staff/FieldTimeline";
@@ -96,15 +97,7 @@ function TodayCards({ data, words, labels }) {
   );
 }
 
-// The Company Admin's and the Manager's dashboard: today's plan against the clock, KPI
-// cards, the field timeline, the review queue and today per person. The API scopes every
-// list (a Manager sees their team), so one component serves both roles.
-export default function StaffDashboard({ t, roleCode, firstName }) {
-  const showReports = useShowReports();
-  const today = useTodayActivities();
-  const reviews = usePendingReviews(true);
-  const reports = useStaffReports(showReports);
-  const manager = roleCode === "MANAGER";
+function dashWords(t, manager) {
   const words = {
     singular: t("activity.singular").toLowerCase(),
     plural: t("activity.plural").toLowerCase(),
@@ -114,6 +107,20 @@ export default function StaffDashboard({ t, roleCode, firstName }) {
     team: manager ? "Your team today" : `${t("rep.plural")} today`,
     rep: t("rep.singular"),
   };
+  return { words, labels };
+}
+
+// The Company Admin's and the Manager's dashboard: today's plan against the clock, KPI
+// cards, the field timeline, the review queue and today per person. The API scopes every
+// list (a Manager sees their team), so one component serves both roles.
+export default function StaffDashboard({ t, roleCode, firstName }) {
+  const hasModule = useHasModule();
+  const showReports = useShowReports();
+  const today = useTodayActivities();
+  const reviews = usePendingReviews(true);
+  const reports = useStaffReports(showReports);
+  const manager = roleCode === "MANAGER";
+  const { words, labels } = dashWords(t, manager);
   const reps = byRep(today.items);
   // People with work today; work nobody is assigned to is not a person.
   const people = reps.filter((r) => r.id !== "unassigned").length;
@@ -135,6 +142,8 @@ export default function StaffDashboard({ t, roleCode, firstName }) {
           </Link>
         )}
       </DashboardHeader>
+      {/* Managers do field work too, so they start, end and send their own day. */}
+      {manager && hasModule("DAILY_REPORTS") && <DayCard t={t} />}
       {today.failed && <LoadError what={`today's ${words.plural}`} onRetry={today.reload} />}
       {!today.failed && (
         <>

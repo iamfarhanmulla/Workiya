@@ -1,4 +1,5 @@
 const { MARK } = require("./load");
+const { removeWorkDays } = require("./removeWorkDays");
 
 // Deletes a company's demo data inside the caller's transaction: users tagged DEMO_DATA in
 // users.remarks and clients tagged in accounts.notes (also the ones the old
@@ -75,7 +76,7 @@ async function deleteBranchesAndType(tx, params, areas) {
   });
 }
 
-// Returns { users, clients, visits, reports } removed.
+// Returns { users, clients, visits, reports, workDays } removed.
 async function removeDemoData(tx, companyId) {
   const scope = { companyId, mark: MARK };
   const params = {
@@ -85,6 +86,7 @@ async function removeDemoData(tx, companyId) {
     clients: await ids(tx, `SELECT id FROM accounts
       WHERE company_id = @companyId AND notes = @mark`, scope),
   };
+  const workDays = await removeWorkDays(tx, params);
   const { visits, reports } = await deleteVisits(tx, params);
   await tx.query(`
     DELETE FROM account_assignments
@@ -95,7 +97,7 @@ async function removeDemoData(tx, companyId) {
   const users = await deletePeople(tx, params);
   await deleteBranchesAndType(tx, params, areas);
   return {
-    users, clients: clients.rowCount, visits, reports,
+    users, clients: clients.rowCount, visits, reports, workDays,
   };
 }
 

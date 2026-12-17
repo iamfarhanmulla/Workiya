@@ -65,19 +65,36 @@ describe("adding a company against PostgreSQL", () => {
     expect(sendSpy).toHaveBeenCalledWith(expect.objectContaining({ to: "meera@medilife.test" }));
   });
 
-  it("creates nothing when the admin's email is taken", async () => {
+  it("creates nothing when the company code is taken", async () => {
     // Arrange
     const res = mockResponse();
     const before = (await db.query("SELECT count(*)::int AS n FROM companies")).rows[0].n;
 
     // Act
     await companyController.create(createRequest({
-      name: "Copycat", admin: { firstName: "Eve", email: "eve@globex.test" },
+      name: "Copycat", key: "GLOBEX", admin: { firstName: "Cara", email: "cara@copycat.test" },
     }), res);
 
     // Assert
     expect(res.status).toHaveBeenCalledWith(409);
     expect((await db.query("SELECT count(*)::int AS n FROM companies")).rows[0].n).toBe(before);
+  });
+
+  it("lets the new Company Admin use an email another company already has", async () => {
+    // Arrange: emails only have to be unique within one company.
+    const res = mockResponse();
+
+    // Act
+    await companyController.create(createRequest({
+      name: "Initech", admin: { firstName: "Eve", email: "eve@globex.test" },
+    }), res);
+
+    // Assert
+    expect(res.status).toHaveBeenCalledWith(201);
+    const { rows } = await db.query(
+      "SELECT count(*)::int AS n FROM users WHERE email = 'eve@globex.test' AND NOT is_deleted",
+    );
+    expect(rows[0].n).toBe(2);
   });
 });
 

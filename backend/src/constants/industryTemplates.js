@@ -26,6 +26,8 @@ const PHARMA = {
     "branch.plural": "HQs",
     "area.singular": "Area",
     "area.plural": "Areas",
+    "dailyReport.singular": "DCR",
+    "dailyReport.plural": "DCRs",
   },
   designations: [
     ["Sr. RSM", "MANAGER"], ["RSM", "MANAGER"], ["Sr. ASM", "MANAGER"], ["ASM", "MANAGER"],

@@ -3,6 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { api } from "@/lib/apiClient";
 import SubmitReportModal from "./SubmitReportModal";
 
+let mockModules = [];
+jest.mock("@/hooks/useHasModule", () => ({
+  useHasModule: () => (key) => mockModules.includes(key),
+}));
+jest.mock("@/lib/workDays", () => ({
+  getCompanions: jest.fn(async () => [{ id: 9, name: "Sanjay Patil", designation: "ASM" }]),
+}));
+
 jest.mock("@/lib/apiClient", () => ({
   api: { post: jest.fn() },
   getErrorMessage: (err, fallback) => err?.response?.data?.message || fallback,
@@ -51,6 +59,33 @@ async function fillAndSubmit(user, photoUrl) {
 describe("SubmitReportModal", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockModules = [];
+  });
+
+  it("sends who came along when the company has daily reports", async () => {
+    // Arrange
+    mockModules = ["DAILY_REPORTS"];
+    api.post.mockResolvedValue({ data: { data: {} } });
+    const user = userEvent.setup();
+    renderModal();
+    await screen.findByRole("option", { name: "Sanjay Patil · ASM" });
+
+    // Act
+    await user.selectOptions(screen.getByLabelText("Who came with you?"), "9");
+    await fillAndSubmit(user, "/uploads/photo.jpg");
+
+    // Assert
+    expect(api.post).toHaveBeenCalledWith("/activities/5/submissions", expect.objectContaining({
+      companionIds: [9],
+    }));
+  });
+
+  it("leaves the companion picker out without daily reports", () => {
+    // Arrange / Act
+    renderModal();
+
+    // Assert
+    expect(screen.queryByLabelText("Who came with you?")).not.toBeInTheDocument();
   });
 
   it("reads the activity company's type and fields", () => {

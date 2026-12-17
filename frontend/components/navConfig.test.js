@@ -13,7 +13,7 @@ describe("buildNav", () => {
     // Assert
     expect(labels(nav)).toEqual([
       "Dashboard", "Companies", "People", "T:account.plural", "Territory",
-      "T:activity.plural", "Attendance", "Reports",
+      "T:activity.plural", "Team today", "T:dailyReport.plural", "Attendance", "Reports",
     ]);
     expect(nav.find((e) => e.label === "People").items.map((i) => i.href)).toEqual([
       "/dashboard/users", "/dashboard/managers", "/dashboard/employees", "/dashboard/team",
@@ -46,7 +46,9 @@ describe("buildNav", () => {
 
     // Assert
     expect(labels(nav))
-      .toEqual(["Dashboard", "T:account.plural", "T:activity.plural", "Attendance"]);
+      .toEqual([
+        "Dashboard", "T:account.plural", "T:activity.plural", "T:dailyReport.plural", "Attendance",
+      ]);
   });
 
   it("adds Territory and Team structure for an ADMIN when the company uses them", () => {
@@ -56,7 +58,7 @@ describe("buildNav", () => {
     // Assert
     expect(labels(nav)).toEqual([
       "Dashboard", "People", "T:account.plural", "Territory", "T:activity.plural",
-      "Attendance", "Reports",
+      "Team today", "T:dailyReport.plural", "Attendance", "Reports",
     ]);
     expect(nav.find((e) => e.label === "Territory").href).toBe("/dashboard/territory");
     expect(nav.find((e) => e.label === "People").items.at(-1))
@@ -122,6 +124,32 @@ describe("buildNav", () => {
     // Assert
     expect(nav.find((e) => e.label === "Attendance").items)
       .toEqual([{ label: "Attendance", href: "/dashboard/attendance" }]);
+  });
+
+  it("gives an EMPLOYEE their daily reports and attendance when the modules are on", () => {
+    // Arrange / Act
+    const nav = buildNav(t, "EMPLOYEE", {}, ["DAILY_REPORTS", "ATTENDANCE", "LEAVES"]);
+
+    // Assert
+    expect(nav.find((e) => e.href === "/dashboard/daily-reports").label)
+      .toBe("T:dailyReport.plural");
+    expect(labels(nav)).not.toContain("Team today");
+    expect(nav.find((e) => e.label === "Attendance").items.map((i) => i.href))
+      .toEqual(["/dashboard/attendance", "/dashboard/leaves"]);
+  });
+
+  it("gives a MANAGER Team today and Daily reports only with the module and access", () => {
+    // Arrange
+    const allowed = new Set(["DAILY_REPORTS.VIEW"]);
+    const can = (key, action) => allowed.has(`${key}.${action}`);
+
+    // Act
+    const withAccess = buildNav(t, "MANAGER", {}, ["DAILY_REPORTS", "ATTENDANCE"], can);
+    const noModule = buildNav(t, "MANAGER", {}, ["ATTENDANCE"], can);
+
+    // Assert
+    expect(labels(withAccess)).toEqual(["Dashboard", "Team today", "T:dailyReport.plural"]);
+    expect(labels(noModule)).toEqual(["Dashboard"]);
   });
 
   it("needs both the territory feature and the Territory module", () => {

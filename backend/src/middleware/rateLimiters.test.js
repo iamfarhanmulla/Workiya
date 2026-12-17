@@ -135,4 +135,15 @@ describe("loginKey", () => {
     // Assert
     expect(key).toMatch(/\|globex\|a@b\.com$/);
   });
+
+  it("keys a request without a parsed body by IP only", () => {
+    // Arrange
+    const req = { ip: "10.0.0.1" };
+
+    // Act
+    const key = loginKey(req);
+
+    // Assert
+    expect(key).toMatch(/\|\|$/);
+  });
 });

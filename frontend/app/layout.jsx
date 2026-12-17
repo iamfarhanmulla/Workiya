@@ -25,6 +25,8 @@ import "./styles/pages-companies.css";
 import "./styles/pages-control.css";
 import "./styles/pages-field.css";
 import "./styles/pages-org.css";
+import "./styles/pages-daily.css";
+import "./styles/day-rep.css";
 import ReduxProvider from "@/components/ReduxProvider";
 import EARLY_SCRIPT from "@/lib/earlyScript";
 

@@ -2,7 +2,8 @@ const { mockDb, rows, affected } = require("../../test/helpers/mockDb");
 const { removeDemoData } = require("./remove");
 
 // Runs removeDemoData inside the fake's transaction with these answers, in query order:
-// demo users, demo clients, their visits, deleted reports, then the rest.
+// demo users, demo clients, their work days (and links), their visits, deleted reports, then
+// the rest.
 async function removeWith(answers) {
   const db = mockDb(answers);
   const result = await db.withTransaction((tx) => removeDemoData(tx, 4));
@@ -12,6 +13,13 @@ async function removeWith(answers) {
 const BASE = [
   rows({ id: 11 }, { id: 12 }), // demo users
   rows({ id: 21 }), // demo clients
+  rows({ id: 51 }, { id: 52 }), // their work days
+  affected(1), // reasons for planned visits not done
+  affected(2), // work day areas
+  affected(0), // work day companions
+  affected(1), // visit companions
+  affected(0), // reviewer / unlock pointers on real days cleared
+  affected(2), // work days deleted
   rows({ id: 31 }, { id: 32 }, { id: 33 }), // their visits
   affected(2), // reports deleted
   affected(0), // reviewer pointers cleared
@@ -45,11 +53,13 @@ describe("removeDemoData", () => {
 
     // Assert
     expect(result).toEqual({
-      users: 2, clients: 1, visits: 3, reports: 2,
+      users: 2, clients: 1, visits: 3, reports: 2, workDays: 2,
     });
     const order = db.statements().map((call) => call.text.match(/^\s*(DELETE FROM|UPDATE) (\w+)/))
       .filter(Boolean).map((m) => `${m[1].split(" ")[0]} ${m[2]}`);
     expect(order).toEqual([
+      "DELETE work_day_missed_visits", "DELETE work_day_areas", "DELETE work_day_companions",
+      "DELETE submission_companions", "UPDATE work_days", "DELETE work_days",
       "DELETE submissions", "UPDATE submissions", "DELETE activities",
       "DELETE account_assignments", "DELETE area_assignments", "DELETE accounts",
       "UPDATE users", "DELETE refresh_tokens", "DELETE password_reset_codes",
@@ -91,7 +101,7 @@ describe("removeDemoData", () => {
 
     // Assert
     expect(result).toEqual({
-      users: 0, clients: 0, visits: 0, reports: 0,
+      users: 0, clients: 0, visits: 0, reports: 0, workDays: 0,
     });
   });
 });

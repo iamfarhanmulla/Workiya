@@ -34,6 +34,8 @@ const LABELS = {
   "branch.plural": "HQs",
   "area.singular": "Area",
   "area.plural": "Areas",
+  "dailyReport.singular": "DCR",
+  "dailyReport.plural": "DCRs",
 };
 
 jest.mock("@/hooks/useTerminology", () => ({
@@ -184,6 +186,21 @@ describe("SettingsPage — Fields & Labels", () => {
     expect(Object.keys(body.labels).sort()).toEqual(Object.keys(LABELS).sort());
     expect(body.labels["account.singular"]).toBe("Clinic");
     expect(await screen.findByText("Labels saved.")).toBeInTheDocument();
+  });
+
+  it("starts the daily report labels from the defaults when the server has none", async () => {
+    // Arrange
+    const { "dailyReport.singular": one, "dailyReport.plural": many, ...older } = LABELS;
+    api.get.mockImplementation((url) => (url === "/settings/terminology"
+      ? wrap(older) : wrap([])));
+
+    // Act
+    renderAs("ADMIN");
+
+    // Assert
+    expect(await screen.findByDisplayValue("Daily report")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Daily reports")).toBeInTheDocument();
+    expect([one, many]).toEqual(["DCR", "DCRs"]);
   });
 
   it("blocks saving when a label is empty", async () => {
