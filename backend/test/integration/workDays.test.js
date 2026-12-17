@@ -271,3 +271,87 @@ describe("rules and visit companions", () => {
     expect(wrong.status).toBeGreaterThanOrEqual(400);
   });
 });
+
+describe("attendance start, all of one's days, km so far and custom leave types", () => {
+  // A sent, approved field day `daysAgo` days before the company's today.
+  async function pastDay(daysAgo) {
+    const { rows } = await db.query(`
+      INSERT INTO work_days (company_id, user_id, work_date, day_type_id, status, started_at,
+        ended_at, submitted_at)
+      SELECT 2, 30, t.d, @typeId, 'APPROVED', (t.d + time '09:00') AT TIME ZONE 'Asia/Kolkata',
+        (t.d + time '18:00') AT TIME ZONE 'Asia/Kolkata', (t.d + time '18:10') AT TIME ZONE 'Asia/Kolkata'
+      FROM (SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date - @daysAgo::int AS d) t
+      RETURNING id, to_char(work_date, 'YYYY-MM-DD') AS date`, { typeId: await fieldTypeId(), daysAgo });
+    return rows[0];
+  }
+
+  it("leaves dates before the first daily report or before joining blank", async () => {
+    // Arrange (the employee joined long ago; the manager joined today)
+    await workDayService.getToday(USERS.employee);
+    await db.query("UPDATE users SET created_at = now() - interval '400 days' WHERE id = 30");
+    const first = await pastDay(3);
+
+    // Act
+    const sheet = await attendanceService.teamMonth(USERS.admin, { month: first.date.slice(0, 7) });
+
+    // Assert
+    const marksOf = (id) => sheet.rows.find((r) => r.user.id === id).marks;
+    const mine = marksOf(30);
+    expect(mine.find((m) => m.date === first.date).mark).toBe("P");
+    mine.filter((m) => m.date < first.date).forEach((m) => expect(m.mark).toBeNull());
+    const counted = sheet.dates.filter((d) => d.date > first.date && !d.future && !d.today && !d.weekOff);
+    counted.forEach((d) => expect(mine.find((m) => m.date === d.date).mark).toBe("A"));
+    marksOf(20).filter((m) => m.mark !== null).forEach((m) => expect(["WO", "TODAY"]).toContain(m.mark));
+    expect(marksOf(20).some((m) => m.mark === "A")).toBe(false);
+  });
+
+  it("lists all of one's days across months, newest first, when no month is given", async () => {
+    // Arrange
+    await workDayService.getToday(USERS.employee);
+    const old = await pastDay(45);
+    const recent = await pastDay(2);
+
+    // Act
+    const all = await workDayReadService.listMine(USERS.employee, { page: 1, pageSize: 15 });
+    const oneMonth = await workDayReadService.listMine(USERS.employee, { month: old.date.slice(0, 7), page: 1, pageSize: 15 });
+
+    // Assert
+    expect(all.items.map((d) => d.id)).toEqual([recent.id, old.id]);
+    expect(all.total).toBe(2);
+    expect(oneMonth.items.map((d) => d.id)).toContain(old.id);
+    if (recent.date.slice(0, 7) !== old.date.slice(0, 7)) expect(oneMonth.items.map((d) => d.id)).not.toContain(recent.id);
+  });
+
+  it("shows an open day's km so far, worked out from the start and the visits", async () => {
+    // Arrange
+    await workDayService.getToday(USERS.employee);
+    const day = await workDayService.start(ctxOf(USERS.employee), { dayTypeId: await fieldTypeId(), ...HOME });
+    const planned = await plannedVisitToday(refs.alpha);
+    await reportVisit(planned, { latitude: 19.1, longitude: 72.88 });
+
+    // Act
+    const detail = await workDayReadService.getDetail(USERS.employee, day.id);
+    const today = await workDayService.getToday(USERS.employee);
+
+    // Assert
+    expect(detail.status).toBe("IN_PROGRESS");
+    expect(detail.kmAuto).toBeGreaterThan(2);
+    expect(detail.km).toBe(detail.kmAuto);
+    expect(today.day.kmAuto).toBe(detail.kmAuto);
+    expect(today.kmSoFar).toBe(detail.kmAuto);
+  });
+
+  it("sends a custom leave type set to need location without one", async () => {
+    // Arrange
+    await workDayService.getToday(USERS.employee);
+    const { rows } = await db.query(`
+      INSERT INTO day_types (company_id, name, icon, counts_as, visits_expected, location_needed, shown_to_reps, sort_order)
+      VALUES (2, 'Comp off', 'beach_access', 'LEAVE', true, true, true, 9) RETURNING id`);
+
+    // Act
+    const day = await workDayService.start(ctxOf(USERS.employee), { dayTypeId: rows[0].id });
+
+    // Assert
+    expect(day).toMatchObject({ status: "SUBMITTED", dayType: { name: "Comp off", countsAs: "LEAVE" } });
+  });
+});

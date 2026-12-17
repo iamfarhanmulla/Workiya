@@ -103,12 +103,13 @@ const DAY = {
       companions: [],
     },
   ],
+  // Oldest first, as the API sends it.
   history: [
     {
-      event: "SENT", at: "2026-12-16T13:12:00Z", by: PRIYA, note: null,
+      event: "STARTED", at: "2026-12-16T03:42:00Z", by: PRIYA, note: null,
     },
     {
-      event: "STARTED", at: "2026-12-16T03:42:00Z", by: PRIYA, note: null,
+      event: "SENT", at: "2026-12-16T13:12:00Z", by: PRIYA, note: null,
     },
   ],
 };
@@ -143,7 +144,7 @@ describe("DailyReportPage for a reviewer", () => {
     expect(screen.getByText(/checked in 3.8 km/)).toBeInTheDocument();
     const gupta = within(screen.getByText("Dr. Prakash Gupta").closest("tr"));
     expect(gupta.getByText("3.8 km from saved")).toBeInTheDocument();
-    expect(gupta.getByText("Doctor · B · with Sanjay Patil")).toBeInTheDocument();
+    expect(gupta.getByText("Doctor · B · Kalyan West · with Sanjay Patil")).toBeInTheDocument();
     const pawar = within(screen.getByText("Dr. Sunil Pawar").closest("tr"));
     expect(pawar.getByText("Not done")).toBeInTheDocument();
     expect(pawar.getByText("Doctor not available")).toBeInTheDocument();
@@ -151,6 +152,10 @@ describe("DailyReportPage for a reviewer", () => {
     expect(screen.getByText("Sanjay Patil (ASM)")).toBeInTheDocument();
     expect(screen.getByText("At HQ")).toBeInTheDocument();
     expect(screen.getByText("Sent for review by Priya Deshmukh")).toBeInTheDocument();
+    const steps = within(screen.getByRole("region", { name: "History" })).getAllByRole("listitem");
+    expect(steps.map((li) => li.textContent)).toEqual([
+      expect.stringContaining("Sent for review"), expect.stringContaining("Day started"),
+    ]);
     expect(screen.queryByRole("group", { name: "Other reports" })).not.toBeInTheDocument();
   });
 

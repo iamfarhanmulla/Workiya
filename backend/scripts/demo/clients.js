@@ -5,12 +5,14 @@ const { fieldValues } = require("./fieldValues");
 
 // Builds the demo clients of one company from its industry template: the template's client
 // types (the first type is the most common), their categories (higher tiers are rarer) and
-// custom fields. Each rep gets enough clients for about 14-18 planned visits a month, placed
-// in the rep's branch city and area.
+// custom fields. Each rep gets enough clients for about 110-140 planned visits a month (4-6 a
+// working day, like a real field day), placed in the rep's branch city and area.
 
-const MIN_PER_REP = 6;
-const MAX_PER_REP = 14;
-const FALLBACK_VISITS = [1, 2];
+const MIN_PER_REP = 30;
+const MAX_PER_REP = 110;
+const MONTHLY_VISITS = [110, 140];
+// Visits a month of a client without a category.
+const FALLBACK_VISITS = [2, 3, 4];
 
 function typeWeights(types) {
   return types.map((_, i) => 1 / (i + 1) ** 1.5);
@@ -93,7 +95,7 @@ function buildClients(dice, ctx, reps) {
   const state = { ...ctx, used: new Set() };
   const clients = [];
   reps.forEach((rep) => {
-    const target = dice.int(14, 18);
+    const target = dice.int(...MONTHLY_VISITS);
     let visits = 0;
     let count = 0;
     while (count < MAX_PER_REP && (count < MIN_PER_REP || visits < target)) {
@@ -106,4 +108,6 @@ function buildClients(dice, ctx, reps) {
   return clients;
 }
 
-module.exports = { buildClients, typeWeights, namePatterns };
+module.exports = {
+  buildClients, typeWeights, namePatterns, MIN_PER_REP, MAX_PER_REP,
+};

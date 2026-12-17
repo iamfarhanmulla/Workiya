@@ -9,7 +9,7 @@ const audit = require("./audit.service");
 const { dayContext, viewOf } = require("./dayContext");
 const { requireCompanyId } = require("./companyContext");
 const { isLocked, isPendingPast } = require("./dayStatus");
-const { dayKm } = require("./dayKm");
+const { dayKm, withLiveKm } = require("./dayKm");
 const { toWorkDayDto, dayFacts } = require("./dto/workDay.dto");
 const { dayError, invalid } = require("./dayErrors");
 const { isUniqueViolation } = require("../repositories/sqlErrors");
@@ -54,7 +54,7 @@ async function getToday(user) {
     rules: ctx.rules,
     dayTypes: catalog.dayTypes.filter((t) => t.shownToReps),
     travelModes: catalog.travelModes,
-    day: dayRow ? toWorkDayDto(dayRow, view) : null,
+    day: dayRow ? toWorkDayDto(withLiveKm(dayRow, points, ctx.rules.kmAuto), view) : null,
     pending: pendingRows.map((row) => toWorkDayDto(row, view)),
     plan: toPlan(planRows),
     kmSoFar: kmSoFar(dayRow, points),
@@ -90,7 +90,7 @@ async function checkedDayType(companyId, body) {
 }
 
 // Refuses a second start, a start while an earlier day waits to be sent, and a start without
-// location when the day type needs it.
+// location when the day type needs it (leave and holiday types never need one).
 async function assertCanStart(ctx, userId, type, body) {
   const existing = await workDayRepository.findByUserDate(
     ctx.companyId,
@@ -112,7 +112,8 @@ async function assertCanStart(ctx, userId, type, body) {
   }
   const hasPoint = body.latitude !== undefined && body.latitude !== null
     && body.longitude !== undefined && body.longitude !== null;
-  if (type.location_needed && ctx.rules.locationRequired && !hasPoint) {
+  const working = type.counts_as === COUNTS_AS.PRESENT;
+  if (working && type.location_needed && ctx.rules.locationRequired && !hasPoint) {
     throw dayError("LOCATION_REQUIRED");
   }
 }

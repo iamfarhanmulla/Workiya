@@ -3,7 +3,7 @@ const { dayContext } = require("./dayContext");
 const { requireCompanyId } = require("./companyContext");
 const { peopleScope, othersSql } = require("./dayAccess");
 const {
-  MARKS, markFor, monthColumns, totalsOf,
+  MARKS, markFor, monthColumns, totalsOf, countsFrom,
 } = require("./attendanceMarks");
 
 // Attendance sheets worked out from work days: a reviewer's team month and one's own month.
@@ -25,24 +25,33 @@ function toFacts(row) {
   };
 }
 
-function marksOf(userId, columns, dayRows, ctx) {
-  const byDate = new Map(dayRows.filter((d) => d.user_id === userId)
+// data: monthData(). Dates before the company's first work day or the person's join date
+// have no mark (they are not absences).
+function marksOf(userId, data) {
+  const byDate = new Map(data.days.filter((d) => d.user_id === userId)
     .map((d) => [d.work_date, toFacts(d)]));
-  return columns.map((col) => markFor(col.date, byDate.get(col.date) || null, ctx));
+  const { trackingStart, joinedOn } = data.starts;
+  const ctx = {
+    ...data.ctx, countsFrom: countsFrom(trackingStart, joinedOn.get(userId), data.ctx.today),
+  };
+  return data.columns.map((col) => markFor(col.date, byDate.get(col.date) || null, ctx));
 }
 
 async function monthData(companyId, userIds, month) {
   const ctx = await dayContext(companyId);
   const sheetMonth = month || ctx.today.slice(0, 7);
   const columns = monthColumns(sheetMonth, ctx);
-  const days = await teamTodayRepository.daysBetween(
-    companyId,
-    userIds,
-    columns[0].date,
-    columns[columns.length - 1].date,
-  );
+  const [days, starts] = await Promise.all([
+    teamTodayRepository.daysBetween(
+      companyId,
+      userIds,
+      columns[0].date,
+      columns[columns.length - 1].date,
+    ),
+    teamTodayRepository.countingStarts(companyId, userIds),
+  ]);
   return {
-    ctx, month: sheetMonth, columns, days,
+    ctx, month: sheetMonth, columns, days, starts,
   };
 }
 
@@ -61,10 +70,12 @@ function attendancePct(rows, workingDates) {
   return expected === 0 ? null : Math.round((worked / expected) * 100);
 }
 
-function kpisOf(rows, columns, today) {
+// trackingStart: the company's first work day (null: none yet, so only today counts).
+function kpisOf(rows, columns, today, trackingStart = null) {
   const todayMarks = rows.map((row) => row.marks.find((m) => m.date === today)).filter(Boolean);
   const todayColumn = columns.find((c) => c.today);
-  const workingDates = new Set(columns.filter((c) => !c.weekOff && !c.future)
+  const from = trackingStart || today;
+  const workingDates = new Set(columns.filter((c) => !c.weekOff && !c.future && c.date >= from)
     .map((c) => c.date));
   const allMarks = rows.flatMap((row) => row.marks);
   return {
@@ -93,14 +104,14 @@ async function teamMonth(user, query) {
   });
   const data = await monthData(companyId, people.map((p) => p.user_id), query.month);
   const rows = people.map((person) => {
-    const marks = marksOf(person.user_id, data.columns, data.days, data.ctx);
+    const marks = marksOf(person.user_id, data);
     return { user: person.user_json, marks, totals: totalsOf(marks) };
   });
   return {
     month: data.month,
     dates: data.columns,
     rows,
-    kpis: kpisOf(rows, data.columns, data.ctx.today),
+    kpis: kpisOf(rows, data.columns, data.ctx.today, data.starts.trackingStart),
   };
 }
 
@@ -108,7 +119,7 @@ async function teamMonth(user, query) {
 async function myMonth(user, query) {
   const companyId = requireCompanyId(user);
   const data = await monthData(companyId, [user.id], query.month);
-  const marks = marksOf(user.id, data.columns, data.days, data.ctx);
+  const marks = marksOf(user.id, data);
   return {
     month: data.month, dates: data.columns, marks, totals: totalsOf(marks),
   };

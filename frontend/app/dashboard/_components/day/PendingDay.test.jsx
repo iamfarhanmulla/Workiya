@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { RULES, workDay } from "@/test-utils/workDayFixtures";
-import PendingDay from "./PendingDay";
+import PendingDay, { LockedDays } from "./PendingDay";
 
 const LABELS = { activity: "Visit", activities: "Visits" };
 
@@ -23,5 +23,24 @@ describe("PendingDay", () => {
     expect(screen.getByText("Waiting to be sent")).toBeInTheDocument();
     expect(screen.getByText(/locked · ask your manager to unlock it/)).toBeInTheDocument();
     expect(screen.queryByText(/You can start today/)).not.toBeInTheDocument();
+  });
+});
+
+describe("LockedDays", () => {
+  it("lists several locked days without a send button", () => {
+    // Arrange
+    const days = [
+      workDay({ id: 39, date: "2026-12-12", locked: true }),
+      workDay({ id: 38, date: "2026-12-11", locked: true }),
+    ];
+
+    // Act
+    render(<LockedDays days={days} />);
+
+    // Assert
+    expect(screen.getByText("2 days weren't sent")).toBeInTheDocument();
+    expect(screen.getByText(/Your manager can unlock them/)).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });

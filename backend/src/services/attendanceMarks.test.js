@@ -1,6 +1,6 @@
 /* eslint-disable @stylistic/max-len -- readable one-line fixture rows and test names */
 const {
-  MARKS, isWeekOff, markFor, monthColumns, totalsOf, startMinutes,
+  MARKS, isWeekOff, markFor, monthColumns, totalsOf, startMinutes, countsFrom,
 } = require("./attendanceMarks");
 const { DEFAULT_RULES } = require("../constants/dayRules");
 
@@ -111,5 +111,26 @@ describe("attendance marks", () => {
     expect(startMinutes(sentDay("2026-12-15", 1), "Asia/Kolkata")).toBe(540);
     expect(startMinutes(null, "Asia/Kolkata")).toBeNull();
     expect(isWeekOff("2026-12-13", {})).toBe(false);
+  });
+
+  it.each([
+    ["the company's first day when the person joined earlier", "2026-12-10", "2026-01-05", "2026-12-10"],
+    ["the join date when the person joined later", "2026-12-10", "2026-12-14", "2026-12-14"],
+    ["today when the company has no day yet", null, "2026-01-05", TODAY],
+    ["the company's first day when the join date is unknown", "2026-12-10", undefined, "2026-12-10"],
+  ])("counts missing days from %s", (_name, trackingStart, joinedOn, expected) => {
+    // Act / Assert
+    expect(countsFrom(trackingStart, joinedOn, TODAY)).toBe(expected);
+  });
+
+  it("leaves a date before counting starts blank, but still marks a day sent on it", () => {
+    // Arrange
+    const ctx = { ...CTX, countsFrom: "2026-12-14" };
+
+    // Act / Assert
+    expect(markFor("2026-12-11", null, ctx).mark).toBeNull();
+    expect(markFor("2026-12-13", null, ctx).mark).toBeNull();
+    expect(markFor("2026-12-14", null, ctx).mark).toBe(MARKS.ABSENT);
+    expect(markFor("2026-12-11", sentDay("2026-12-11", 8), ctx).mark).toBe(MARKS.PRESENT);
   });
 });

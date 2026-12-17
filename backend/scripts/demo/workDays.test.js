@@ -3,6 +3,7 @@ const { buildDemoPlan, summarize, describePlan } = require("./plan");
 const { workDates, SENT_BACK_NOTE } = require("./workDays");
 const { insertWorkDays, dayRows } = require("./insertWorkDays");
 const { mockDb, rows } = require("../../test/helpers/mockDb");
+const { dayKm } = require("../../src/services/dayKm");
 
 const TODAY = "2026-12-17"; // a Thursday
 const affected0 = () => ({ rows: [], rowCount: 0 });
@@ -67,6 +68,32 @@ describe("demo work days", () => {
     expect(past.filter((d) => d.type === "LEAVE")).toHaveLength(2);
     expect(past.filter((d) => d.date >= "2026-12-15").every((d) => ["SUBMITTED", "AUTO_CLOSED"].includes(d.status))).toBe(true);
     expect(past.filter((d) => d.date < "2026-12-12" && d.type === "FIELD").every((d) => ["APPROVED", "SENT_BACK"].includes(d.status))).toBe(true);
+  });
+
+  it("starts each field day before its first visit and ends it after its last", () => {
+    // Act
+    const { workDays, visits } = planAt(780);
+
+    // Assert
+    workDays.filter((d) => d.type === "FIELD" && d.date < TODAY && !d.autoClosed).forEach((d) => {
+      const done = visits.filter((v) => v.repKey === d.repKey && v.date === d.date && v.status === "Completed");
+      done.forEach((v) => {
+        expect(d.startMinutes).toBeLessThan(v.slot);
+        expect(d.endMinutes).toBeGreaterThan(v.slot + v.minutes);
+      });
+    });
+  });
+
+  it("works km out from all of the day's visit points, start to end", () => {
+    // Act
+    const { workDays, visits, clients } = planAt(780);
+
+    // Assert
+    const day = workDays.find((d) => d.type === "FIELD" && d.status === "APPROVED" && d.kmReported === null);
+    const points = visits.filter((v) => v.repKey === day.repKey && v.date === day.date && v.status === "Completed")
+      .map((v) => ({ at: v.slot, latitude: clients[v.clientKey].latitude, longitude: clients[v.clientKey].longitude }));
+    expect(points.length).toBeGreaterThanOrEqual(2);
+    expect(day.kmAuto).toBe(dayKm(day.start, points, day.end));
   });
 
   it("works km out from the visit points and edits a few by hand; some days have a companion", () => {

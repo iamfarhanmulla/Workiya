@@ -78,6 +78,14 @@ export const HISTORY = Object.freeze({
   UNLOCKED: { label: "Unlocked", icon: "lock_open" },
 });
 
+// The API sends the history oldest first; the card shows it newest first (the latest step on
+// top). Steps at the same time keep their order reversed (sent above ended).
+export function newestFirst(history = []) {
+  return history.map((h, i) => ({ h, i }))
+    .sort((a, b) => (new Date(b.h.at) - new Date(a.h.at)) || b.i - a.i)
+    .map(({ h }) => h);
+}
+
 export const STAY = Object.freeze({ HQ: "At HQ", OUTSTATION: "Outstation" });
 
 // The link a person uses to fix, edit or send their own report, or null.

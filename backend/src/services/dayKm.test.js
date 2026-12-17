@@ -1,5 +1,5 @@
 const {
-  kmFromPoints, dayKm, shownKm, kmEdited, roundKm,
+  kmFromPoints, dayKm, shownKm, kmEdited, roundKm, withLiveKm,
 } = require("./dayKm");
 
 // About 1.11 km per 0.01 degree of latitude.
@@ -50,5 +50,30 @@ describe("dayKm", () => {
     expect(kmEdited(10, null)).toBe(false);
     expect(kmEdited(null, 12)).toBe(false);
     expect(roundKm(1.26)).toBe(1.3);
+  });
+
+  it("fills an open day's km from its start and visits so far, not other days", () => {
+    // Arrange
+    const open = {
+      status: "IN_PROGRESS",
+      start_latitude: A.latitude,
+      start_longitude: A.longitude,
+      km_auto: null,
+    };
+    const points = [{ at: "2026-12-17T06:00:00Z", ...B }];
+    const ended = { ...open, status: "SUBMITTED", km_auto: 9.9 };
+
+    // Act
+    const live = withLiveKm(open, points);
+    const off = withLiveKm(open, points, false);
+    const kept = withLiveKm(ended, points);
+
+    // Assert
+    expect(live.km_auto).toBe(dayKm(A, points, null));
+    expect(live.km_auto).toBeGreaterThan(0);
+    expect(open.km_auto).toBeNull();
+    expect(off).toBe(open);
+    expect(kept).toBe(ended);
+    expect(withLiveKm(null, points)).toBeNull();
   });
 });

@@ -26,12 +26,18 @@ function bothOrNeither(body, ctx) {
   }
 }
 
+// Accuracy in metres. Desktop browsers place by IP and can report hundreds of km: a very
+// large value is kept as the largest one stored, not refused (the place is still useful).
+const MAX_ACCURACY_M = 100000;
+const clampAccuracy = (value) => (typeof value === "number" && Number.isFinite(value)
+  ? Math.min(Math.round(value), MAX_ACCURACY_M) : value);
+
 const place = {
   latitude,
   longitude,
-  accuracyM: z.number().int().min(0).max(100000)
+  accuracyM: z.preprocess(clampAccuracy, z.number().int().min(0).max(MAX_ACCURACY_M)
     .nullable()
-    .optional(),
+    .optional()),
   address: text(300),
 };
 
@@ -132,6 +138,12 @@ const rules = z.object({
   path: ["halfDayMinutes"], message: "A half day cannot be longer than a full day.",
 });
 
+// Leave and holiday day types never need location or visits (they are sent when started).
+function awayTypeRules(type) {
+  if (type.countsAs === COUNTS_AS.PRESENT) return type;
+  return { ...type, visitsExpected: false, locationNeeded: false };
+}
+
 const dayRulesBody = z.object({
   rules,
   dayTypes: z.array(z.object({
@@ -144,7 +156,8 @@ const dayRulesBody = z.object({
     locationNeeded: z.boolean(),
     shownToReps: z.boolean(),
     sortOrder: z.number().int().min(0).max(1000),
-  })).min(1).max(30),
+  }).transform(awayTypeRules)).min(1)
+    .max(30),
   travelModes: z.array(z.object({
     id: z.number().int().positive().optional(),
     name: z.string().trim().min(1).max(40),
@@ -154,6 +167,7 @@ const dayRulesBody = z.object({
 });
 
 module.exports = {
+  MAX_ACCURACY_M,
   startDayBody,
   endDayBody,
   editDayBody,

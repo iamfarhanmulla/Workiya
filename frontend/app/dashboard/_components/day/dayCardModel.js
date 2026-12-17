@@ -17,13 +17,23 @@ const SENT_VIEWS = Object.freeze({
   AUTO_CLOSED: "UNSENT",
 });
 
+// Unsent past days split into the ones that can still be sent (open) and the locked ones
+// (the time to send them is over; only a manager can unlock them).
+export function splitPending(pending = []) {
+  return {
+    open: pending.filter((d) => !d.locked),
+    locked: pending.filter((d) => d.locked),
+  };
+}
+
 // The card's state from GET /days/today:
-// START (not started), PENDING (an unsent past day blocks starting today), STARTED, SENT,
-// SENT_BACK, APPROVED or UNSENT (today's day was closed automatically and must be sent).
+// START (not started), PENDING (an unsent past day that can still be sent blocks starting
+// today; locked days never do), STARTED, SENT, SENT_BACK, APPROVED or UNSENT (today's day
+// was closed automatically and must be sent).
 export function cardView(today) {
-  const pending = today?.pending || [];
   if (today?.day) return SENT_VIEWS[today.day.status] || "SENT";
-  if (pending.length > 0 && today?.rules?.finishYesterdayFirst !== false) return "PENDING";
+  const { open } = splitPending(today?.pending || []);
+  if (open.length > 0 && today?.rules?.finishYesterdayFirst !== false) return "PENDING";
   return "START";
 }
 

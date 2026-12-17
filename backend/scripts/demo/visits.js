@@ -3,9 +3,11 @@ const { VISIT_NOTES } = require("./names");
 
 // Builds the demo visits of one company: the visit plan of every month from 8 weeks ago to a
 // week ahead (all of this month, so coverage has a full plan), spread like "Generate plan"
-// does. Past visits are completed or missed by each rep's completion rate; today's are a mix
-// that matches the time the script runs; later ones are pending. Completed visits get a
-// report: mostly approved, recent ones often waiting for review, a few sent back.
+// does (4-6 a working day per rep). Past visits are completed or missed by each rep's
+// completion rate, with an unplanned extra visit on about one day in four and nothing done on
+// a rep's leave day; today's are a mix that matches the time the script runs; later ones are
+// pending. Completed visits get a report: mostly approved, recent ones often waiting for
+// review, a few sent back.
 
 const WEEKS_BACK = 8;
 const DAYS_AHEAD = 7;
@@ -17,6 +19,12 @@ const SLOTS = [600, 675, 750, 870, 945, 1020];
 const REP_OFFSET = 20;
 const VISIT_MINUTES = 35;
 const RECENT_DAYS = 3;
+// Visits of other days are spread from 11:00 to about 17:20, at most 80 minutes apart.
+const DAY_FIRST_SLOT = 660;
+const DAY_SPAN = 380;
+const DAY_MAX_GAP = 80;
+// Share of past rep-days with one unplanned (extra) visit.
+const EXTRA_CHANCE = 0.25;
 
 function addDays(iso, days) {
   const date = new Date(`${iso}T00:00:00Z`);
@@ -60,22 +68,65 @@ function plannedVisits(clients, reps, today) {
   return visits;
 }
 
-// Gives every rep their TODAY_COUNT visits today by pulling in their next visits of this
-// month (not on a Sunday, the day off).
-function fillToday(visits, reps, today, neglectedKey) {
-  if (new Date(`${today}T00:00:00Z`).getUTCDay() === 0) return;
+const isSunday = (iso) => new Date(`${iso}T00:00:00Z`).getUTCDay() === 0;
+
+function nextWorkDate(iso) {
+  const next = addDays(iso, 1);
+  return isSunday(next) ? addDays(next, 1) : next;
+}
+
+// Moves one of today's surplus visits to a later working day of this month (skipping `skip`
+// working days first) where the rep does not already see that client.
+function moveLater(visit, mine, today, skip) {
+  let date = nextWorkDate(today);
+  for (let i = 0; i < skip; i += 1) date = nextWorkDate(date);
+  for (; date.slice(0, 7) === today.slice(0, 7); date = nextWorkDate(date)) {
+    const day = date;
+    if (!mine.some((v) => v !== visit && v.date === day && v.clientKey === visit.clientKey)) {
+      Object.assign(visit, { date });
+      return;
+    }
+  }
+}
+
+// Gives every rep exactly their TODAY_COUNT visits today (not on a Sunday, the day off): pulls
+// in their next visits of this month, or moves the surplus to later days.
+function fitToday(visits, reps, today, neglectedKey) {
+  if (isSunday(today)) return;
   reps.forEach((rep) => {
+    const want = TODAY_COUNT[rep.profile];
     const mine = visits.filter((v) => v.repKey === rep.key);
-    const busy = new Set(mine.filter((v) => v.date === today).map((v) => v.clientKey));
+    const todays = mine.filter((v) => v.date === today).sort((a, b) => a.clientKey - b.clientKey);
+    todays.slice(want).forEach((visit, i) => moveLater(visit, mine, today, i % 3));
+    const busy = new Set(todays.slice(0, want).map((v) => v.clientKey));
     mine.filter((v) => v.date > today && v.month === today.slice(0, 7))
       .sort((a, b) => a.date.localeCompare(b.date))
       .forEach((visit) => {
-        if (busy.size >= TODAY_COUNT[rep.profile] || busy.has(visit.clientKey)) return;
+        if (busy.size >= want || busy.has(visit.clientKey)) return;
         if (visit.clientKey === neglectedKey) return;
         busy.add(visit.clientKey);
         Object.assign(visit, { date: today });
       });
   });
+}
+
+// One unplanned (extra) visit on about one past rep-day in four: a client of the rep not
+// planned that day, never the neglected client and never on the rep's leave day.
+function addExtras(dice, visits, clients, ctx) {
+  const planned = new Set(visits.map((v) => `${v.repKey}|${v.date}|${v.clientKey}`));
+  const repDays = [...new Set(visits.filter((v) => v.date < ctx.today)
+    .map((v) => `${v.repKey}|${v.date}`))].sort();
+  const extras = repDays.flatMap((key) => {
+    const [repKey, date] = key.split("|");
+    if (ctx.leaves?.get(repKey) === date || !dice.chance(EXTRA_CHANCE)) return [];
+    const choices = clients.filter((c) => c.repKey === repKey && c.key !== ctx.neglectedKey
+      && !planned.has(`${repKey}|${date}|${c.key}`));
+    if (choices.length === 0) return [];
+    return [{
+      clientKey: dice.pick(choices).key, repKey, month: date.slice(0, 7), date, extra: true,
+    }];
+  });
+  return visits.concat(extras);
 }
 
 function todayStatus(slot, nowMinutes, { neglected, firstDone, weak }) {
@@ -106,8 +157,10 @@ function applyReview(dice, visit, today, weak) {
 
 function statusOf(dice, visit, ctx) {
   const { rep, today } = ctx;
+  if (visit.extra) return "Completed";
   const neglected = visit.clientKey === ctx.neglectedKey && visit.month === today.slice(0, 7);
   if (visit.date > today) return "Pending";
+  if (visit.date < today && ctx.leaves?.get(rep.key) === visit.date) return "Missed";
   if (visit.date < today) {
     return !neglected && dice.chance(rep.completion) ? "Completed" : "Missed";
   }
@@ -118,23 +171,36 @@ function statusOf(dice, visit, ctx) {
   return status;
 }
 
+// Slot of the index-th of `count` visits of a day other than today, one after the other.
+function daySlot(index, count) {
+  const gap = count > 1 ? Math.min(DAY_MAX_GAP, Math.floor(DAY_SPAN / (count - 1))) : 0;
+  return DAY_FIRST_SLOT + index * gap;
+}
+
 function withSlots(dice, visits, today, reps) {
   const offset = new Map(reps.map((rep, i) => [rep.key, (i * REP_OFFSET) % 75]));
   const sorted = [...visits].sort((a, b) => a.date.localeCompare(b.date)
     || a.repKey.localeCompare(b.repKey) || a.clientKey - b.clientKey);
-  const todayCount = new Map();
+  const dayKey = (v) => `${v.repKey}|${v.date}`;
+  const perDay = new Map();
+  sorted.forEach((v) => perDay.set(dayKey(v), (perDay.get(dayKey(v)) ?? 0) + 1));
+  const seen = new Map();
   return sorted.map((visit) => {
-    if (visit.date !== today) return { ...visit, slot: dice.pick(SLOTS) };
-    const index = todayCount.get(visit.repKey) ?? 0;
-    todayCount.set(visit.repKey, index + 1);
+    const index = seen.get(dayKey(visit)) ?? 0;
+    seen.set(dayKey(visit), index + 1);
+    if (visit.date !== today) {
+      return { ...visit, slot: daySlot(index, perDay.get(dayKey(visit))) + dice.int(0, 5) };
+    }
     return { ...visit, slot: SLOTS[index % SLOTS.length] + offset.get(visit.repKey) };
   });
 }
 
-// ctx: { industry, today: "YYYY-MM-DD", nowMinutes, neglectedKey }.
+// ctx: { industry, today: "YYYY-MM-DD", nowMinutes, neglectedKey, leaves?: Map(repKey ->
+// leave date) }.
 function buildVisits(dice, ctx, clients, reps) {
-  const visits = plannedVisits(clients, reps, ctx.today);
-  fillToday(visits, reps, ctx.today, ctx.neglectedKey);
+  const planned = plannedVisits(clients, reps, ctx.today);
+  fitToday(planned, reps, ctx.today, ctx.neglectedKey);
+  const visits = addExtras(dice, planned, clients, ctx);
   const notes = VISIT_NOTES[ctx.industry] ?? VISIT_NOTES.DEFAULT;
   const repByKey = new Map(reps.map((rep) => [rep.key, rep]));
   const state = { ...ctx, todayDone: new Set() };
@@ -155,5 +221,14 @@ function buildVisits(dice, ctx, clients, reps) {
 }
 
 module.exports = {
-  buildVisits, addDays, daysBetween, monthsBetween, SLOTS, VISIT_MINUTES, WEEKS_BACK, DAYS_AHEAD,
+  buildVisits,
+  addDays,
+  daysBetween,
+  monthsBetween,
+  daySlot,
+  SLOTS,
+  VISIT_MINUTES,
+  WEEKS_BACK,
+  DAYS_AHEAD,
+  TODAY_COUNT,
 };

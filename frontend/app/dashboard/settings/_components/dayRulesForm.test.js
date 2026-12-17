@@ -1,5 +1,6 @@
 import {
-  DEFAULT_RULES, blankDayType, checkForm, rulesToForm, toBody, toForm,
+  DEFAULT_RULES, blankDayType, checkForm, isAwayType, rulesToForm, toBody, toForm,
+  withDayTypeChange,
 } from "./dayRulesForm";
 
 const DATA = {
@@ -68,5 +69,29 @@ describe("dayRulesForm", () => {
     const twin = { ...blankDayType(), name: "field WORK" };
     expect(checkForm({ ...ok, dayTypes: [...ok.dayTypes, twin] })).toMatch(/same name/);
     expect(checkForm({ ...ok, travelModes: [] })).toMatch(/travel mode/);
+    const everyDay = withRules({ weekOff: [0, 1, 2, 3, 4, 5, 6] });
+    expect(checkForm(everyDay)).toMatch(/at least one working day/);
+    expect(checkForm(withRules({ weekOff: [0, 1, 2, 3, 4, 5] }))).toBe("");
+  });
+
+  it("turns location and visits off for leave and holiday day types", () => {
+    // Arrange
+    const row = { ...blankDayType(), name: "Comp off", visitsExpected: true };
+    const holiday = { ...row, countsAs: "HOLIDAY", locationNeeded: true };
+    const form = { ...toForm(DATA), dayTypes: [holiday] };
+
+    // Act
+    const leave = withDayTypeChange(row, { countsAs: "LEAVE" });
+    const back = withDayTypeChange(leave, { countsAs: "PRESENT", locationNeeded: true });
+    const body = toBody(form);
+
+    // Assert
+    expect(leave).toMatchObject({
+      countsAs: "LEAVE", visitsExpected: false, locationNeeded: false,
+    });
+    expect(back).toMatchObject({ countsAs: "PRESENT", locationNeeded: true });
+    expect(isAwayType(leave)).toBe(true);
+    expect(isAwayType(back)).toBe(false);
+    expect(body.dayTypes[0]).toMatchObject({ visitsExpected: false, locationNeeded: false });
   });
 });

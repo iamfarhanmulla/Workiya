@@ -37,13 +37,16 @@ function markOfDay(day, date, ctx) {
 function markLetter(date, day, ctx) {
   if (date > ctx.today) return null;
   if (day) return markOfDay(day, date, ctx);
+  // Before the company started daily reports or before the person joined: nothing to show.
+  if (ctx.countsFrom && date < ctx.countsFrom) return null;
   if (isWeekOff(date, ctx.rules)) return MARKS.WEEK_OFF;
   // Today without a day yet: not decided until the day is over.
   return date === ctx.today ? null : MARKS.ABSENT;
 }
 
 // day: the person's work day of that date (dayStatus shape plus id and dayTypeName) or null.
-// ctx: { today, rules, timeZone }. Returns the Mark shape of the API.
+// ctx: { today, rules, timeZone, countsFrom? } (countsFrom: the first date a missing day
+// counts, see countsFrom()). Returns the Mark shape of the API.
 function markFor(date, day, ctx) {
   const mark = markLetter(date, day, ctx);
   if (!day) {
@@ -70,6 +73,13 @@ function markFor(date, day, ctx) {
     dayType: day.dayTypeName ?? null,
     status: day.status,
   };
+}
+
+// The first date a person's missing day counts as absent: the later of the company's first
+// work day (none yet: today, so nothing before today counts) and the person's join date.
+function countsFrom(trackingStart, joinedOn, today) {
+  const start = trackingStart || today;
+  return joinedOn && joinedOn > start ? joinedOn : start;
 }
 
 // The columns of a month: { date, dow, weekOff, future, today }.
@@ -100,5 +110,5 @@ function startMinutes(day, timeZone) {
 }
 
 module.exports = {
-  MARKS, isWeekOff, markFor, monthColumns, totalsOf, startMinutes,
+  MARKS, isWeekOff, markFor, monthColumns, totalsOf, startMinutes, countsFrom,
 };

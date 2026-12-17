@@ -1,5 +1,5 @@
 import {
-  fmtDistance, kpiValues, ownAction, planPill, routeUrl, visitsNote, whoWasMet,
+  fmtDistance, kpiValues, newestFirst, ownAction, planPill, routeUrl, visitsNote, whoWasMet,
 } from "./detailModel";
 
 describe("detailModel", () => {
@@ -77,5 +77,25 @@ describe("detailModel", () => {
     expect(ownAction({ id: 4, status: "AUTO_CLOSED", canSend: true }).label).toBe("Check & send");
     expect(ownAction({ id: 4, status: "SUBMITTED", canEdit: true }).label).toBe("Edit");
     expect(ownAction({ id: 4, status: "APPROVED" })).toBeNull();
+  });
+});
+
+describe("newestFirst", () => {
+  it("puts the latest step on top, sent above ended at the same time", () => {
+    // Arrange (oldest first, as the API sends it)
+    const history = [
+      { event: "STARTED", at: "2026-12-16T03:42:00Z" },
+      { event: "ENDED", at: "2026-12-16T13:00:00Z" },
+      { event: "SENT", at: "2026-12-16T13:00:00Z" },
+      { event: "APPROVED", at: "2026-12-17T05:00:00Z" },
+    ];
+
+    // Act
+    const shown = newestFirst(history);
+
+    // Assert
+    expect(shown.map((h) => h.event)).toEqual(["APPROVED", "SENT", "ENDED", "STARTED"]);
+    expect(history[0].event).toBe("STARTED");
+    expect(newestFirst()).toEqual([]);
   });
 });

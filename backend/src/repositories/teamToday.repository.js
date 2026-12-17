@@ -81,4 +81,25 @@ async function daysBetween(companyId, userIds, from, to) {
   return rows;
 }
 
-module.exports = { teamOnDate, people, daysBetween };
+// When attendance starts counting a missing day as absent: the company's first work day
+// (null: it has none yet) and each person's join date, as local dates 'YYYY-MM-DD'.
+// Returns { trackingStart, joinedOn: Map(userId -> date) }.
+async function countingStarts(companyId, userIds) {
+  const { rows } = await db.query(`
+    SELECT u.id AS user_id,
+      to_char((u.created_at AT TIME ZONE c.time_zone)::date, 'YYYY-MM-DD') AS joined_on,
+      (SELECT to_char(min(w.work_date), 'YYYY-MM-DD') FROM work_days w
+        WHERE w.company_id = c.id AND NOT w.is_deleted) AS tracking_start
+    FROM companies c
+    LEFT JOIN users u ON u.company_id = c.id AND u.id = ANY(@userIds::int[])
+    WHERE c.id = @companyId`, { companyId, userIds });
+  return {
+    trackingStart: rows[0]?.tracking_start ?? null,
+    joinedOn: new Map(rows.filter((r) => r.user_id !== null && r.user_id !== undefined)
+      .map((r) => [r.user_id, r.joined_on])),
+  };
+}
+
+module.exports = {
+  teamOnDate, people, daysBetween, countingStarts,
+};

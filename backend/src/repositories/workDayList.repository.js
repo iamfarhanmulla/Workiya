@@ -67,20 +67,24 @@ async function listForReview(params, filters, paging) {
   return { ...page, counts: counts.rows[0] };
 }
 
-// A person's own days of a month, newest first.
+// A person's own days, newest first: of one month (from / to), or all of them when from and to
+// are not given.
 async function listMine({
-  companyId, userId, from, to, farMeters,
+  companyId, userId, from = null, to = null, farMeters,
 }, paging) {
+  const params = { companyId, userId, farMeters };
+  let where = "w.company_id = @companyId AND w.user_id = @userId AND NOT w.is_deleted";
+  if (from && to) {
+    Object.assign(params, { from, to });
+    where += " AND w.work_date BETWEEN @from::date AND @to::date";
+  }
   return pagedList({
     from: DAY_FROM,
     extra: DAY_STATS,
     columns: DAY_COLUMNS,
-    where: `w.company_id = @companyId AND w.user_id = @userId AND NOT w.is_deleted
-      AND w.work_date BETWEEN @from::date AND @to::date`,
-    orderBy: "w.work_date DESC",
-  }, {
-    companyId, userId, from, to, farMeters,
-  }, paging);
+    where,
+    orderBy: "w.work_date DESC, w.id DESC",
+  }, params, paging);
 }
 
 module.exports = { listForReview, listMine, TAB_KEYS };

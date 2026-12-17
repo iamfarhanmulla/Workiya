@@ -1,6 +1,57 @@
 import {
-  CSV_COLUMNS, NO_FILTERS, toQuery, travelText, unflaggedIds, visitsText,
+  CSV_COLUMNS, NO_FILTERS, fetchAllPages, toQuery, travelText, unflaggedIds, visitsText,
 } from "./reportsQuery";
+
+// A paged list of `total` rows, like GET /days.
+function pagedApi(total) {
+  return jest.fn(async (page, pageSize) => ({
+    items: Array.from(
+      { length: Math.max(0, Math.min(pageSize, total - (page - 1) * pageSize)) },
+      (_, i) => ({ id: (page - 1) * pageSize + i + 1 }),
+    ),
+    total,
+  }));
+}
+
+describe("fetchAllPages (CSV export)", () => {
+  it("reads page after page of 200 until every row is in", async () => {
+    // Arrange
+    const api = pagedApi(450);
+
+    // Act
+    const all = await fetchAllPages(api);
+
+    // Assert
+    expect(api.mock.calls).toEqual([[1, 200], [2, 200], [3, 200]]);
+    expect(all.items).toHaveLength(450);
+    expect(all).toMatchObject({ total: 450, capped: false });
+  });
+
+  it("stops at the cap and says so", async () => {
+    // Arrange
+    const api = pagedApi(950);
+
+    // Act
+    const all = await fetchAllPages(api, 200, 500);
+
+    // Assert
+    expect(api).toHaveBeenCalledTimes(3);
+    expect(all.items).toHaveLength(500);
+    expect(all).toMatchObject({ total: 950, capped: true });
+  });
+
+  it("reads one page for an empty list", async () => {
+    // Arrange
+    const api = pagedApi(0);
+
+    // Act
+    const all = await fetchAllPages(api);
+
+    // Assert
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(all).toEqual({ items: [], total: 0, capped: false });
+  });
+});
 
 const TODAY = new Date(2026, 11, 17);
 

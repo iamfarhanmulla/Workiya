@@ -3,7 +3,7 @@ const { seededRandom, makeDice } = require("./random");
 const { buildTeam } = require("./team");
 const { buildClients } = require("./clients");
 const { buildVisits } = require("./visits");
-const { buildWorkDays } = require("./workDays");
+const { buildWorkDays, leaveDates } = require("./workDays");
 
 // The whole demo data plan of one company, built only from its id, industry template and the
 // current date and time in its time zone. Pure and seeded: each part (team, clients, visits)
@@ -35,11 +35,12 @@ function buildDemoPlan(input) {
   }, team.reps);
   const weakRep = team.reps[team.reps.length - 1];
   const neglectedKey = clients.find((c) => c.repKey === weakRep.key).key;
+  const leaves = leaveDates(team.reps, input.today);
   const visits = buildVisits(diceFor(input.companyId, 3), {
-    industry, today: input.today, nowMinutes: input.nowMinutes, neglectedKey,
+    industry, today: input.today, nowMinutes: input.nowMinutes, neglectedKey, leaves,
   }, clients, team.reps);
   const workDays = buildWorkDays(diceFor(input.companyId, 4), {
-    today: input.today, nowMinutes: input.nowMinutes,
+    today: input.today, nowMinutes: input.nowMinutes, leaves,
   }, { reps: team.reps, clients, visits });
   return {
     industry, ...team, clients, neglectedKey, visits, workDays,

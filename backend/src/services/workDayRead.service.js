@@ -9,6 +9,7 @@ const { toIso } = require("./dto/activity.dto");
 const { toWorkDayDto } = require("./dto/workDay.dto");
 const { buildHistory } = require("./dayHistory");
 const { monthDates } = require("./dayClock");
+const { withLiveKm } = require("./dayKm");
 
 // Reading daily reports: one day in full, a person's own month, a reviewer's tabs.
 
@@ -38,7 +39,13 @@ function toVisit(row) {
   };
 }
 
-// GET /days/:id: the day, its visits and its timeline.
+// Check-in points of the day's visits (for the km of an open day).
+function checkInPointsOf(visits) {
+  return visits.filter((v) => v.check_in_latitude !== null && v.check_in_latitude !== undefined)
+    .map((v) => ({ at: v.at, latitude: v.check_in_latitude, longitude: v.check_in_longitude }));
+}
+
+// GET /days/:id: the day, its visits and its timeline. An open day shows its km so far.
 async function getDetail(user, id, companyId) {
   const { ctx, row, access } = await viewableDay(user, id, companyId);
   const [visits, entries] = await Promise.all([
@@ -46,7 +53,10 @@ async function getDetail(user, id, companyId) {
     historyRepository.auditEntries(ctx.companyId, id, row.started_at),
   ]);
   return {
-    ...toWorkDayDto(row, viewOf(ctx, user, access.mayReview)),
+    ...toWorkDayDto(
+      withLiveKm(row, checkInPointsOf(visits), ctx.rules.kmAuto),
+      viewOf(ctx, user, access.mayReview),
+    ),
     visitList: visits.map(toVisit),
     history: buildHistory(entries, row),
   };
@@ -56,16 +66,17 @@ function paging(query) {
   return { page: query.page, pageSize: query.pageSize };
 }
 
-// GET /days/mine: the person's own days of a month (default: this month).
+// GET /days/mine: the person's own days of a month, or all their days (newest first) when
+// no month is given.
 async function listMine(user, query) {
   const companyId = requireCompanyId(user);
   const ctx = await dayContext(companyId);
-  const dates = monthDates(query.month || ctx.today.slice(0, 7));
+  const dates = query.month ? monthDates(query.month) : null;
   const { total, rows } = await listRepository.listMine({
     companyId,
     userId: user.id,
-    from: dates[0],
-    to: dates[dates.length - 1],
+    from: dates ? dates[0] : null,
+    to: dates ? dates[dates.length - 1] : null,
     farMeters: ctx.stats.farMeters,
   }, paging(query));
   const view = viewOf(ctx, user);

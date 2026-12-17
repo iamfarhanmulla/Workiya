@@ -39,8 +39,8 @@ function GridRow({ row, dates }) {
       {dates.map((d) => (
         <MarkCell key={d.date} mark={byDate[d.date]} person={row.user.name} today={d.today} />
       ))}
-      {TOTALS.map(({ key }) => (
-        <td key={key} className={totalClass(key, row.totals[key])}>
+      {TOTALS.map(({ key }, i) => (
+        <td key={key} className={`${totalClass(key, row.totals[key])} wk-att-end-${i}`}>
           {row.totals[key] ?? 0}
         </td>
       ))}
@@ -48,17 +48,18 @@ function GridRow({ row, dates }) {
   );
 }
 
-// People down the side, the month's days across; scrolls sideways with the names fixed.
+// People down the side, the month's days across (every day column the same width); scrolls
+// sideways inside its card with the names fixed on the left and the totals on the right.
 export default function AttendanceGrid({ rows, dates }) {
   return (
     <div className="wk-att-scroll">
-      <table className="wk-table wk-att-grid">
+      <table className="wk-table wk-day-table wk-att-grid">
         <thead>
           <tr>
             <th scope="col" className="wk-att-person">Person</th>
             {dates.map((d) => <DateHead key={d.date} d={d} />)}
-            {TOTALS.map(({ key, short, long }) => (
-              <th key={key} scope="col" className="wk-att-total" title={long}>
+            {TOTALS.map(({ key, short, long }, i) => (
+              <th key={key} scope="col" className={`wk-att-total wk-att-end-${i}`} title={long}>
                 <span aria-hidden="true">{short}</span>
                 <span className="wk-sr">{long}</span>
               </th>

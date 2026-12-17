@@ -21,7 +21,8 @@ function StartedCell({ row }) {
   const place = row.start?.address;
   return (
     <span className="wk-tt-started">
-      {[fmtTime(row.startedAt), place].filter(Boolean).join(" · ")}
+      <span className="wk-tt-time">{fmtTime(row.startedAt)}</span>
+      {place && <span>{`· ${place}`}</span>}
       {row.late && <span className="wk-pill wk-pill--warn wk-pill--plain">late</span>}
     </span>
   );
@@ -39,7 +40,7 @@ function RowActions({ row }) {
   const map = rowMapLink(row);
   const { name, phone } = row.user;
   return (
-    <div className="wk-row-actions">
+    <div className="wk-tt-actions">
       {phone && (
         <a className="wk-btn wk-btn--secondary wk-btn--sm" href={`tel:${phone}`}>
           <Icon name="call" size={16} />
@@ -72,7 +73,7 @@ function TeamRow({ row, sentLabel }) {
       <td><StartedCell row={row} /></td>
       <td className="wk-tt-visits"><VisitsCell row={row} /></td>
       <td className="wk-tt-wrap">{lastActivityText(row.lastActivity)}</td>
-      <td className="wk-tt-wrap">{row.companions?.length ? row.companions.join(", ") : "—"}</td>
+      <td className="wk-tt-with">{row.companions?.length ? row.companions.join(", ") : "—"}</td>
       <td className="col-actions"><RowActions row={row} /></td>
     </tr>
   );
@@ -82,7 +83,7 @@ function TeamRow({ row, sentLabel }) {
 export default function TeamTodayTable({ rows, sentLabel }) {
   return (
     <div className="wk-table-wrap">
-      <table className="wk-table">
+      <table className="wk-table wk-day-table wk-tt-table">
         <thead>
           <tr>
             <th scope="col">Person</th>

@@ -38,7 +38,7 @@ export default function MyReportsTable({ items, labels }) {
   const router = useRouter();
   return (
     <div className="wk-table-wrap">
-      <table className="wk-table">
+      <table className="wk-table wk-day-table">
         <caption className="wk-sr">{`My ${lowerWord(labels.plural)}`}</caption>
         <thead>
           <tr>

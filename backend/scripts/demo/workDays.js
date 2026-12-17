@@ -3,9 +3,10 @@ const { dayKm } = require("../../src/services/dayKm");
 
 // Builds the demo daily reports (work days) of one company for the same dates as the demo
 // visits (8 weeks back to today, Monday to Saturday): field days started about 9:00-10:30
-// local and ended 18:00-19:30, a few late starts, two leave days, mostly approved, the last
-// two days waiting for review, one sent back and one closed automatically. Km is worked out
-// from the day's visit points (straight line). Pure and seeded by the caller's dice.
+// local (always before the day's first visit) and ended 18:00-19:30 (after the last), a few
+// late starts, two leave days, mostly approved, the last two days waiting for review, one
+// sent back and one closed automatically. Km is worked out from the day's visit points
+// (straight line). Pure and seeded by the caller's dice.
 
 const START = [540, 625];
 const LATE_START = [635, 700];
@@ -32,12 +33,15 @@ function dateNear(dates, today, daysAgo) {
       ? d : best));
 }
 
+// Check-in points of the day's completed visits in time order (at: the slot; out: when the
+// visit ended).
 function visitPoints(plan, rep, date) {
   return plan.visits
     .filter((v) => v.repKey === rep.key && v.date === date && v.status === "Completed")
     .sort((a, b) => a.slot - b.slot)
     .map((v) => ({
       at: v.slot,
+      out: v.slot + (v.minutes ?? 0),
       latitude: plan.clients[v.clientKey].latitude,
       longitude: plan.clients[v.clientKey].longitude,
     }));
@@ -52,9 +56,18 @@ function homeOf(plan, rep, points) {
   };
 }
 
-function startMinute(dice, rep) {
+// Started before the first visit of the day.
+function startMinute(dice, rep, points) {
   const late = dice.chance(rep.profile === "weak" ? 0.2 : 0.07);
-  return dice.int(...(late ? LATE_START : START));
+  const start = dice.int(...(late ? LATE_START : START));
+  return points.length > 0 ? Math.min(start, points[0].at - dice.int(10, 20)) : start;
+}
+
+// Ended after the last visit of the day.
+function endMinute(dice, points) {
+  const end = dice.int(...END);
+  const lastOut = Math.max(0, ...points.map((p) => p.out));
+  return Math.min(END[1], Math.max(end, lastOut + dice.int(10, 30)));
 }
 
 // Status, review and sending of a past field day.
@@ -69,9 +82,9 @@ function fieldDay(dice, ctx, rep, date) {
   const points = visitPoints(ctx.plan, rep, date);
   const home = homeOf(ctx.plan, rep, points);
   const today = date === ctx.today;
-  const startMinutes = startMinute(dice, rep);
+  const startMinutes = startMinute(dice, rep, points);
   if (today && startMinutes > ctx.nowMinutes) return null;
-  const endMinutes = today ? null : dice.int(...END);
+  const endMinutes = today ? null : endMinute(dice, points);
   const kmAuto = dayKm(home, points, today ? null : home);
   const base = {
     repKey: rep.key,
@@ -141,17 +154,28 @@ function markSpecialDays(days, dates, ctx) {
   }
 }
 
-// ctx: { today: "YYYY-MM-DD", nowMinutes }; plan: { reps, clients, visits }.
+// The two demo leave days: the first rep about 10 days ago, the second about 20 days ago.
+// Returns Map(repKey -> date); the visits of those days are not done (visits.js).
+function leaveDates(reps, today) {
+  const dates = workDates(today);
+  const leaves = new Map();
+  if (reps[0]) leaves.set(reps[0].key, dateNear(dates, today, 10));
+  if (reps[1]) leaves.set(reps[1].key, dateNear(dates, today, 20));
+  return leaves;
+}
+
+// ctx: { today: "YYYY-MM-DD", nowMinutes, leaves? (leaveDates) }; plan: { reps, clients,
+// visits }.
 function buildWorkDays(dice, ctx, plan) {
   const dates = workDates(ctx.today);
   const state = { ...ctx, plan };
-  const leaves = new Map();
-  if (plan.reps[0]) leaves.set(plan.reps[0].key, dateNear(dates, ctx.today, 10));
-  if (plan.reps[1]) leaves.set(plan.reps[1].key, dateNear(dates, ctx.today, 20));
+  const leaves = ctx.leaves ?? leaveDates(plan.reps, ctx.today);
   const days = plan.reps.flatMap((rep) => dates.map((date) => (leaves.get(rep.key) === date
     ? leaveDay(rep, date) : fieldDay(dice, state, rep, date))).filter(Boolean));
   markSpecialDays(days, dates, state);
   return days;
 }
 
-module.exports = { buildWorkDays, workDates, SENT_BACK_NOTE };
+module.exports = {
+  buildWorkDays, workDates, leaveDates, SENT_BACK_NOTE,
+};

@@ -141,6 +141,39 @@ describe("DayCard: other states", () => {
     expect(screen.queryByRole("radio", { name: "Field work" })).not.toBeInTheDocument();
   });
 
+  it("lets a day start when every unsent day is locked (the manager can unlock it)", async () => {
+    // Arrange
+    const locked = workDay({
+      id: 39, date: "2026-12-12", status: "AUTO_CLOSED", locked: true, canSend: false,
+    });
+
+    // Act
+    renderCard(todayAnswer({ pending: [locked] }));
+
+    // Assert
+    expect(await screen.findByText(/wasn.t sent/)).toBeInTheDocument();
+    expect(screen.getByText(/Your manager can unlock it/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Check & send/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/isn.t finished/)).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Field work" })).toBeInTheDocument();
+  });
+
+  it("asks to send the open day first and keeps the locked one out of the way", async () => {
+    // Arrange
+    const open = workDay({ id: 40, date: "2026-12-16", status: "AUTO_CLOSED" });
+    const locked = workDay({
+      id: 39, date: "2026-12-12", status: "AUTO_CLOSED", locked: true,
+    });
+
+    // Act
+    renderCard(todayAnswer({ pending: [open, locked] }));
+
+    // Assert
+    expect(await screen.findByText("Yesterday isn't finished")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /Check & send/ })).toHaveLength(1);
+    expect(screen.queryByRole("radio", { name: "Field work" })).not.toBeInTheDocument();
+  });
+
   it("shows the running day with plan progress and an End day link", async () => {
     // Arrange / Act
     renderCard(todayAnswer({ day: workDay() }));

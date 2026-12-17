@@ -38,6 +38,16 @@ function dayKm(start, visits, end) {
   return kmFromPoints([start, ...ordered, end]);
 }
 
+// An open (IN_PROGRESS) day row with km_auto filled in from its locations so far: the start
+// point and the visits up to now (no end point yet), so the km can be shown before the day
+// ends. Other days, and companies with km worked out off, keep the row as it is.
+// points: [{ at, latitude, longitude }].
+function withLiveKm(row, points, kmAutoOn = true) {
+  if (!row || row.status !== "IN_PROGRESS" || !kmAutoOn) return row;
+  const start = { latitude: row.start_latitude, longitude: row.start_longitude };
+  return { ...row, km_auto: dayKm(start, points, null) };
+}
+
 // The km the day shows: what the person reported, else the worked-out km.
 function shownKm(kmAuto, kmReported) {
   if (kmReported !== null && kmReported !== undefined) return Number(kmReported);
@@ -53,5 +63,5 @@ function kmEdited(kmAuto, kmReported) {
 }
 
 module.exports = {
-  kmFromPoints, dayKm, shownKm, kmEdited, roundKm,
+  kmFromPoints, dayKm, shownKm, kmEdited, roundKm, withLiveKm,
 };

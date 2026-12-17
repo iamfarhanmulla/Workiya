@@ -2,7 +2,11 @@
 
 import Icon from "@/components/Icon";
 import RowButton from "@/components/RowButton";
-import { COUNTS_AS, blankDayType } from "./dayRulesForm";
+import {
+  AWAY_FIELDS, COUNTS_AS, blankDayType, isAwayType, withDayTypeChange,
+} from "./dayRulesForm";
+
+const AWAY_NOTE = "Leave and holiday days never need location or visits.";
 
 const TOGGLES = [
   ["visitsExpected", "Visits expected"],
@@ -49,18 +53,22 @@ function TypeRow({ row, onChange, onRemove }) {
           {COUNTS_AS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
       </td>
-      {TOGGLES.map(([field, label]) => (
-        <td key={field}>
-          <label className="wk-switch">
-            <input
-              type="checkbox"
-              aria-label={`${name}: ${label}`}
-              checked={Boolean(row[field])}
-              onChange={(e) => onChange({ [field]: e.target.checked })}
-            />
-          </label>
-        </td>
-      ))}
+      {TOGGLES.map(([field, label]) => {
+        const fixed = isAwayType(row) && AWAY_FIELDS.includes(field);
+        return (
+          <td key={field}>
+            <label className="wk-switch" title={fixed ? AWAY_NOTE : undefined}>
+              <input
+                type="checkbox"
+                aria-label={`${name}: ${label}`}
+                checked={fixed ? false : Boolean(row[field])}
+                disabled={fixed}
+                onChange={(e) => onChange({ [field]: e.target.checked })}
+              />
+            </label>
+          </td>
+        );
+      })}
       <td className="col-actions">
         {!row.code && (
           <RowButton icon="delete" label={`Remove ${name}`} danger onClick={onRemove} />
@@ -72,11 +80,12 @@ function TypeRow({ row, onChange, onRemove }) {
 
 // Day types a rep can choose when starting the day. Built-ins can be hidden, not removed.
 export default function DayTypesTable({ rows, setRows }) {
-  const change = (key, patch) => setRows(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const change = (key, patch) => setRows(rows.map((r) => (
+    r.key === key ? withDayTypeChange(r, patch) : r)));
   return (
     <>
       <div className="wk-table-wrap">
-        <table className="wk-table">
+        <table className="wk-table wk-day-table">
           <thead>
             <tr>
               <th scope="col">Day type</th>

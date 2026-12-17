@@ -162,6 +162,24 @@ describe("EndDayPage", () => {
     expect(await screen.findByText("This day can't be changed now")).toBeInTheDocument();
   });
 
+  it("without an id, loads today's day in full: missed visits need a reason", async () => {
+    // Arrange (GET /days/today has no visit list; GET /days/:id has)
+    getToday.mockResolvedValue({ day: workDay({ id: 41 }) });
+    getDay.mockResolvedValue(workDay({ id: 41, visitList: [MISSED] }));
+    const user = userEvent.setup();
+    render(<EndDayPage id={null} />);
+    const send = await screen.findByRole("button", { name: /End day & send/ });
+
+    // Act
+    await user.click(send);
+
+    // Assert
+    expect(getDay).toHaveBeenCalledWith(41);
+    expect(screen.getByText("1 planned visit not done")).toBeInTheDocument();
+    expect(await screen.findByText("Say why Sunil Pawar wasn't done.")).toBeInTheDocument();
+    expect(endDay).not.toHaveBeenCalled();
+  });
+
   it("uses today's day without an id, and says when none was started", async () => {
     // Arrange
     getToday.mockResolvedValue({ day: null });

@@ -64,6 +64,22 @@ describe("workDayList.repository", () => {
     expect(page).toEqual({ total: 1, rows: [{ id: 5 }] });
     expect(db.statements()[1].text).toMatch(/BETWEEN @from::date AND @to::date/);
   });
+
+  it("lists all of a person's days, newest first, when no month is given", async () => {
+    // Arrange
+    db.reset([rows({ total: 2 }), rows({ id: 6 }, { id: 5 })]);
+
+    // Act
+    const page = await listRepository.listMine({ companyId: 2, userId: 30, farMeters: 500 }, {
+      page: 1, pageSize: 15,
+    });
+
+    // Assert
+    expect(page).toEqual({ total: 2, rows: [{ id: 6 }, { id: 5 }] });
+    expect(db.statements()[1].text).not.toMatch(/BETWEEN/);
+    expect(db.statements()[1].text).toMatch(/ORDER BY w.work_date DESC/);
+    expect(db.statements()[1].params).not.toHaveProperty("from");
+  });
 });
 
 describe("workDayHistory and workDayClose repositories", () => {
@@ -128,5 +144,24 @@ describe("teamToday.repository", () => {
     expect(daysCall.params).toEqual({
       companyId: 2, userIds: [30], from: "2026-12-01", to: "2026-12-31",
     });
+  });
+
+  it("reads when attendance starts counting: the company's first day and each join date", async () => {
+    // Arrange
+    db.reset([rows(
+      { user_id: 30, joined_on: "2026-06-01", tracking_start: "2026-12-10" },
+      { user_id: 31, joined_on: "2026-12-14", tracking_start: "2026-12-10" },
+    ), rows({ user_id: null, joined_on: null, tracking_start: null })]);
+
+    // Act
+    const starts = await teamRepository.countingStarts(2, [30, 31]);
+    const none = await teamRepository.countingStarts(2, []);
+
+    // Assert
+    expect(starts.trackingStart).toBe("2026-12-10");
+    expect([...starts.joinedOn]).toEqual([[30, "2026-06-01"], [31, "2026-12-14"]]);
+    expect(none).toEqual({ trackingStart: null, joinedOn: new Map() });
+    expect(db.statements()[0].text).toMatch(/min\(w\.work_date\)/);
+    expect(db.statements()[0].params).toEqual({ companyId: 2, userIds: [30, 31] });
   });
 });

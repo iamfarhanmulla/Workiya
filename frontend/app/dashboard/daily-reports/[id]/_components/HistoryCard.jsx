@@ -1,8 +1,8 @@
 import Icon from "@/components/Icon";
 import { sentLabel } from "@/components/days/dayFormat";
-import { HISTORY } from "./detailModel";
+import { HISTORY, newestFirst } from "./detailModel";
 
-// Everything that happened to the report, newest first as the API sends it.
+// Everything that happened to the report, newest first (the API sends it oldest first).
 export default function HistoryCard({ history = [] }) {
   if (!history.length) return null;
   return (
@@ -11,7 +11,7 @@ export default function HistoryCard({ history = [] }) {
         <h2 className="wk-card-title" id="dr-history-title">History</h2>
       </div>
       <ol className="wk-dr-history">
-        {history.map((h) => {
+        {newestFirst(history).map((h) => {
           const meta = HISTORY[h.event] || { label: h.event, icon: "history" };
           const by = h.by?.name ? ` by ${h.by.name}` : "";
           return (

@@ -77,7 +77,7 @@ export default function ReportsTable({
 }) {
   return (
     <div className="wk-table-wrap">
-      <table className="wk-table">
+      <table className="wk-table wk-day-table">
         <thead>
           <tr>
             {checkable && <AllCheck items={items} selection={selection} />}

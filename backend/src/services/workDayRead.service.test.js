@@ -100,11 +100,27 @@ describe("workDayRead.service getDetail", () => {
     ]);
     expect(day.history.map((h) => h.event)).toEqual(["STARTED"]);
     expect(day.id).toBe(5);
+    expect(day.kmAuto).toBeGreaterThan(0);
+    expect(day.km).toBe(day.kmAuto);
+  });
+
+  it("keeps the stored km of a day that has ended", async () => {
+    // Arrange
+    const row = dayRow({ status: "SUBMITTED", km_auto: "7.5", ended_at: new Date("2026-12-17T12:00:00Z") });
+    viewableDay.mockResolvedValue({ ctx: dayCtx(), row, access: { canView: true, mayReview: false } });
+    visitsRepository.visitList.mockResolvedValue([VISIT_ROW]);
+    historyRepository.auditEntries.mockResolvedValue([]);
+
+    // Act
+    const day = await service.getDetail(USERS.employee, 5);
+
+    // Assert
+    expect(day.kmAuto).toBe(7.5);
   });
 });
 
 describe("workDayRead.service lists", () => {
-  it("lists the person's own month, this month by default", async () => {
+  it("lists all of the person's days when no month is given, else that month", async () => {
     // Arrange
     listRepository.listMine.mockResolvedValue({ total: 1, rows: [dayRow()] });
 
@@ -114,7 +130,7 @@ describe("workDayRead.service lists", () => {
 
     // Assert
     expect(listRepository.listMine).toHaveBeenNthCalledWith(1, {
-      companyId: 2, userId: 30, from: "2026-12-01", to: "2026-12-31", farMeters: 500,
+      companyId: 2, userId: 30, from: null, to: null, farMeters: 500,
     }, { page: 1, pageSize: 15 });
     expect(listRepository.listMine.mock.calls[1][0]).toMatchObject({ from: "2026-02-01", to: "2026-02-28" });
     expect(page).toMatchObject({

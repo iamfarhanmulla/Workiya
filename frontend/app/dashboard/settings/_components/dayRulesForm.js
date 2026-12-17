@@ -33,6 +33,18 @@ export const WEEKDAYS = Object.freeze([
   { value: 0, short: "S", label: "Sunday" },
 ]);
 
+// Leave and holiday day types are sent when started: they never need location or visits.
+export const AWAY_FIELDS = Object.freeze(["visitsExpected", "locationNeeded"]);
+export const isAwayType = (row) => Boolean(row?.countsAs) && row.countsAs !== "PRESENT";
+
+// A day type row with a change applied; switching it to leave / holiday turns location and
+// visits off.
+export function withDayTypeChange(row, patch) {
+  const next = { ...row, ...patch };
+  if (!isAwayType(next)) return next;
+  return { ...next, visitsExpected: false, locationNeeded: false };
+}
+
 const hours = (minutes) => String(Math.round((minutes / 60) * 100) / 100);
 const time = (value) => String(value || "").slice(0, 5);
 
@@ -79,7 +91,7 @@ export function toBody(form) {
       farVisitMeters: Number(r.farVisitMeters),
     },
     dayTypes: form.dayTypes.map(({ key, ...d }, i) => ({
-      ...d, name: d.name.trim(), sortOrder: i,
+      ...withDayTypeChange(d, {}), name: d.name.trim(), sortOrder: i,
     })),
     travelModes: form.travelModes.map(({ key, ...m }, i) => ({
       ...m, name: m.name.trim(), sortOrder: i,
@@ -97,6 +109,9 @@ export function checkForm(form) {
   }
   if (Number(r.halfDayHours) >= Number(r.fullDayHours)) {
     return "A half day must be shorter than a full day.";
+  }
+  if ((r.weekOff || []).length >= WEEKDAYS.length) {
+    return "Keep at least one working day in the week (not every day can be a week off).";
   }
   if (!positive(r.sendWithinDays)) return "Send within must be at least 1 day.";
   if (!positive(r.farVisitMeters)) return "Enter the far visit distance in metres.";

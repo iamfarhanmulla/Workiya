@@ -4,9 +4,17 @@
    Settings -> Daily reports & attendance. Tokens only, so light and dark both work.
    ========================================================================== */
 
-/* ---- Shared: compact KPI tiles, flags, legend ------------------------------ */
+/* ---- Shared: tables, compact KPI tiles, flags, legend ------------------------ */
+/* The table holds its screen-reader-only (.wk-sr, absolute) texts, so they stay inside the
+   card's sideways scroll instead of widening the whole page. */
+.wk-day-table { position: relative; }
 .wk-day-kpis .wk-stat { min-height: 0; }
 .wk-day-kpis .wk-stat-value { margin: 12px 0 4px; }
+/* Five tiles (Team today): one row on wide screens, then 3, 2 and 1 columns. */
+.wk-day-kpis--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1199px) { .wk-day-kpis--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .wk-day-kpis--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+@media (max-width: 339px) { .wk-day-kpis--5 { grid-template-columns: minmax(0, 1fr); } }
 
 .wk-day-flags { display: inline-flex; gap: 6px; }
 .wk-day-flag {
@@ -19,10 +27,17 @@
 .wk-day-legend-item { display: inline-flex; align-items: center; gap: 8px; }
 
 /* ---- Team today -------------------------------------------------------------- */
-.wk-tt-started { display: inline-flex; align-items: center; gap: 8px; }
-.wk-tt-visits { min-width: 150px; }
+/* Narrower cells and wrapping text so the table fits a 1440 px screen; below that it scrolls
+   sideways inside its card (the action buttons stay reachable, never cut off). */
+.wk-tt-table th, .wk-tt-table td { padding-left: 9px; padding-right: 9px; }
+.wk-tt-started { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; white-space: normal; max-width: 170px; }
+.wk-tt-time { white-space: nowrap; }
+.wk-tt-visits { min-width: 120px; }
 .wk-tt-visits .wk-meter-label { width: auto; white-space: nowrap; }
-.wk-tt-wrap { white-space: normal !important; min-width: 160px; max-width: 260px; }
+.wk-tt-wrap { white-space: normal !important; min-width: 140px; max-width: 220px; }
+.wk-tt-with { white-space: normal !important; min-width: 80px; max-width: 150px; }
+.wk-tt-actions { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.wk-tt-actions .wk-btn { justify-content: flex-start; gap: 6px; }
 .wk-tt-sorted { font-size: var(--text-sm); }
 
 /* ---- Report page ------------------------------------------------------------- */
@@ -37,6 +52,13 @@
 .wk-dr-check-list li { display: flex; gap: 10px; align-items: flex-start; line-height: var(--leading-normal); }
 .wk-dr-loc { display: inline-flex; align-items: center; gap: 5px; color: var(--color-success-fg); }
 .wk-dr-loc.is-far { color: var(--color-danger-fg); font-weight: var(--weight-semibold); }
+/* Report page visits: wrapping cells so the table fits the column on most screens; it scrolls
+   sideways inside its card when it cannot. */
+.wk-dr-visits th, .wk-dr-visits td { padding-left: 9px; padding-right: 9px; }
+.wk-dr-visits th { white-space: normal; }
+.wk-dr-visits .wk-field-name { white-space: normal; min-width: 120px; max-width: 220px; }
+.wk-dr-visits .wk-dr-loc { white-space: normal; max-width: 110px; }
+.wk-dr-outcome { white-space: normal !important; min-width: 120px; max-width: 280px; }
 .wk-dr-far-row td { background: color-mix(in srgb, var(--color-danger-bg) 40%, transparent); }
 .wk-dr-dl { display: flex; flex-direction: column; gap: 14px; margin: 0; }
 .wk-dr-dl-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; }
@@ -58,9 +80,22 @@
 }
 
 /* ---- Team attendance grid ------------------------------------------------------ */
-.wk-att-scroll { overflow-x: auto; padding: 20px 20px 0; }
-.wk-att-grid { width: auto; min-width: 100%; }
+/* Every day column has the same width (future days too); the grid scrolls sideways inside its
+   card with the names sticky on the left and the totals sticky on the right. */
+/* Margin, not padding: the sticky columns line up with the scroll edges, so nothing peeks out. */
+.wk-att-scroll { overflow-x: auto; margin: 20px 20px 0; padding: 0; }
+.wk-att-grid { width: max-content; min-width: 100%; }
 .wk-att-grid th, .wk-att-grid td { padding: 8px 3px; text-align: center; }
+.wk-att-grid .wk-att-day, .wk-att-grid .wk-att-cell { width: 34px; min-width: 34px; max-width: 34px; padding-left: 2px; padding-right: 2px; }
+.wk-att-grid .wk-att-total { position: sticky; z-index: 2; width: 42px; min-width: 42px; background: var(--color-surface); }
+.wk-att-grid thead .wk-att-total { z-index: 3; background: var(--color-surface-2); }
+.wk-att-grid tbody tr:hover .wk-att-total { background: var(--color-surface-2); }
+.wk-att-grid .wk-att-end-0 { right: 168px; box-shadow: inset 1px 0 0 var(--color-border); }
+.wk-att-grid .wk-att-end-1 { right: 126px; }
+.wk-att-grid .wk-att-end-2 { right: 84px; }
+.wk-att-grid .wk-att-end-3 { right: 42px; }
+.wk-att-grid .wk-att-end-4 { right: 0; }
+.wk-att-grid .wk-att-person { box-shadow: inset -1px 0 0 var(--color-border); }
 .wk-att-grid thead th { text-transform: none; letter-spacing: 0; }
 .wk-att-grid .wk-att-person {
   position: sticky; left: 0; z-index: 2; min-width: 190px; padding: 8px 12px; text-align: left;
@@ -68,6 +103,12 @@
 }
 .wk-att-grid thead .wk-att-person { background: var(--color-surface-2); z-index: 3; }
 .wk-att-grid tbody tr:hover .wk-att-person { background: var(--color-surface-2); }
+@media (max-width: 767px) {
+  .wk-att-scroll { margin: 12px 12px 0; }
+  .wk-att-grid .wk-att-person { min-width: 140px; }
+  /* On a phone only the names stay put; the totals come at the end of the scroll. */
+  .wk-att-grid .wk-att-total { position: static; }
+}
 .wk-att-day span[aria-hidden] { display: flex; flex-direction: column; align-items: center; font-size: 12px; color: var(--color-text-secondary); }
 .wk-att-day small { font-size: 10.5px; color: var(--color-text-muted); }
 .wk-att-day.is-off span[aria-hidden] { color: var(--color-text-muted); }

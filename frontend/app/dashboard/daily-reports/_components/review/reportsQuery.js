@@ -4,7 +4,26 @@ import { fmtKm, fmtMinutes } from "@/lib/workDays";
 import { rangeDates } from "@/components/days/dayFormat";
 
 export const PAGE_SIZE = 15;
-export const EXPORT_PAGE_SIZE = 1000;
+// The API sends at most 200 rows a page; the export reads page after page up to EXPORT_MAX.
+export const EXPORT_PAGE_SIZE = 200;
+export const EXPORT_MAX = 5000;
+
+// Every row of a paged list, page after page, up to max rows. fetchPage(page, pageSize) ->
+// { items, total }. Returns { items, total, capped } (capped: more rows than max exist).
+export async function fetchAllPages(fetchPage, pageSize = EXPORT_PAGE_SIZE, max = EXPORT_MAX) {
+  const items = [];
+  let total = 0;
+  for (let page = 1; items.length < max; page += 1) {
+    // eslint-disable-next-line no-await-in-loop -- pages are read one after the other
+    const data = await fetchPage(page, pageSize);
+    const rows = data?.items || [];
+    total = Number(data?.total ?? rows.length);
+    items.push(...rows);
+    if (rows.length < pageSize || items.length >= total) break;
+  }
+  const kept = items.slice(0, max);
+  return { items: kept, total, capped: total > kept.length };
+}
 
 export const TABS = Object.freeze([
   { key: "TO_REVIEW", label: "To review" },

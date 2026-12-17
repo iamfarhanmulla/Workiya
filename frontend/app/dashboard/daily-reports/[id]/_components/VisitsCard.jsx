@@ -9,7 +9,7 @@ import { fmtDistance, planPill, routeUrl } from "./detailModel";
 
 function ClientCell({ visit }) {
   const { client, companions = [] } = visit;
-  const sub = [client?.typeName, client?.category].filter(Boolean);
+  const sub = [client?.typeName, client?.category, visit.area].filter(Boolean);
   if (companions.length) sub.push(`with ${companions.map((p) => p.name).join(", ")}`);
   return (
     <div className="wk-field-name">
@@ -37,11 +37,10 @@ function VisitRow({ visit }) {
     <tr className={visit.far ? "wk-dr-far-row" : undefined}>
       <td>{visit.done ? fmtTime(visit.time) : "—"}</td>
       <td><ClientCell visit={visit} /></td>
-      <td>{visit.area || "—"}</td>
       <td>{visit.minutes == null ? "—" : `${visit.minutes} min`}</td>
       <td><LocationCell visit={visit} /></td>
       <td><span className={`${pillClass(pill.tone)} wk-pill--plain`}>{pill.label}</span></td>
-      <td className="wk-tt-wrap">{(visit.done ? visit.outcome : visit.reason) || "—"}</td>
+      <td className="wk-dr-outcome">{(visit.done ? visit.outcome : visit.reason) || "—"}</td>
     </tr>
   );
 }
@@ -49,10 +48,10 @@ function VisitRow({ visit }) {
 function VisitsTable({ rows }) {
   return (
     <div className="wk-table-wrap">
-      <table className="wk-table">
+      <table className="wk-table wk-day-table wk-dr-visits">
         <thead>
           <tr>
-            {["Time", "Client", "Area", "Spent", "Location check", "Plan", "Outcome"]
+            {["Time", "Client", "Spent", "Location check", "Plan", "Outcome"]
               .map((h) => <th key={h} scope="col">{h}</th>)}
           </tr>
         </thead>

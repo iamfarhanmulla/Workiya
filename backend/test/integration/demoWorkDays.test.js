@@ -43,7 +43,18 @@ describe("demo daily reports against PostgreSQL", () => {
       (SELECT count(*)::int FROM work_days WHERE company_id = 2) AS days,
       (SELECT count(*)::int FROM work_days WHERE company_id = 2 AND status = 'AUTO_CLOSED') AS closed,
       (SELECT count(*)::int FROM work_day_areas WHERE company_id = 2) AS areas,
-      (SELECT count(*)::int FROM work_day_companions WHERE company_id = 2) AS companions`);
+      (SELECT count(*)::int FROM work_day_companions WHERE company_id = 2) AS companions,
+      (SELECT count(*)::int FROM activities WHERE company_id = 2 AND source = 'MANUAL') AS extras`);
+    // Planned visits of each past field day, matched like the API does (person + local date).
+    const density = await db.query(`
+      SELECT w.id, count(a.id)::int AS planned
+      FROM work_days w
+      JOIN day_types dt ON dt.id = w.day_type_id AND dt.code = 'FIELD'
+      LEFT JOIN activities a ON a.company_id = w.company_id AND a.assigned_to = w.user_id
+        AND a.source = 'PLAN' AND NOT a.is_deleted
+        AND (a.due_at AT TIME ZONE 'Asia/Kolkata')::date = w.work_date
+      WHERE w.company_id = 2 AND w.work_date < (now() AT TIME ZONE 'Asia/Kolkata')::date
+      GROUP BY w.id`);
     const removed = await db.withTransaction((tx) => removeDemoData(tx, 2));
     const left = await db.query("SELECT count(*)::int AS n FROM work_days WHERE company_id = 2");
 
@@ -52,6 +63,13 @@ describe("demo daily reports against PostgreSQL", () => {
     expect(counts.rows[0]).toMatchObject({ days: plan.workDays.length, closed: 1 });
     expect(counts.rows[0].areas).toBeGreaterThan(0);
     expect(counts.rows[0].companions).toBe(plan.workDays.filter((d) => d.companionKey).length);
+    expect(counts.rows[0].extras).toBe(plan.visits.filter((v) => v.extra).length);
+    expect(counts.rows[0].extras).toBeGreaterThan(0);
+    expect(density.rows.length).toBeGreaterThan(0);
+    density.rows.forEach((row) => {
+      expect(row.planned).toBeGreaterThanOrEqual(4);
+      expect(row.planned).toBeLessThanOrEqual(7);
+    });
     expect(removed.workDays).toBe(plan.workDays.length);
     expect(left.rows[0].n).toBe(0);
   });

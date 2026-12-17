@@ -108,6 +108,44 @@ describe("DayRulesSection", () => {
     expect(getDayRules).toHaveBeenCalledTimes(2);
   });
 
+  it("locks location and visits off when a day type counts as leave", async () => {
+    // Arrange
+    const { user } = renderSection(["DAILY_REPORTS"]);
+    await screen.findByText("Field work");
+    await user.click(screen.getByRole("button", { name: /add day type/i }));
+    await user.type(screen.getAllByLabelText("Day type name")[1], "Comp off");
+    await user.click(screen.getByRole("checkbox", { name: "Comp off: Visits expected" }));
+
+    // Act
+    await user.selectOptions(screen.getByLabelText("Comp off counts as"), "LEAVE");
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    // Assert
+    const location = screen.getByRole("checkbox", { name: "Comp off: Location needed" });
+    expect(location).toBeDisabled();
+    expect(location).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Comp off: Visits expected" })).toBeDisabled();
+    expect(saveDayRules.mock.calls[0][0].dayTypes.find((d) => d.name === "Comp off"))
+      .toMatchObject({ countsAs: "LEAVE", visitsExpected: false, locationNeeded: false });
+  });
+
+  it("refuses all seven days as week off", async () => {
+    // Arrange
+    const { user, notify } = renderSection(["DAILY_REPORTS"]);
+    await screen.findByText("Field work");
+
+    // Act
+    await ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].reduce(
+      (previous, day) => previous.then(() => user.click(screen.getByRole("button", { name: day }))),
+      Promise.resolve(),
+    );
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    // Assert
+    expect(notify).toHaveBeenCalledWith(expect.stringMatching(/at least one working day/), "error");
+    expect(saveDayRules).not.toHaveBeenCalled();
+  });
+
   it("resets the rules to the defaults but keeps them unsaved", async () => {
     // Arrange
     const { user } = renderSection();

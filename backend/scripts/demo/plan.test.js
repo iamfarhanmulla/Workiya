@@ -1,6 +1,7 @@
 const { buildDemoPlan, summarize, describePlan } = require("./plan");
 const { INDUSTRY_TEMPLATES } = require("../../src/constants/industryTemplates");
 const { checkValues } = require("../../src/services/customFields.service");
+const { MIN_PER_REP, MAX_PER_REP } = require("./clients");
 
 const TODAY = "2026-12-17";
 
@@ -164,15 +165,18 @@ describe("buildDemoPlan clients", () => {
     plan.reps.forEach((rep) => expect(rep.designation).toBeNull());
   });
 
-  it("gives every rep 6-14 clients with unique names", () => {
+  it("gives every rep 30-110 clients (about 110-140 visits a month) with unique names", () => {
     // Act
     const plan = planFor(5, "FIELD_SERVICE");
 
     // Assert
     plan.reps.forEach((rep) => {
       const mine = plan.clients.filter((c) => c.repKey === rep.key).length;
-      expect(mine).toBeGreaterThanOrEqual(6);
-      expect(mine).toBeLessThanOrEqual(14);
+      expect(mine).toBeGreaterThanOrEqual(MIN_PER_REP);
+      expect(mine).toBeLessThanOrEqual(MAX_PER_REP);
+      const visits = plan.clients.filter((c) => c.repKey === rep.key)
+        .reduce((sum, c) => sum + c.visitsPerMonth, 0);
+      expect(visits).toBeGreaterThanOrEqual(110);
     });
     expect(new Set(plan.clients.map((c) => c.name)).size).toBe(plan.clients.length);
   });

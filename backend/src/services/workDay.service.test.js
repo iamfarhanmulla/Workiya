@@ -78,7 +78,9 @@ describe("workDay.service getToday", () => {
       date: "2026-12-17",
       dayTypes: [{ id: 1 }],
       travelModes: [{ id: 2 }],
-      day: { id: 5, status: "IN_PROGRESS" },
+      day: {
+        id: 5, status: "IN_PROGRESS", kmAuto: 1.1, km: 1.1,
+      },
       pending: [{ id: 4, status: "AUTO_CLOSED", canSend: true }],
       plan: {
         planned: 4,
@@ -162,6 +164,24 @@ describe("workDay.service start", () => {
     // Assert
     expect(workDayRepository.insert).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       sendNow: true, leaveReason: "Sick",
+    }));
+  });
+
+  it.each([
+    ["a custom leave type", "LEAVE"],
+    ["a custom holiday type", "HOLIDAY"],
+  ])("sends %s without location even when it is set to need one", async (_name, countsAs) => {
+    // Arrange
+    dayRulesRepository.findDayType.mockResolvedValue({
+      id: 12, code: null, counts_as: countsAs, location_needed: true, is_active: true,
+    });
+
+    // Act
+    await service.start(CONTEXT, { dayTypeId: 12 });
+
+    // Assert
+    expect(workDayRepository.insert).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      sendNow: true, dayTypeId: 12,
     }));
   });
 

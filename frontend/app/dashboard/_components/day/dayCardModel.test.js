@@ -1,6 +1,6 @@
 import {
   BLANK_START, cardView, dayKind, dayName, daysBetween, firstName, minutesSince, needsLocation,
-  planPct, reviewerName, sendWindow, startBody, startProblem,
+  planPct, splitPending, reviewerName, sendWindow, startBody, startProblem,
 } from "./dayCardModel";
 
 const FIELD = {
@@ -38,6 +38,18 @@ describe("cardView", () => {
   ])("maps today's %s day to %s", (status, view) => {
     // Arrange / Act / Assert
     expect(cardView({ day: { status }, pending: [] })).toBe(view);
+  });
+
+  it("never blocks starting for locked days, only for days that can still be sent", () => {
+    // Arrange
+    const locked = [{ id: 4, locked: true }, { id: 3, locked: true }];
+    const mixed = [{ id: 4, locked: true }, { id: 3, locked: false }];
+
+    // Act / Assert
+    expect(cardView({ day: null, pending: locked, rules: RULES })).toBe("START");
+    expect(cardView({ day: null, pending: mixed, rules: RULES })).toBe("PENDING");
+    expect(splitPending(mixed)).toEqual({ open: [mixed[1]], locked: [mixed[0]] });
+    expect(splitPending()).toEqual({ open: [], locked: [] });
   });
 
   it("blocks starting while a past day is unsent, unless the rule is off", () => {

@@ -33,12 +33,12 @@ function MissedRow({ visit, entry, onChange }) {
   );
 }
 
-// One reason per planned visit that was not done.
+// One reason per planned visit that was not done (only days with visits expected ask).
 export default function MissedVisits({
   day, reasons, onChange, labels,
 }) {
   const missed = missedVisits(day);
-  if (missed.length === 0) return null;
+  if (missed.length === 0 || !day.dayType?.visitsExpected) return null;
   const word = lowerWord(missed.length === 1 ? labels.activity : labels.activities);
   const title = `${missed.length} planned ${word} not done`;
   return (

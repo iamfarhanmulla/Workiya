@@ -30,6 +30,34 @@ function Waiting({ pending, date, rules }) {
   );
 }
 
+// Unsent past days that can no longer be sent: they don't stop today from starting; the
+// manager can unlock them.
+export function LockedDays({ days }) {
+  const one = days.length === 1;
+  const title = one
+    ? `${fmtDay(days[0].date, true)} wasn't sent` : `${days.length} days weren't sent`;
+  return (
+    <div className="wk-banner wk-banner--info wk-rd-body" role="status">
+      <Icon name="lock" size={18} />
+      <div className="wk-rd-grow">
+        <strong>{title}</strong>
+        <p>
+          {one
+            ? "It's locked now: the time to send it is over. Your manager can unlock it, then "
+              + "you can send it."
+            : "They're locked now: the time to send them is over. Your manager can unlock them, "
+              + "then you can send them."}
+        </p>
+        {!one && (
+          <ul className="wk-rd-list">
+            {days.map((d) => <li key={d.id}>{fmtDay(d.date, true)}</li>)}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // An unsent past day ("Yesterday isn't finished"): what it holds and a Check & send button.
 // blocking: starting today waits for it (the company's "finish yesterday first" rule).
 export default function PendingDay({

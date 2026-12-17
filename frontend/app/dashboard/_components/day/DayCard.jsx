@@ -7,18 +7,21 @@ import { DayStatusPill } from "@/components/days/DayBits";
 import dayWords from "@/components/days/dayWords";
 import useLoad from "@/hooks/useLoad";
 import { fmtDay, getToday } from "@/lib/workDays";
-import PendingDay from "./PendingDay";
+import PendingDay, { LockedDays } from "./PendingDay";
 import SentBackDay from "./SentBackDay";
 import SentDay from "./SentDay";
 import StartDay from "./StartDay";
 import StartedDay from "./StartedDay";
-import { cardView, reviewerName, lowerWord } from "./dayCardModel";
+import {
+  cardView, reviewerName, lowerWord, splitPending,
+} from "./dayCardModel";
 import { takeDayFlash } from "./dayFlash";
 
 function DayBody({
   today, view, ctx, reload,
 }) {
   const { day, pending = [], date } = today;
+  const { open, locked } = splitPending(pending);
   const reviewer = today.reviewer?.name || reviewerName(day);
   const common = { labels: ctx.labels, words: ctx.words };
   switch (view) {
@@ -29,13 +32,14 @@ function DayBody({
     case "UNSENT":
       return <PendingDay pending={[day]} date={date} rules={today.rules} {...common} />;
     case "PENDING":
-      return <PendingDay pending={pending} date={date} rules={today.rules} blocking {...common} />;
+      return <PendingDay pending={open} date={date} rules={today.rules} blocking {...common} />;
     default:
       return (
         <>
-          {pending.length > 0 && (
-            <PendingDay pending={pending} date={date} rules={today.rules} {...common} />
+          {open.length > 0 && (
+            <PendingDay pending={open} date={date} rules={today.rules} {...common} />
           )}
+          {locked.length > 0 && <LockedDays days={locked} />}
           <StartDay
             today={today}
             reviewer={reviewer}

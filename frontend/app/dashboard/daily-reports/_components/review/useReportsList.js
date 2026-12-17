@@ -7,7 +7,7 @@ import { approveDays, listDays } from "@/lib/workDays";
 import { downloadCsv, toCsv } from "@/components/days/csv";
 import { dateKey } from "@/components/days/dayFormat";
 import {
-  CSV_COLUMNS, EXPORT_PAGE_SIZE, NO_FILTERS, toQuery, unflaggedIds,
+  CSV_COLUMNS, EXPORT_MAX, NO_FILTERS, fetchAllPages, toQuery, unflaggedIds,
 } from "./reportsQuery";
 
 const SEARCH_DELAY_MS = 300;
@@ -60,12 +60,19 @@ async function approveSelected(ids, companyId, notify, reload) {
   reload();
 }
 
-// Saves every report of the current filter (all pages) as a CSV file.
+// Saves every report of the current filter (all pages, up to EXPORT_MAX rows) as a CSV file.
 async function exportReports(query, companyId, notify) {
   try {
-    const data = await listDays({ ...query, page: 1, pageSize: EXPORT_PAGE_SIZE }, companyId);
-    const csv = toCsv(data.items || [], CSV_COLUMNS);
+    const data = await fetchAllPages((page, pageSize) => listDays(
+      { ...query, page, pageSize },
+      companyId,
+    ));
+    const csv = toCsv(data.items, CSV_COLUMNS);
     downloadCsv(`daily-reports-${query.tab.toLowerCase()}-${dateKey()}.csv`, csv);
+    if (data.capped) {
+      const of = `${EXPORT_MAX.toLocaleString("en-IN")} of ${data.total.toLocaleString("en-IN")}`;
+      notify(`Saved the first ${of} reports. Narrow the dates to export the rest.`, "warning");
+    }
   } catch (err) {
     notify(getErrorMessage(err, "Could not export the reports."), "error");
   }

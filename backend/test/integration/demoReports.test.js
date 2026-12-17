@@ -63,6 +63,8 @@ describe("demo data against PostgreSQL", () => {
     expect(report.totals.target).toBeGreaterThan(0);
     expect(lastMonth.totals.completed + lastMonth.totals.missed).toBeGreaterThan(0);
     expect(await count("SELECT count(*) AS total FROM submissions")).toBeGreaterThan(0);
+    expect(await count("SELECT count(*) AS total FROM activities WHERE source = 'MANUAL'"))
+      .toBeGreaterThan(0);
 
     // Act
     await db.withTransaction((tx) => removeDemoData(tx, 2));

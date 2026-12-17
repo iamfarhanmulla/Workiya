@@ -184,7 +184,7 @@ describe("DailyReportsPage", () => {
 
     // Assert
     expect(listDays).toHaveBeenLastCalledWith(expect.objectContaining({
-      page: 1, pageSize: 1000,
+      page: 1, pageSize: 200,
     }), null);
     expect(downloadCsv).toHaveBeenCalledWith(
       expect.stringMatching(/^daily-reports-to_review-\d{4}-\d{2}-\d{2}\.csv$/),

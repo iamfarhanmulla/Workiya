@@ -35,6 +35,7 @@ function day(id, userId, workDate, overrides = {}) {
 
 beforeEach(() => {
   dayContext.mockResolvedValue(dayCtx());
+  teamTodayRepository.countingStarts.mockResolvedValue({ trackingStart: "2026-11-02", joinedOn: new Map() });
 });
 
 describe("teamToday.service", () => {
@@ -137,5 +138,45 @@ describe("attendance.service", () => {
     expect(mine.marks[14]).toMatchObject({ mark: "HALF", workedMinutes: 240 });
     expect(mine.totals).toMatchObject({ half: 1 });
     expect(kpis.notStartedToday).toBe(0);
+  });
+
+  it("leaves days before the company's first daily report and before a person joined blank", async () => {
+    // Arrange (today 2026-12-17, Sundays off; reports started 12-10; P32 joined 12-14)
+    teamTodayRepository.people.mockResolvedValue([member(31), member(32)]);
+    teamTodayRepository.countingStarts.mockResolvedValue({
+      trackingStart: "2026-12-10", joinedOn: new Map([[31, "2026-01-05"], [32, "2026-12-14"]]),
+    });
+    teamTodayRepository.daysBetween.mockResolvedValue([day(1, 31, "2026-12-10"), day(2, 32, "2026-12-15")]);
+
+    // Act
+    const sheet = await attendanceService.teamMonth(USERS.manager, { month: "2026-12" });
+
+    // Assert
+    const [first, joiner] = sheet.rows.map((row) => Object.fromEntries(row.marks.map((m) => [m.date, m.mark])));
+    expect([first["2026-12-09"], first["2026-12-10"], first["2026-12-11"]]).toEqual([null, "P", "A"]);
+    expect([joiner["2026-12-11"], joiner["2026-12-13"], joiner["2026-12-14"], joiner["2026-12-15"]]).toEqual([null, null, "A", "P"]);
+    expect(sheet.rows[0].totals).toMatchObject({ present: 1, absent: 5 });
+    expect(sheet.rows[1].totals).toMatchObject({ present: 1, absent: 2 });
+    expect(sheet.kpis).toMatchObject({ workingDaysSoFar: 7, daysNoReport: 7, attendancePct: 22 });
+  });
+
+  it("counts nothing before today for a company with no daily report yet", async () => {
+    // Arrange
+    teamTodayRepository.people.mockResolvedValue([member(31)]);
+    teamTodayRepository.countingStarts.mockResolvedValue({ trackingStart: null, joinedOn: new Map([[31, "2025-06-01"]]) });
+    teamTodayRepository.daysBetween.mockResolvedValue([]);
+
+    // Act
+    const sheet = await attendanceService.teamMonth(USERS.manager, { month: "2026-12" });
+    const mine = await attendanceService.myMonth(USERS.employee, { month: "2026-12" });
+
+    // Assert
+    expect(sheet.rows[0].marks.filter((m) => m.mark !== null)).toEqual([]);
+    expect(sheet.rows[0].totals).toMatchObject({ absent: 0 });
+    expect(sheet.kpis).toMatchObject({
+      workingDaysSoFar: 1, daysNoReport: 0, attendancePct: null, notStartedToday: 1,
+    });
+    expect(teamTodayRepository.countingStarts).toHaveBeenCalledWith(2, [30]);
+    expect(mine.totals.absent).toBe(0);
   });
 });

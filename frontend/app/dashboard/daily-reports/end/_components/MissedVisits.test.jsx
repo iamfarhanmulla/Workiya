@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { workDay } from "@/test-utils/workDayFixtures";
+import { MEETING, workDay } from "@/test-utils/workDayFixtures";
 import MissedVisits from "./MissedVisits";
 
 const LABELS = { activity: "Call", activities: "Calls" };
@@ -33,6 +33,21 @@ describe("MissedVisits", () => {
     // Assert
     expect(screen.getByText("2 planned calls not done")).toBeInTheDocument();
     expect(onChange).toHaveBeenLastCalledWith({ 70: { choice: "Other", other: "Moved" } });
+  });
+
+  it("asks nothing on a day type without visits expected (a meeting)", () => {
+    // Arrange
+    const day = workDay({
+      dayType: { ...MEETING, visitsExpected: false }, visitList: [visit(70, "Om Stores")],
+    });
+
+    // Act
+    const { container } = render(
+      <MissedVisits day={day} reasons={{}} onChange={jest.fn()} labels={LABELS} />,
+    );
+
+    // Assert
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("shows nothing when every planned call was done", () => {
