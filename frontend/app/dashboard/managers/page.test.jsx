@@ -233,4 +233,44 @@ describe("ManagersPage", () => {
       role: "MANAGER", companyId: "6", managerId: "8",
     })));
   });
+
+  it("shows an email already used in the company under the email field", async () => {
+    // Arrange
+    api.put.mockRejectedValue(Object.assign(new Error("409"), {
+      response: {
+        status: 409,
+        data: { success: false, errorCode: "EMAIL_TAKEN", message: "Email used by Asha." },
+      },
+    }));
+    const user = await renderPage();
+    await user.click(within(rowOf("venkat@x.in")).getByRole("button", { name: "View" }));
+    await user.click(screen.getByRole("button", { name: /Edit manager/ }));
+
+    // Act
+    await user.click(screen.getByRole("button", { name: /Update manager/ }));
+
+    // Assert
+    const email = screen.getByLabelText(/^Email address/);
+    await waitFor(() => expect(email).toHaveAccessibleDescription("Email used by Asha."));
+    expect(screen.getByRole("alert")).toHaveTextContent("Email used by Asha.");
+  });
+
+  it("keeps a taken username as a form error, as this form has no username field", async () => {
+    // Arrange
+    api.put.mockRejectedValue(Object.assign(new Error("409"), {
+      response: {
+        status: 409,
+        data: { success: false, errorCode: "USERNAME_TAKEN", message: "Username taken." },
+      },
+    }));
+    const user = await renderPage();
+    await user.click(within(rowOf("venkat@x.in")).getByRole("button", { name: "View" }));
+    await user.click(screen.getByRole("button", { name: /Edit manager/ }));
+
+    // Act
+    await user.click(screen.getByRole("button", { name: /Update manager/ }));
+
+    // Assert
+    expect(await screen.findByRole("alert")).toHaveTextContent("Username taken.");
+  });
 });

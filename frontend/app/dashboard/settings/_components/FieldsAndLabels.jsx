@@ -14,6 +14,7 @@ import { SettingsCard } from "./FormBits";
 import IndustrySection from "./IndustrySection";
 import DesignationsSection from "./DesignationsSection";
 import ClientTypesSection from "./ClientTypesSection";
+import CompanyCodeSection from "./CompanyCodeSection";
 
 const EDITOR_ROLES = ["SUPER_ADMIN", "ADMIN"];
 
@@ -81,6 +82,7 @@ export default function FieldsAndLabels() {
       {ready && (
         <CompanyScopeProvider value={companyId}>
           <Fragment key={companyId || "own"}>
+            {!isSuperAdmin && user.companyCode && <CompanyCodeSection code={user.companyCode} />}
             <IndustrySection
               companyId={companyId}
               notify={notify}

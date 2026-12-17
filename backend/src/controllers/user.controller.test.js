@@ -14,6 +14,7 @@ jest.mock("../services/companyMove.service", () => ({
 const request = require("supertest");
 const db = require("../config/db");
 const app = require("../app");
+const changeAudit = require("../services/changeAudit");
 const {
   XHR, USERS, authCookie, rows, affected,
 } = require("../../test/helpers/apiHarness");
@@ -228,6 +229,63 @@ describe("user.controller update", () => {
     expect(res.body.message).toBe("User updated.");
     expect(db.calls).toHaveLength(3);
     expect(db.calls.map((q) => q.text).join(" ")).not.toContain("password_hash");
+  });
+
+  it("returns 409 USERNAME_TAKEN when the new username is used in the company", async () => {
+    // Arrange
+    changeAudit.personBefore.mockResolvedValueOnce({ role: "EMPLOYEE", companyId: 2 });
+    db.reset([rows({ id: 7 }), rows({ code: "EMPLOYEE" }), rows({ username_taken: true })]);
+
+    // Act
+    const res = await call("put", "/users/7")
+      .send({
+        companyId: 2, roleId: 3, username: " Asha ", email: "a@example.com",
+      });
+
+    // Assert
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({
+      success: false,
+      message: "This username is already used in this company.",
+      errorCode: "USERNAME_TAKEN",
+    });
+    expect(db.calls[2].params).toEqual({
+      companyId: 2, username: "Asha", email: "a@example.com", excludeUserId: 7,
+    });
+    expect(db.calls).toHaveLength(3);
+  });
+
+  it("refuses to give the SUPER_ADMIN role to someone in a company", async () => {
+    // Arrange
+    changeAudit.personBefore.mockResolvedValueOnce({ role: "ADMIN", companyId: 2 });
+    db.reset([rows({ id: 7 }), rows({ code: "SUPER_ADMIN" })]);
+
+    // Act
+    const res = await call("put", "/users/7", USERS.superAdmin).send({ companyId: 2, roleId: 1 });
+
+    // Assert
+    expect(res.status).toBe(400);
+    expect(res.body.errorCode).toBe("VALIDATION_FAILED");
+    expect(res.body.message).toMatch(/cannot switch to or from the Super Admin role/);
+    expect(db.calls).toHaveLength(2);
+  });
+
+  it("keeps a SUPER_ADMIN without a company even when a company is picked", async () => {
+    // Arrange
+    changeAudit.personBefore.mockResolvedValueOnce({
+      role: "SUPER_ADMIN", companyId: null, username: "owner",
+    });
+    db.reset([rows({ id: 1 }), rows({ code: "SUPER_ADMIN" }), rows(), affected(1)]);
+
+    // Act
+    const res = await call("put", "/users/1", USERS.superAdmin)
+      .send({ companyId: 3, roleId: 1, email: "owner@workiya.test" });
+
+    // Assert
+    expect(res.status).toBe(200);
+    expect(db.calls[2].params)
+      .toMatchObject({ companyId: null, username: "owner", email: "owner@workiya.test" });
+    expect(db.calls[3].params.companyId).toBeNull();
   });
 
   it("returns 404 when the scoped UPDATE matches no row", async () => {

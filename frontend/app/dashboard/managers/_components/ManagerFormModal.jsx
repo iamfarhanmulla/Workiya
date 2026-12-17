@@ -10,6 +10,7 @@ import ReportsToField from "@/components/people/ReportsToField";
 import PersonCompanyField, {
   changeOf, useChoosesCompany,
 } from "@/components/people/PersonCompanyField";
+import { useTakenErrors } from "@/components/people/takenErrors";
 import { suggestPassword } from "@/components/invites/TempPasswordField";
 import AdminPasswordInput, { TempPasswordNotice } from "@/components/invites/AdminPasswordInput";
 import {
@@ -17,6 +18,8 @@ import {
 } from "./managerForm";
 
 const STATUS_OPTIONS = [{ value: 1, label: "Active" }, { value: 0, label: "Inactive" }];
+// Fields the API can refuse as already used in the company.
+const UNIQUE_FIELD_IDS = { email: "manager-email" };
 
 function useManagerForm({ manager, onSaved, showToast }) {
   const [form, setForm] = useState(() => (
@@ -24,12 +27,17 @@ function useManagerForm({ manager, onSaved, showToast }) {
   ));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const taken = useTakenErrors(UNIQUE_FIELD_IDS);
   const isEdit = Boolean(manager);
-  const set = (key) => (value) => setForm((f) => ({ ...f, ...changeOf(key, value) }));
+  const set = (key) => (value) => {
+    setForm((f) => ({ ...f, ...changeOf(key, value) }));
+    taken.clearField(key);
+  };
 
   async function save() {
     const problem = formProblem(form, isEdit);
     setError(problem);
+    taken.clearAll();
     if (problem) return;
     setSaving(true);
     try {
@@ -43,6 +51,7 @@ function useManagerForm({ manager, onSaved, showToast }) {
       }
       onSaved(isEdit ? "Manager updated successfully!" : "Manager created successfully!");
     } catch (err) {
+      if (taken.showTaken(err)) return;
       const message = getErrorMessage(err, "Failed to save.");
       setError(message);
       if (!err.response) showToast(message, "error");
@@ -52,7 +61,7 @@ function useManagerForm({ manager, onSaved, showToast }) {
   }
 
   return {
-    form, set, save, saving, error, isEdit,
+    form, set, save, saving, error, isEdit, fieldErrors: taken.fieldErrors,
   };
 }
 
@@ -84,7 +93,7 @@ function CompanyAndBoss({
 }
 
 function ManagerFields({
-  form, set, isEdit, companies, showToast, selfId,
+  form, set, isEdit, companies, showToast, selfId, fieldErrors,
 }) {
   const text = (key, id, label, extra = {}) => (
     <TextField id={id} label={label} value={form[key]} onChange={set(key)} {...extra} />
@@ -96,7 +105,9 @@ function ManagerFields({
         {text("firstName", "manager-first-name", "First name", { required: !isEdit })}
         {text("lastName", "manager-last-name", "Last name")}
       </div>
-      {text("email", "manager-email", "Email address", { type: "email", required: true })}
+      {text("email", "manager-email", "Email address", {
+        type: "email", required: true, error: fieldErrors.email,
+      })}
       {text("phoneNumber", "manager-phone", "Phone", {
         type: "tel", placeholder: "+91 98765 43210",
       })}
@@ -149,6 +160,7 @@ export default function ManagerFormModal({
         isEdit={isEdit}
         companies={companies}
         showToast={showToast}
+        fieldErrors={managerForm.fieldErrors}
         selfId={manager?.Id}
       />
       {!isEdit && <TempPasswordNotice />}

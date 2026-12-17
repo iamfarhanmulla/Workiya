@@ -1,10 +1,12 @@
 // Public user shape for the auth endpoints, built from a users row (snake_case columns).
-// companyName is null for a Super Admin who belongs to no company.
+// companyName and companyCode (the company key people sign in with) are null for a Super
+// Admin, who belongs to no company.
 function toUserDto(row) {
   return {
     id: row.id,
     companyId: row.company_id,
     companyName: row.company_name || null,
+    companyCode: row.company_key || null,
     roleId: row.role_id,
     roleCode: row.role_code || null,
     roleName: row.role_name || null,

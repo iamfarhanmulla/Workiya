@@ -11,7 +11,7 @@ const { ERROR_CODES } = require("../constants/errorCodes");
 const { AUDIT_EVENTS } = require("../constants/auditEvents");
 
 const ENTITY_USER = "User";
-const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password.";
+const INVALID_CREDENTIALS_MESSAGE = "Invalid company code, username or password.";
 const ROTATED = "ROTATED";
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -32,7 +32,7 @@ function isLocked(row, now) {
   return Boolean(row.lockout_end_at) && new Date(row.lockout_end_at) > now;
 }
 
-// Unknown emails burn the same hash cost as the scheme real users are stored with.
+// Unknown users burn the same hash cost as the scheme real users are stored with.
 function dummyScheme() {
   return config.auth.passwordRehashOnLogin
     ? passwordService.PASSWORD_SCHEMES.ARGON2ID
@@ -114,21 +114,29 @@ async function rehashIfNeeded(row, password, ctx) {
   });
 }
 
-// Unknown, locked and wrong-password attempts all hash once and return the same 401,
-// so neither the body nor the timing tells an attacker whether an account exists.
+// No such company, or no such person in it: the same hash cost and the same 401. The audit
+// row keeps what was typed (never the password) and why it failed.
+async function rejectUnknown(match, typed, ctx) {
+  await passwordService.dummyVerify(dummyScheme());
+  await audit(AUDIT_EVENTS.AUTH_LOGIN_FAILED, ctx, {
+    newValue: { reason: match.companyFound ? "UNKNOWN_USER" : "UNKNOWN_COMPANY", ...typed },
+  });
+  throw invalidCredentials();
+}
+
+// Unknown company, unknown user, locked and wrong-password attempts all hash once and return
+// the same 401, so neither the body nor the timing tells an attacker whether a company or an
+// account exists. companyCode: the company key (the platform code for a Super Admin);
+// login: username or email.
 async function login({
-  email, password, rememberMe, ip, userAgent,
+  companyCode, login: typedLogin, password, rememberMe, ip, userAgent,
 }) {
   const ctx = { ip, userAgent };
   const now = new Date();
-  const row = await userRepository.findActiveByEmail(email);
-
+  const match = await userRepository.findActiveForLogin(companyCode, typedLogin);
+  const { row } = match;
   if (!row) {
-    await passwordService.dummyVerify(dummyScheme());
-    await audit(AUDIT_EVENTS.AUTH_LOGIN_FAILED, ctx, {
-      newValue: { reason: "UNKNOWN_EMAIL", email },
-    });
-    throw invalidCredentials();
+    return rejectUnknown(match, { companyCode, login: typedLogin }, ctx);
   }
   const passwordMatches = await passwordService.verifyPassword(row, password);
   if (isLocked(row, now)) {

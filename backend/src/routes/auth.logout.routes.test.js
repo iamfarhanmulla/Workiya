@@ -9,6 +9,7 @@ const refreshTokenRepository = require("../repositories/refreshToken.repository"
 const auditLogRepository = require("../repositories/auditLog.repository");
 const {
   TEST_PASSWORD: PASSWORD,
+  loginMatch,
   userRow,
   installFakeTokenStore,
   cookieHeader,
@@ -24,13 +25,13 @@ function login() {
   return request(app)
     .post("/api/v1/auth/login")
     .set(XHR)
-    .send({ email: "mgr@example.com", password: PASSWORD });
+    .send({ companyCode: "globex", login: "mgr", password: PASSWORD });
 }
 
 beforeEach(() => {
   tokenStore = installFakeTokenStore(refreshTokenRepository);
   auditLogRepository.insert.mockResolvedValue(undefined);
-  userRepository.findActiveByEmail.mockResolvedValue(userRow());
+  userRepository.findActiveForLogin.mockResolvedValue(loginMatch(userRow()));
   userRepository.findActiveById.mockResolvedValue(userRow());
 });
 

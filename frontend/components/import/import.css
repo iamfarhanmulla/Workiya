@@ -43,6 +43,8 @@
 .wk-import-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .wk-import-table { max-height: 190px; overflow: auto; border: 1px solid var(--color-border); border-radius: 12px; }
 .wk-import-table tr.is-bad td { background: var(--color-danger-bg); }
+/* The email of a row refused because someone in the company already uses it. */
+.wk-import-table td.wk-import-taken { color: var(--color-danger-fg); font-weight: var(--weight-semibold); }
 .wk-import-problem { color: var(--color-danger-fg); font-size: 12.5px; display: flex; gap: 4px; align-items: center; }
 .wk-import-ok { color: var(--color-success-fg); font-size: 12.5px; display: flex; gap: 4px; align-items: center; }
 .wk-import-problem svg.wk-icon, .wk-import-ok svg.wk-icon { width: 16px; height: 16px; }

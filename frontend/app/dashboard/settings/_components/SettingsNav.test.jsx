@@ -24,6 +24,16 @@ describe("settingsSections", () => {
     expect(admin[5].label).toBe("Call types");
     expect(sup[0]).toEqual({ id: "company", label: "Company", icon: "domain" });
   });
+
+  it("starts with the company code for a company admin, never for a super admin", () => {
+    // Act
+    const admin = settingsSections("Call", { hasCode: true });
+    const sup = settingsSections("Call", { isSuper: true, hasCode: true });
+
+    // Assert
+    expect(admin[0]).toEqual({ id: "company-code", label: "Company code", icon: "key" });
+    expect(sup.map((s) => s.id)).not.toContain("company-code");
+  });
 });
 
 describe("SettingsNav", () => {

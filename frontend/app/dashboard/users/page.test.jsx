@@ -18,6 +18,10 @@ jest.mock("@/lib/apiClient", () => ({
 
 jest.mock("@/hooks/useCurrentUser", () => ({ useCurrentUser: jest.fn() }));
 
+const conflict = (errorCode, message = "") => Object.assign(new Error("409"), {
+  response: { status: 409, data: { success: false, errorCode, message } },
+});
+
 async function renderPage() {
   const user = userEvent.setup();
   render(<UsersPage />);
@@ -288,5 +292,71 @@ describe("UsersPage", () => {
 
     // Assert
     expect(await screen.findByRole("dialog", { name: "Invite manager" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["USERNAME_TAKEN", /^Username/, "", "This username is already used in this company."],
+    ["EMAIL_TAKEN", /^Email address/, "Email in use at Acme.", "Email in use at Acme."],
+  ])("puts a %s answer under its field, cleared on edit", async (code, label, apiText, shown) => {
+    // Arrange
+    api.put.mockRejectedValue(conflict(code, apiText));
+    const user = await renderPage();
+    const row = screen.getByText("ravi@x.in").closest("tr");
+    await user.click(within(row).getByRole("button", { name: "Edit" }));
+    const dialog = within(screen.getByRole("dialog"));
+
+    // Act
+    await user.click(dialog.getByRole("button", { name: /Update user/ }));
+    const field = dialog.getByLabelText(label);
+    await waitFor(() => expect(field).toHaveAccessibleDescription(shown));
+    // The only message announced is the one under the field (no form banner as well).
+    const announced = dialog.getByRole("alert").textContent;
+    await user.type(field, "x");
+
+    // Assert
+    expect(announced).toBe(shown);
+    expect(field).not.toHaveAttribute("aria-invalid");
+    expect(dialog.queryByText(shown)).not.toBeInTheDocument();
+    expect(api.put).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves the focus to the field that is already taken", async () => {
+    // Arrange
+    api.put.mockRejectedValue(conflict("USERNAME_TAKEN"));
+    const user = await renderPage();
+    const row = screen.getByText("ravi@x.in").closest("tr");
+    await user.click(within(row).getByRole("button", { name: "Edit" }));
+    const dialog = within(screen.getByRole("dialog"));
+
+    // Act
+    await user.click(dialog.getByRole("button", { name: /Update user/ }));
+
+    // Assert
+    const field = await dialog.findByLabelText(/^Username/);
+    await waitFor(() => expect(field)
+      .toHaveAccessibleDescription("This username is already used in this company."));
+    expect(field).toHaveFocus();
+  });
+
+  it("shows an invite refused for a taken email under the email field", async () => {
+    // Arrange
+    api.post.mockRejectedValue(conflict("EMAIL_TAKEN"));
+    const user = await renderPage();
+    await user.click(screen.getByRole("button", { name: /Invite/ }));
+    await user.click(screen.getByRole("button", { name: "Invite manager" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Invite manager" }));
+    await user.selectOptions(dialog.getByLabelText(/^Company/), "5");
+    await user.type(dialog.getByLabelText(/^First name/), "Nia");
+    await user.type(dialog.getByLabelText(/^Work email/), "ravi@x.in");
+
+    // Act
+    await user.click(dialog.getByRole("button", { name: /Send invite/ }));
+
+    // Assert
+    const email = dialog.getByLabelText(/^Work email/);
+    await waitFor(() => expect(email).toHaveAccessibleDescription(
+      expect.stringContaining("This email is already used in this company."),
+    ));
+    expect(email).toHaveAttribute("aria-invalid", "true");
   });
 });

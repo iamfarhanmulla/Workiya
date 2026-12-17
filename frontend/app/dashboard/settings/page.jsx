@@ -16,7 +16,9 @@ export default function SettingsPage() {
   const { t } = useTerminology();
   const canEdit = SETTINGS_ROLES.includes(user?.roleCode);
   const activity = t("activity.singular");
-  const sections = settingsSections(activity, { isSuper: user?.roleCode === "SUPER_ADMIN" });
+  const sections = settingsSections(activity, {
+    isSuper: user?.roleCode === "SUPER_ADMIN", hasCode: Boolean(user?.companyCode),
+  });
 
   return (
     <div className="wk-app">

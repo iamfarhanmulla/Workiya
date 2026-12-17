@@ -4,10 +4,12 @@ const adminUsers = require("../repositories/adminUser.repository");
 const inviteRepository = require("../repositories/invite.repository");
 const importRepository = require("../repositories/peopleImport.repository");
 const { isUniqueViolation } = require("../repositories/sqlErrors");
+const uniqueness = require("./userUniqueness");
 const passwordService = require("./password.service");
 const auditService = require("./audit.service");
 const { tempPassword } = require("./tempPassword");
 const { resolveCompanyId } = require("./tenantScope");
+const { COMPANY_FIRST } = require("./companyContext");
 const {
   normalizeRow, checkRows, summarize,
 } = require("./importRules");
@@ -32,7 +34,7 @@ function companyFor(actor, requested) {
     throw new AppError(403, ERROR_CODES.FORBIDDEN, "You can only import into your company.");
   }
   if (company.companyId === null) {
-    throw new AppError(400, ERROR_CODES.COMPANY_REQUIRED, "Choose a company.");
+    throw new AppError(400, ERROR_CODES.COMPANY_REQUIRED, COMPANY_FIRST);
   }
   return company.companyId;
 }
@@ -60,12 +62,14 @@ function managersFirst(rows) {
 async function lookups(companyId, rows) {
   const emails = rows.map((r) => r.email).filter(Boolean);
   const managerEmails = rows.map((r) => r.managerEmail).filter(Boolean);
-  const [existing, dbManagers, place] = await Promise.all([
-    importRepository.existingEmails(emails),
+  const [taken, dbManagers, place] = await Promise.all([
+    importRepository.existingIdentities(companyId, emails),
     importRepository.managersByEmail(companyId, managerEmails),
     importRepository.placeLookups(companyId),
   ]);
-  return { existing, dbManagers, ...place };
+  return {
+    existing: taken.emails, takenUsernames: taken.usernames, dbManagers, ...place,
+  };
 }
 
 // body: { companyId?, rows: [{ row, firstName, lastName, email, phone, role, managerEmail }] }.
@@ -129,7 +133,8 @@ async function insertAll(ready, ctx) {
       created.push({ row: r.row, id: await insertRow(r, ctx), password: r.secret.plain });
     } catch (err) {
       if (!isUniqueViolation(err)) throw err;
-      created.push({ row: r.row, problem: "Already in WorKiya." });
+      const known = uniqueness.fromUniqueViolation(err);
+      created.push({ row: r.row, problem: known ? known.message : uniqueness.EMAIL_TAKEN_MESSAGE });
     }
   }, Promise.resolve());
   return created;

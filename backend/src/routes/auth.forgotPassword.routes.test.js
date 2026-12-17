@@ -21,21 +21,29 @@ beforeEach(() => {
 });
 
 describe("POST /api/v1/auth/forgot-password", () => {
-  it("answers the same way for any well-formed email", async () => {
+  it("answers the same way for any company code and username or email", async () => {
     // Act
-    const res = await post("forgot-password", { email: " Eve@Globex.test " }, "10.1.1.2");
+    const res = await post(
+      "forgot-password",
+      { companyCode: " Globex ", login: " Eve@Globex.test " },
+      "10.1.1.2",
+    );
 
     // Assert
     expect(res.status).toBe(200);
-    expect(res.body.message).toMatch(/^If this email is registered/);
+    expect(res.body.message).toMatch(/^If this account exists and has an email address/);
     expect(forgotPasswordService.requestCode).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "Eve@Globex.test" }),
+      expect.objectContaining({ companyCode: "Globex", login: "Eve@Globex.test" }),
     );
   });
 
-  it("rejects a malformed email before doing any work", async () => {
+  it.each([
+    ["no company code", { login: "eve" }],
+    ["no username or email", { companyCode: "globex", login: "  " }],
+    ["the old email-only body", { email: "eve@globex.test" }],
+  ])("rejects %s before doing any work", async (_label, body) => {
     // Act
-    const res = await post("forgot-password", { email: "not-an-email" }, "10.1.1.3");
+    const res = await post("forgot-password", body, "10.1.1.3");
 
     // Assert
     expect(res.status).toBe(400);
@@ -43,9 +51,9 @@ describe("POST /api/v1/auth/forgot-password", () => {
     expect(forgotPasswordService.requestCode).not.toHaveBeenCalled();
   });
 
-  it("allows only 5 requests per email in 15 minutes", async () => {
+  it("allows only 5 requests per account in 15 minutes", async () => {
     // Arrange
-    const body = { email: "flood@globex.test" };
+    const body = { companyCode: "globex", login: "flood" };
     await Array.from({ length: 5 }).reduce(
       (previous) => previous.then(() => post("forgot-password", body, "10.1.1.4")),
       Promise.resolve(),
@@ -61,7 +69,9 @@ describe("POST /api/v1/auth/forgot-password", () => {
 });
 
 describe("POST /api/v1/auth/reset-password", () => {
-  const VALID = { email: "eve@globex.test", code: "012345", newPassword: "new-password-1" };
+  const VALID = {
+    companyCode: "globex", login: "eve", code: "012345", newPassword: "new-password-1",
+  };
 
   it("changes the password with a valid code", async () => {
     // Act
@@ -70,7 +80,9 @@ describe("POST /api/v1/auth/reset-password", () => {
     // Assert
     expect(res.status).toBe(200);
     expect(forgotPasswordService.resetPassword).toHaveBeenCalledWith(
-      expect.objectContaining({ code: "012345", newPassword: "new-password-1" }),
+      expect.objectContaining({
+        companyCode: "globex", login: "eve", code: "012345", newPassword: "new-password-1",
+      }),
     );
   });
 
@@ -78,6 +90,8 @@ describe("POST /api/v1/auth/reset-password", () => {
     ["a 5-digit code", { code: "12345" }],
     ["letters in the code", { code: "12a456" }],
     ["a short password", { newPassword: "short" }],
+    ["no company code", { companyCode: "" }],
+    ["no username or email", { login: undefined }],
   ])("rejects %s", async (_label, change) => {
     // Act
     const res = await post("reset-password", { ...VALID, ...change }, "10.1.2.2");

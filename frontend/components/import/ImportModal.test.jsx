@@ -51,7 +51,7 @@ function csvFile() {
 }
 
 async function openAndCheck(user) {
-  const admin = { id: 10, roleCode: "ADMIN" };
+  const admin = { id: 10, roleCode: "ADMIN", companyCode: "ACME" };
   render(<ImportModal user={admin} onClose={jest.fn()} onFinished={jest.fn()} />);
   await user.upload(screen.getByLabelText("Choose a file"), csvFile());
   await screen.findByText("3 people found");
@@ -115,7 +115,7 @@ describe("ImportModal", () => {
       expect.objectContaining({
         name: "Kiran Joshi", reportsTo: "ravi@acme.test", password: "Tide-Mango-4821",
       }),
-    ], undefined);
+    ], undefined, "ACME");
     await waitFor(() => expect(viewList).toBeEnabled());
   });
 
@@ -167,5 +167,25 @@ describe("ImportModal", () => {
     expect(screen.getByText("Email is not valid.")).toBeInTheDocument();
     expect(await screen.findByText("Only admins can import people.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Check before importing" })).toBeInTheDocument();
+  });
+
+  it("shows a row whose email someone in the company already uses on that email", async () => {
+    // Arrange
+    const taken = {
+      ...CHECK,
+      rows: [CHECK.rows[0], { row: 3, status: "problem", errorCode: "EMAIL_TAKEN" }, CHECK.rows[2]],
+    };
+    api.post.mockImplementation(() => data(taken));
+    const user = userEvent.setup();
+
+    // Act
+    await openAndCheck(user);
+
+    // Assert
+    const row = screen.getByRole("row", { name: /ravi sharma/i });
+    expect(within(row).getByText("This email is already used in this company."))
+      .toBeInTheDocument();
+    expect(within(row).getByRole("cell", { name: "ravi@acme.test" }))
+      .toHaveClass("wk-import-taken");
   });
 });

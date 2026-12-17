@@ -11,23 +11,66 @@ beforeEach(() => {
 });
 
 describe("user.repository", () => {
-  it("finds an active user by email with the password and lockout columns", async () => {
+  it("finds a person by company code (trimmed, any case) and username or email", async () => {
     // Arrange
-    db.reset([rows({ id: 1 })]);
+    db.reset([rows({ id: 1, company_key: "king-pharma" })]);
 
     // Act
-    const row = await userRepository.findActiveByEmail("A@B.co");
+    const match = await userRepository.findActiveForLogin(" King-Pharma ", " Asha ");
 
     // Assert
-    expect(row).toEqual({ id: 1 });
-    expect(db.calls[0].params).toEqual({ email: "A@B.co" });
-    expect(db.calls[0].text).toContain("u.failed_login_count, u.lockout_end_at");
-    expect(db.calls[0].text).toContain("WHERE u.email = @email AND u.is_active");
-    expect(db.calls[0].text).toContain("LIMIT 1");
+    expect(match).toEqual({ companyFound: true, row: { id: 1, company_key: "king-pharma" } });
+    expect(db.calls[0].params).toEqual({ companyCode: "king-pharma", login: "Asha" });
+    const sql = db.calls[0].text;
+    expect(sql).toContain("u.failed_login_count, u.lockout_end_at");
+    expect(sql).toContain("c.key AS company_key");
+    expect(sql).toContain("(lower(u.username) = lower(@login) OR u.email = @login)");
+    expect(sql)
+      .toContain("WHERE lower(lc.key) = @companyCode AND lc.is_active AND NOT lc.is_deleted");
+    expect(sql).toContain("u.company_id = lc.id");
+    expect(sql).toContain("u.invited_at IS NULL OR u.invite_accepted_at IS NOT NULL");
+  });
+
+  it("tells an active company without that person apart from no company at all", async () => {
+    // Arrange
+    db.reset([rows({ id: null, username: null }), rows()]);
+
+    // Act
+    const noPerson = await userRepository.findActiveForLogin("globex", "ghost");
+    const noCompany = await userRepository.findActiveForLogin("nope", "ghost");
+
+    // Assert
+    expect(noPerson).toEqual({ companyFound: true, row: null });
+    expect(noCompany).toEqual({ companyFound: false, row: null });
+  });
+
+  it("finds a Super Admin, who has no company, by the platform code", async () => {
+    // Arrange
+    db.reset([rows({ id: 1, company_id: null })]);
+
+    // Act
+    const match = await userRepository.findActiveForLogin(" workiya-ADMIN ", "owner");
+
+    // Assert
+    expect(match).toEqual({ companyFound: true, row: { id: 1, company_id: null } });
+    expect(db.calls[0].params).toEqual({ login: "owner", superAdminCode: "SUPER_ADMIN" });
+    expect(db.calls[0].text).toContain("u.company_id IS NULL AND r.code = @superAdminCode");
+    expect(db.calls[0].text).not.toContain("lc.key");
+  });
+
+  it("answers an unknown Super Admin login with no row", async () => {
+    // Arrange
+    db.reset([rows()]);
+
+    // Act
+    const match = await userRepository.findActiveForLogin("WORKIYA-ADMIN", 42);
+
+    // Assert
+    expect(match).toEqual({ companyFound: true, row: null });
+    expect(db.calls[0].params.login).toBe("");
   });
 
   it.each([
-    ["findActiveByEmail", "x@y.z"],
     ["findActiveById", 9],
     ["findActiveWithPasswordById", 9],
   ])("%s returns null when nothing matches", async (method, arg) => {

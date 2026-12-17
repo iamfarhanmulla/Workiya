@@ -3,15 +3,21 @@ const { companyFilter } = require("../services/tenantScope");
 
 // Queries behind "Import people from Excel" and sending invites in batches.
 
-// Which of these emails already belong to someone (any company, deleted rows ignored).
-// citext makes the match case-insensitive; answers come back lower-cased.
-async function existingEmails(emails) {
-  if (emails.length === 0) return new Set();
+// Which of these emails are already used in the company (deleted rows ignored), as an email
+// or as a username (an imported person's username is their email). Emails and usernames are
+// unique per company only. Answers come back lower-cased: { emails, usernames } (Sets).
+async function existingIdentities(companyId, emails) {
+  if (emails.length === 0) return { emails: new Set(), usernames: new Set() };
   const { rows } = await db.query(`
-    SELECT DISTINCT lower(email::text) AS email FROM users
-    WHERE NOT is_deleted AND email = ANY(@emails::citext[])
-  `, { emails });
-  return new Set(rows.map((r) => r.email));
+    SELECT lower(email::text) AS email, lower(username) AS username FROM users
+    WHERE company_id = @companyId AND NOT is_deleted
+      AND (email = ANY(@emails::citext[]) OR lower(username) = ANY(@lowered::text[]))
+  `, { companyId, emails, lowered: emails.map((e) => e.toLowerCase()) });
+  const wanted = new Set(emails.map((e) => e.toLowerCase()));
+  return {
+    emails: new Set(rows.map((r) => r.email).filter((e) => wanted.has(e))),
+    usernames: new Set(rows.map((r) => r.username).filter((u) => wanted.has(u))),
+  };
 }
 
 // Current managers of the company with these emails: lower-cased email -> user id.
@@ -62,8 +68,8 @@ async function findNotSent(actor, limit) {
   const params = { limit };
   const scope = companyFilter(actor, "u.company_id", params);
   const { rows } = await db.query(`
-    SELECT u.id, u.company_id, u.manager_id, u.email, u.first_name, u.last_name,
-      r.code AS role_code, r.name AS role_name, c.name AS company_name
+    SELECT u.id, u.company_id, u.manager_id, u.email, u.username, u.first_name, u.last_name,
+      r.code AS role_code, r.name AS role_name, c.name AS company_name, c.key AS company_key
     FROM users u
     JOIN companies c ON c.id = u.company_id
     LEFT JOIN roles r ON r.id = u.role_id
@@ -76,11 +82,13 @@ async function findNotSent(actor, limit) {
     companyId: row.company_id,
     managerId: row.manager_id,
     email: row.email,
+    username: row.username,
     firstName: row.first_name,
     lastName: row.last_name,
     roleCode: row.role_code,
     roleName: row.role_name,
     companyName: row.company_name,
+    companyCode: row.company_key,
   }));
 }
 
@@ -103,7 +111,7 @@ async function deleteLinks(userId) {
 }
 
 module.exports = {
-  existingEmails,
+  existingIdentities,
   managersByEmail,
   placeLookups,
   emailsSentSince,

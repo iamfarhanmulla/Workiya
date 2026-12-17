@@ -48,6 +48,10 @@
 .wkm-login .eye svg { width: 20px; height: 20px; }
 .wkm-login .field.bad .input { border-color: var(--danger); animation: wkm-shake .4s; }
 .wkm-login .field.bad .input:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 22%, transparent); }
+/* Under a box: a hint in grey, or what is wrong in red. */
+.wkm-login .field-hint, .wkm-login .field-msg { margin: 7px 0 0; font-size: 13px; line-height: 1.4; }
+.wkm-login .field-hint { color: var(--muted); }
+.wkm-login .field-msg { color: var(--danger); font-weight: 600; }
 
 .wkm-login .remember { margin: 2px 0 22px; }
 .wkm-login .check { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14.5px; font-weight: 500; user-select: none; }

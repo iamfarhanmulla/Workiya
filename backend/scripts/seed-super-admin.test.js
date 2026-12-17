@@ -108,8 +108,10 @@ describe("seed-super-admin main", () => {
       .toEqual(["SUPER_ADMIN", "ADMIN", "EMPLOYEE", "MANAGER"]);
     expect(statements[4].params).toEqual({ companyName: "Workiya", key: "workiya" });
     const insert = statements[6].params;
+    expect(statements[6].text)
+      .toContain("(NULL, (SELECT id FROM roles WHERE code = @superAdminCode)");
+    expect(insert).not.toHaveProperty("companyId");
     expect(insert).toMatchObject({
-      companyId: 3,
       email: "owner@workiya.test",
       username: "owner",
       passwordSalt: "",
@@ -118,6 +120,7 @@ describe("seed-super-admin main", () => {
     expect(insert.passwordHash).toMatch(/^\$argon2id\$/);
     expect(JSON.stringify(db.calls)).not.toContain(ENV.SEED_ADMIN_PASSWORD);
     expect(output.join("")).toContain("Created SUPER_ADMIN owner@workiya.test (user id 9)");
+    expect(output.join("")).toContain("company code WORKIYA-ADMIN");
   });
 
   it("stops when another run created the SUPER_ADMIN first", async () => {

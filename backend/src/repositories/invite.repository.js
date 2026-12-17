@@ -7,16 +7,17 @@ const PENDING = "u.invited_at IS NOT NULL AND u.invite_accepted_at IS NULL";
 const LIVE_CODE = `p.purpose = '${PURPOSE}' AND p.used_at IS NULL AND NOT p.is_deleted
   AND p.expires_at > now()`;
 
-// Who already has this email (citext: any case), ignoring deleted rows. pendingInvite: the
-// match is an invite that was never accepted, so the caller can suggest "Resend".
-async function findEmailOwner(email) {
+// Who in the company already has this email (citext: any case), ignoring deleted rows; emails
+// are unique per company only. pendingInvite: the match is an invite that was never
+// accepted, so the caller can suggest "Resend".
+async function findEmailOwner(companyId, email) {
   const { rows } = await db.query(`
     SELECT u.id, (${PENDING}) AS pending_invite
     FROM users u
-    WHERE u.email = @email AND NOT u.is_deleted
+    WHERE u.company_id = @companyId AND u.email = @email AND NOT u.is_deleted
     ORDER BY u.id
     LIMIT 1
-  `, { email });
+  `, { companyId, email });
   return rows[0] ? { id: rows[0].id, pendingInvite: rows[0].pending_invite } : null;
 }
 
@@ -101,8 +102,10 @@ async function renewLink(invite, link, actorId) {
   });
 }
 
-const INVITE_COLUMNS = `u.id, u.company_id, u.manager_id, u.email, u.first_name, u.last_name,
-  r.code AS role_code, r.name AS role_name, c.name AS company_name`;
+// company_key: the company code the person signs in with.
+const INVITE_COLUMNS = `u.id, u.company_id, u.manager_id, u.email, u.username, u.first_name,
+  u.last_name, r.code AS role_code, r.name AS role_name, c.name AS company_name,
+  c.key AS company_key`;
 
 function toInvite(row) {
   return {
@@ -110,11 +113,13 @@ function toInvite(row) {
     companyId: row.company_id,
     managerId: row.manager_id,
     email: row.email,
+    username: row.username,
     firstName: row.first_name,
     lastName: row.last_name,
     roleCode: row.role_code,
     roleName: row.role_name,
     companyName: row.company_name,
+    companyCode: row.company_key,
   };
 }
 

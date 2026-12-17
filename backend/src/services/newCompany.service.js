@@ -1,6 +1,5 @@
 // What happens when WorKiya (the SUPER_ADMIN) adds a company: its industry setup and its
 // first Company Admin, who gets an invite email to set a password. Every company has an admin.
-const inviteRepository = require("../repositories/invite.repository");
 const companySetupService = require("./companySetup.service");
 const companyModuleService = require("./companyModule.service");
 const inviteService = require("./invite.service");
@@ -17,7 +16,9 @@ function clean(value) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-// Checks the form before anything is saved. Returns the admin's cleaned details.
+// Checks the form before anything is saved. Returns the admin's cleaned details. The email is
+// not looked up: emails only have to be unique within one company, and a new company has
+// nobody yet (the same person may already work in another company).
 // body: { industry?, admin: { firstName, lastName?, email, phoneNumber? } }.
 async function checkNewCompany(body) {
   if (body.industry && !INDUSTRY_TEMPLATES[body.industry]) throw invalid("Unknown industry.");
@@ -30,10 +31,6 @@ async function checkNewCompany(body) {
   };
   if (!details.firstName) throw invalid("Enter the company admin's first name.");
   if (!EMAIL_PATTERN.test(details.email)) throw invalid("Enter the company admin's email.");
-  const owner = await inviteRepository.findEmailOwner(details.email);
-  if (owner) {
-    throw new AppError(409, ERROR_CODES.CONFLICT, "Someone already uses the admin's email.");
-  }
   return details;
 }
 

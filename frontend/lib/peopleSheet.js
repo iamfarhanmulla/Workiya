@@ -43,7 +43,7 @@ const INSTRUCTIONS = [
   "How to fill the People sheet",
   "One person per row. Delete the example rows (they use example.com and are skipped).",
   "First name, Email and Role are required. Role is Manager or Employee.",
-  "Email becomes their sign-in. It must not be in WorKiya already.",
+  "Email is their sign-in, with your company code. No one else in your company may use it.",
   "Manager email: a manager already in WorKiya, or one added in this same file.",
   "Leave Manager email empty for someone who reports directly to the admin.",
   "Managers can have a Manager email too: the manager above them.",
@@ -53,7 +53,7 @@ const INSTRUCTIONS = [
 
 const NO_HEADER = "No header row with an \"Email\" column was found. Use the template.";
 const UNREADABLE = "This file could not be read. Save it as .xlsx or .csv and try again.";
-const SIGN_IN_NOTE = "Sign in with the email and the temporary password. "
+const SIGN_IN_NOTE = "Sign in with the company code, the email and the temporary password. "
   + "You will choose your own password straight away.";
 const widths = (list) => list.map((width) => ({ width }));
 
@@ -179,13 +179,14 @@ export function downloadProblems(rows, problemByRow) {
   }], "WorKiya import problems.xlsx");
 }
 
-// people: [{ name, email, role, reportsTo, password }].
-export function downloadPasswords(people, companyName) {
+// people: [{ name, email, role, reportsTo, password }]. companyCode: what they type at sign-in.
+export function downloadPasswords(people, companyName, companyCode) {
   const date = new Date().toISOString().slice(0, 10);
   const data = [
     header(["Name", "Email (sign-in)", "Role", "Reports to", "Temporary password"]),
     ...people.map((p) => [p.name, p.email, p.role, p.reportsTo, p.password]),
     [],
+    ...(companyCode ? [[`Company code: ${companyCode}`]] : []),
     [SIGN_IN_NOTE],
     ["Keep this file private and delete it once everyone has signed in."],
   ];

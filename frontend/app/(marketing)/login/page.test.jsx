@@ -24,7 +24,8 @@ describe("LoginPage", () => {
 
     // Assert
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Welcome back");
-    expect(screen.getByLabelText("Work email")).toBeInTheDocument();
+    expect(screen.getByLabelText("Company code")).toBeInTheDocument();
+    expect(screen.getByLabelText("Username or email")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "WorKiya home" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: /back to home/i })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: "book a demo" })).toHaveAttribute("href", "/#contact");

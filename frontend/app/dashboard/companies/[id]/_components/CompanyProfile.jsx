@@ -1,6 +1,7 @@
 "use client";
 
 import Icon from "@/components/Icon";
+import CopyButton from "@/components/CopyButton";
 import { fmtDate } from "@/lib/format";
 import { HEALTH, INDUSTRY_LABELS, lastSeenLabel } from "@/lib/platform";
 import CompanyBadge from "../../_components/CompanyBadge";
@@ -44,12 +45,23 @@ function MiniStats({ data, t }) {
   );
 }
 
+// The code people type with their username or email to sign in (the company Key).
+function CompanyCode({ code }) {
+  if (!code) return null;
+  return (
+    <span className="wk-co-code">
+      <span className="wk-mono">{code}</span>
+      <CopyButton text={code} label="Copy company code" compact />
+    </span>
+  );
+}
+
 function detailRows({ company, stats, roles }, t) {
   return [
     ["Contact email", company.ContactEmail],
     ["Contact phone", company.ContactPhone],
     ["Address", [company.Address, company.City, company.Country].filter(Boolean).join(", ")],
-    ["Key", company.Key],
+    ["Company code", company.Key && <CompanyCode code={company.Key} />],
     ["People", `${roles.admins} admin · ${roles.managers} managers · ${roles.employees} employees`],
     [t("account.plural"), num(stats.clients)],
     ["Last sign-in", lastSeenLabel(stats.lastSignInAt)],

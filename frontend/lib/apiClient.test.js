@@ -190,7 +190,7 @@ describe("apiClient", () => {
     ));
 
     // Act
-    const result = api.post("/auth/login", { email: "a@b.c", password: "x" });
+    const result = api.post("/auth/login", { companyCode: "ACME", login: "a@b.c", password: "x" });
 
     // Assert
     await expect(result).rejects.toMatchObject({ response: { status: 401 } });

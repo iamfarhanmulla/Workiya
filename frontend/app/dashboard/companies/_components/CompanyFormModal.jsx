@@ -137,8 +137,9 @@ function CompanyFields({
     <>
       <div className="wk-form-row">
         {text("name", "company-name", "Company name", { required: true, placeholder: "Acme Corp" })}
-        {text("key", "company-key", "Key / slug", {
-          placeholder: "acme-corp", hint: "Generated from the name when left blank.",
+        {text("key", "company-key", "Company code", {
+          placeholder: "acme-corp",
+          hint: "People type it to sign in. Made from the name when left blank.",
         })}
       </div>
       <div className="wk-form-row">

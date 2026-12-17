@@ -66,7 +66,7 @@ describe("people import against PostgreSQL", () => {
       null,
       null,
       null,
-      "Already in WorKiya.",
+      "This email is already used in this company.",
       "Same email as row 2.",
       "Manager email not found.",
       "Example row from the template: delete it.",
@@ -133,7 +133,7 @@ describe("people import against PostgreSQL", () => {
     }, CTX);
     const { password } = results[0];
     const session = await authService.login({
-      email: "ravi@globex.test", password, ...CTX,
+      companyCode: "globex", login: "ravi@globex.test", password, ...CTX,
     });
 
     // Assert

@@ -8,21 +8,23 @@ const forgotPassword = require("../../src/services/forgotPassword.service");
 
 const CTX = Object.freeze({ ip: "10.0.0.9", userAgent: "forgot-password-test" });
 const EVE = "eve@globex.test";
+// Eve signs in with the Globex company code and her username or email.
+const GLOBEX = "Globex";
 
 let db;
 let sendSpy;
 
 // Asks for a code and returns the one that was "emailed".
-async function requestCode(email = EVE) {
+async function requestCode(login = EVE, companyCode = GLOBEX) {
   sendSpy.mockClear();
-  const { task } = await forgotPassword.requestCode({ email, ...CTX });
+  const { task } = await forgotPassword.requestCode({ companyCode, login, ...CTX });
   await task;
   return sendSpy.mock.calls.length ? sendSpy.mock.calls[0][0].subject.slice(0, 6) : null;
 }
 
 function reset(code, newPassword = "brand-new-pass") {
   return forgotPassword.resetPassword({
-    email: EVE, code, newPassword, ...CTX,
+    companyCode: GLOBEX, login: "Employee", code, newPassword, ...CTX,
   });
 }
 
@@ -77,7 +79,7 @@ describe("forgot password against PostgreSQL", () => {
     await reset(code);
 
     // Assert
-    const row = await userRepository.findActiveByEmail(EVE);
+    const { row } = await userRepository.findActiveForLogin(GLOBEX, EVE);
     await expect(passwordService.verifyPassword(row, "brand-new-pass")).resolves.toBe(true);
     const { rows: live } = await db.query(
       "SELECT count(*)::int AS n FROM refresh_tokens WHERE user_id = 30 AND revoked_at IS NULL",
@@ -141,13 +143,33 @@ describe("forgot password against PostgreSQL", () => {
     await expect(reset(second)).resolves.toBeUndefined();
   });
 
-  it("sends nothing for an email without an account", async () => {
+  it.each([
+    ["an email without an account", "nobody@globex.test", GLOBEX],
+    ["Eve under another company code", EVE, "acme"],
+    ["an unknown company code", EVE, "no-such-company"],
+  ])("sends nothing for %s", async (_label, login, companyCode) => {
     // Act
-    const code = await requestCode("nobody@globex.test");
+    const code = await requestCode(login, companyCode);
 
     // Assert
     expect(code).toBeNull();
     const { rows } = await db.query("SELECT count(*)::int AS n FROM password_reset_codes");
     expect(rows[0].n).toBe(0);
+  });
+
+  it("sends nothing to someone without an email (their admin resets the password)", async () => {
+    // Arrange
+    await db.query("UPDATE users SET email = NULL WHERE id = 30");
+
+    // Act
+    const code = await requestCode("employee");
+
+    // Assert
+    expect(code).toBeNull();
+    const { rows } = await db.query(
+      "SELECT new_value FROM audit_logs WHERE event_type = 'AUTH_PASSWORD_RESET_REQUESTED'"
+        + " ORDER BY id DESC LIMIT 1",
+    );
+    expect(rows[0].new_value).toMatchObject({ sent: false, reason: "NO_EMAIL" });
   });
 });

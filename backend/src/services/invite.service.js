@@ -6,6 +6,7 @@ const adminUsers = require("../repositories/adminUser.repository");
 const userRepository = require("../repositories/user.repository");
 const passwordResetCodes = require("../repositories/passwordResetCode.repository");
 const { isUniqueViolation } = require("../repositories/sqlErrors");
+const uniqueness = require("./userUniqueness");
 const passwordService = require("./password.service");
 const auditService = require("./audit.service");
 const authService = require("./auth.service");
@@ -14,6 +15,7 @@ const teamService = require("./team.service");
 const { inviteEmail } = require("./inviteEmail");
 const { siteUrl } = require("./emailLayout");
 const { resolveCompanyId, toId } = require("./tenantScope");
+const { COMPANY_FIRST } = require("./companyContext");
 const AppError = require("../utils/AppError");
 const seatLimit = require("./seatLimit.service");
 const logger = require("../utils/logger");
@@ -78,7 +80,7 @@ async function placement(actor, body) {
     throw new AppError(403, ERROR_CODES.FORBIDDEN, "You can only invite people to your company.");
   }
   if (company.companyId === null) {
-    throw new AppError(400, ERROR_CODES.COMPANY_REQUIRED, "Choose a company.");
+    throw new AppError(400, ERROR_CODES.COMPANY_REQUIRED, COMPANY_FIRST);
   }
   if (body.role === ROLES.MANAGER) {
     // A manager reports to a company admin or a higher manager (checked like the forms).
@@ -97,12 +99,15 @@ async function placement(actor, body) {
   return { companyId: company.companyId, managerId };
 }
 
-async function ensureEmailFree(email) {
-  const owner = await inviteRepository.findEmailOwner(email);
-  if (!owner) return;
-  throw new AppError(409, ERROR_CODES.CONFLICT, owner.pendingInvite
-    ? "This person already has an invite. Use Resend in the list."
-    : "Someone already uses this email.");
+// The email (and the username an invite saves: the whole email) must be free in the company.
+async function ensureEmailFree(companyId, email) {
+  const owner = await inviteRepository.findEmailOwner(companyId, email);
+  if (owner) {
+    throw uniqueness.emailTaken(owner.pendingInvite
+      ? "This person already has an invite. Use Resend in the list."
+      : uniqueness.EMAIL_TAKEN_MESSAGE);
+  }
+  await uniqueness.assertAvailable({ companyId, username: email });
 }
 
 async function inviterName(actor) {
@@ -111,12 +116,15 @@ async function inviterName(actor) {
   return [row.first_name, row.last_name].filter(Boolean).join(" ") || row.email;
 }
 
-// Emails the link. False when it could not be sent: the invite stays and can be resent.
+// Emails the link, with the company code and username they will sign in with. False when it
+// could not be sent: the invite stays and can be resent.
 async function sendInvite(pending, token, fromName) {
   const link = inviteLink(token);
   const email = inviteEmail({
     inviterName: fromName,
     companyName: pending.companyName,
+    companyCode: pending.companyCode,
+    username: pending.username,
     roleName: pending.roleName,
     link,
     days: config.auth.inviteDays,
@@ -146,7 +154,7 @@ async function createInvitedUser(actor, body, place, link) {
     }, link);
   } catch (err) {
     if (isUniqueViolation(err)) {
-      throw new AppError(409, ERROR_CODES.CONFLICT, "Someone already uses this email.");
+      throw uniqueness.fromUniqueViolation(err) || uniqueness.emailTaken();
     }
     throw err;
   }
@@ -159,7 +167,7 @@ async function invite(actor, body, ctx) {
   }
   const place = await placement(actor, body);
   await seatLimit.assertSeatsFree(place.companyId);
-  await ensureEmailFree(body.email);
+  await ensureEmailFree(place.companyId, body.email);
   const { token, tokenHash } = newToken();
   const userId = await createInvitedUser(actor, body, place, linkFields(tokenHash, ctx));
   const created = await inviteRepository.findPending(actor, userId);
@@ -233,6 +241,8 @@ async function details(token) {
     firstName: found.firstName,
     lastName: found.lastName,
     companyName: found.companyName,
+    companyCode: found.companyCode,
+    username: found.username,
     roleName: found.roleName,
     inviterName: found.inviterName,
     managerName: found.managerName,

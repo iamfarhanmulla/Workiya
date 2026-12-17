@@ -49,31 +49,73 @@ beforeEach(async () => {
 });
 
 describe("user.repository against PostgreSQL", () => {
-  it("finds a login by email case-insensitively (citext) with the auth DTO columns", async () => {
+  it(
+    "finds a login by company code and email case-insensitively with the auth DTO columns",
+    async () => {
     // Act
-    const row = await userRepository.findActiveByEmail("EVE@Globex.TEST");
+      const { companyFound, row } = await userRepository.findActiveForLogin(
+        " GLOBEX ",
+        "EVE@Globex.TEST",
+      );
+
+      // Assert
+      expect(companyFound).toBe(true);
+      expect(row).toMatchObject({
+        id: 30, company_id: 2, role_code: "EMPLOYEE", failed_login_count: 0, lockout_end_at: null,
+      });
+      expect(toUserDto(row)).toEqual({
+        id: 30,
+        companyId: 2,
+        companyName: "Globex",
+        companyCode: "globex",
+        roleId: 3,
+        roleCode: "EMPLOYEE",
+        roleName: "Employee",
+        username: "employee",
+        email: "eve@globex.test",
+        displayName: "Eve Employee",
+        firstName: "Eve",
+        middleName: null,
+        lastName: "Employee",
+        phoneNumber: null,
+        status: 1,
+        mustChangePassword: false,
+      });
+    },
+  );
+
+  it("finds a login by username in any case, only inside the named company", async () => {
+    // Act
+    const byUsername = await userRepository.findActiveForLogin("globex", "EMPLOYEE");
+    const otherCompany = await userRepository.findActiveForLogin("acme", "employee");
+    const noCompany = await userRepository.findActiveForLogin("initech", "employee");
 
     // Assert
-    expect(row).toMatchObject({
-      id: 30, company_id: 2, role_code: "EMPLOYEE", failed_login_count: 0, lockout_end_at: null,
-    });
-    expect(toUserDto(row)).toEqual({
-      id: 30,
-      companyId: 2,
-      companyName: "Globex",
-      roleId: 3,
-      roleCode: "EMPLOYEE",
-      roleName: "Employee",
-      username: "employee",
-      email: "eve@globex.test",
-      displayName: "Eve Employee",
-      firstName: "Eve",
-      middleName: null,
-      lastName: "Employee",
-      phoneNumber: null,
-      status: 1,
-      mustChangePassword: false,
-    });
+    expect(byUsername.row).toMatchObject({ id: 30, company_key: "globex" });
+    expect(otherCompany).toEqual({ companyFound: true, row: null });
+    expect(noCompany).toEqual({ companyFound: false, row: null });
+  });
+
+  it("finds the Super Admin, who has no company, only with the platform code", async () => {
+    // Act
+    const platform = await userRepository.findActiveForLogin("Workiya-Admin", "super");
+    const inCompany = await userRepository.findActiveForLogin("acme", "super");
+
+    // Assert
+    expect(platform.row).toMatchObject({ id: 1, company_id: null, role_code: "SUPER_ADMIN" });
+    expect(toUserDto(platform.row)).toMatchObject({ companyId: null, companyCode: null });
+    expect(inCompany.row).toBeNull();
+  });
+
+  it("does not sign anyone in to an inactive company", async () => {
+    // Arrange
+    await db.query("UPDATE companies SET is_active = false WHERE id = 2");
+
+    // Act
+    const match = await userRepository.findActiveForLogin("globex", "employee");
+
+    // Assert
+    expect(match).toEqual({ companyFound: false, row: null });
   });
 
   it("ignores inactive and deleted users", async () => {
@@ -82,7 +124,7 @@ describe("user.repository against PostgreSQL", () => {
     await db.query("UPDATE users SET is_deleted = true WHERE id = 20");
 
     // Act
-    const inactive = await userRepository.findActiveByEmail("eve@globex.test");
+    const { row: inactive } = await userRepository.findActiveForLogin("globex", "eve@globex.test");
     const deleted = await userRepository.findActiveById(20);
 
     // Assert
@@ -132,7 +174,7 @@ describe("user.repository against PostgreSQL", () => {
     expect(rows[0])
       .toMatchObject({ failed_login_count: 0, password_iterations: 0, updated_by: 30 });
     expect(rows[0].last_login_at).toBeInstanceOf(Date);
-    const row = await userRepository.findActiveByEmail("eve@globex.test");
+    const { row } = await userRepository.findActiveForLogin("globex", "employee");
     await expect(passwordService.verifyPassword(row, "Rehash#Pass1")).resolves.toBe(true);
   });
 });
@@ -247,8 +289,8 @@ describe("seed-super-admin against PostgreSQL", () => {
     const roles = await db.query("SELECT code FROM roles ORDER BY code");
     expect(roles.rows.map((r) => r.code))
       .toEqual(["ADMIN", "EMPLOYEE", "MANAGER", "SUPER_ADMIN"]);
-    const row = await userRepository.findActiveByEmail("owner@workiya.test");
-    expect(row).toMatchObject({ id: first.userId, company_id: first.companyId });
+    const { row } = await userRepository.findActiveForLogin("WORKIYA-ADMIN", "owner@workiya.test");
+    expect(row).toMatchObject({ id: first.userId, company_id: null });
     expect(row.role_code).toBe("SUPER_ADMIN");
     await expect(passwordService.verifyPassword(row, INPUT.password)).resolves.toBe(true);
   });

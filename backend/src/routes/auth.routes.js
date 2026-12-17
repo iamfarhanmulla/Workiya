@@ -12,22 +12,27 @@ const {
 } = require("../middleware/rateLimiters");
 const { MIN_PASSWORD_LENGTH } = require("../services/password.service");
 
-const emailField = z.string().trim().max(320).pipe(z.email());
+// Who is signing in: the company code (the company key, or the platform code for a Super
+// Admin; any case) and their username or email.
+const companyCodeField = z.string().trim().min(1, "Enter your company code.").max(100);
+const loginField = z.string().trim().min(1, "Enter your username or email.").max(320);
 
 const loginSchema = z.object({
-  email: emailField,
+  companyCode: companyCodeField,
+  login: loginField,
   password: z.string().min(1).max(256),
   rememberMe: z.boolean().optional(),
 });
 
-const forgotPasswordSchema = z.object({ email: emailField });
+const forgotPasswordSchema = z.object({ companyCode: companyCodeField, login: loginField });
 
 const newPasswordField = z.string()
   .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`)
   .max(256);
 
 const resetPasswordSchema = z.object({
-  email: emailField,
+  companyCode: companyCodeField,
+  login: loginField,
   code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from the email."),
   newPassword: newPasswordField,
 });

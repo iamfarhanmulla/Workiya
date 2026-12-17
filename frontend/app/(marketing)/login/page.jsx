@@ -18,7 +18,7 @@ export default function LoginPage() {
     <AuthShell
       badge="Sign in"
       title={<>Welcome <span className="hl">back</span></>}
-      sub="Sign in with your work email to plan, check in and review visits."
+      sub="Sign in with your company code to plan, check in and review visits."
       help={HELP}
     >
       <LoginForm />

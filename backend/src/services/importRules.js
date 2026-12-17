@@ -1,6 +1,6 @@
 // Rules for each row of an "Import people" file. Pure: the caller passes what the database
-// already knows (existing emails, current managers), so the same check runs before and during
-// the import.
+// already knows (emails and usernames used in the company, current managers), so the same
+// check runs before and during the import. An imported person's username is their email.
 
 const MAX_ROWS = 500;
 const CHUNK_ROWS = 25;
@@ -12,7 +12,11 @@ const LIMITS = Object.freeze({
   firstName: 100, lastName: 100, phone: 30, email: 320,
 });
 
+const { ERROR_MESSAGES } = require("../constants/errorCodes");
+
 const text = (value) => String(value ?? "").trim();
+// Same wording as the people screens (services/userUniqueness).
+const { EMAIL_TAKEN, USERNAME_TAKEN } = ERROR_MESSAGES;
 
 function normalizeRow(raw) {
   const roleText = text(raw.role);
@@ -53,15 +57,17 @@ function rowProblem(r) {
   return tooLong(r);
 }
 
-// Problems from the row on its own, a repeated email, or an email already in WorKiya.
-function firstPass(rows, existing) {
+// Problems from the row on its own, an email repeated in the file, or an email (or the
+// username it becomes) already used in the company.
+function firstPass(rows, existing, takenUsernames) {
   const seen = new Map();
   return rows.map((r) => {
     const own = rowProblem(r);
     if (own) return own;
     if (seen.has(r.email)) return `Same email as row ${seen.get(r.email)}.`;
     seen.set(r.email, r.row);
-    return existing.has(r.email) ? "Already in WorKiya." : null;
+    if (existing.has(r.email)) return EMAIL_TAKEN;
+    return takenUsernames.has(r.email) ? USERNAME_TAKEN : null;
   });
 }
 
@@ -106,13 +112,14 @@ function inLoop(index, rows) {
   return false;
 }
 
-// rows: normalized rows. existing: Set of emails already used. dbManagers: Map email -> id.
-// designations / branches: see placeProblem (optional).
+// rows: normalized rows. existing: Set of emails already used in the company. takenUsernames:
+// Set of usernames used there (optional). dbManagers: Map email -> id. designations /
+// branches: see placeProblem (optional).
 // Returns [{ row, status: "ready" | "problem", problem, role }] in the same order.
 function checkRows(rows, {
-  existing, dbManagers, designations = new Map(), branches = new Map(),
+  existing, takenUsernames = new Set(), dbManagers, designations = new Map(), branches = new Map(),
 }) {
-  const problems = firstPass(rows, existing)
+  const problems = firstPass(rows, existing, takenUsernames)
     .map((p, i) => p || placeProblem(rows[i], designations, branches))
     .map((p, i) => p || (inLoop(i, rows) ? LOOP : null));
   // A row whose manager row has a problem gets one too, down the whole chain: repeat until
@@ -145,5 +152,5 @@ function summarize(results) {
 }
 
 module.exports = {
-  MAX_ROWS, CHUNK_ROWS, normalizeRow, checkRows, summarize,
+  EMAIL_TAKEN, USERNAME_TAKEN, MAX_ROWS, CHUNK_ROWS, normalizeRow, checkRows, summarize,
 };

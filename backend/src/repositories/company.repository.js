@@ -137,9 +137,10 @@ async function listOptions(actor) {
   return rows;
 }
 
+// Company keys are the codes people sign in with, matched in any case.
 async function keyInUse(key) {
   const { rowCount } = await db.query(
-    "SELECT id FROM companies WHERE key = @key AND NOT is_deleted",
+    "SELECT id FROM companies WHERE lower(key) = lower(@key) AND NOT is_deleted",
     { key },
   );
   return rowCount > 0;

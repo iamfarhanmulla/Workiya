@@ -100,9 +100,9 @@ function mockApi() {
   api.delete.mockImplementation(() => wrap(null));
 }
 
-function renderAs(roleCode) {
+function renderAs(roleCode, extra = {}) {
   useCurrentUser.mockReturnValue({
-    id: 1, roleCode, firstName: "Asha", lastName: "Rao", email: "asha@example.com",
+    id: 1, roleCode, firstName: "Asha", lastName: "Rao", email: "asha@example.com", ...extra,
   });
   return render(<SettingsPage />);
 }
@@ -125,6 +125,34 @@ describe("SettingsPage — Fields & Labels", () => {
     expect(screen.getByText("Report questions")).toBeInTheDocument();
     expect(await screen.findByText("Speciality")).toBeInTheDocument();
     expect(await screen.findByText("Doctor visit")).toBeInTheDocument();
+  });
+
+  it("shows a company admin their company code, read-only and ready to copy", async () => {
+    // Arrange
+    const user = userEvent.setup();
+    renderAs("ADMIN", { companyCode: "ACME" });
+    const code = screen.getByLabelText("Sign-in code");
+
+    // Act
+    await user.click(screen.getByRole("button", { name: "Copy company code" }));
+
+    // Assert
+    expect(code).toHaveValue("ACME");
+    expect(code).toHaveAttribute("readonly");
+    expect(await navigator.clipboard.readText()).toBe("ACME");
+    expect(screen.getByRole("link", { name: "Company code" }))
+      .toHaveAttribute("href", "#company-code");
+    await screen.findByDisplayValue("Doctor");
+  });
+
+  it("shows no company code to a super admin, who has no company", async () => {
+    // Arrange / Act
+    renderAs("SUPER_ADMIN", { companyCode: null });
+
+    // Assert
+    expect(await screen.findByLabelText("Company")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Sign-in code")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Company code" })).not.toBeInTheDocument();
   });
 
   it("hides the Fields & Labels sections from an EMPLOYEE", () => {

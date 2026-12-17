@@ -14,7 +14,9 @@ const passwordService = require("./password.service");
 const tokenService = require("./token.service");
 const authService = require("./auth.service");
 const { AUDIT_EVENTS } = require("../constants/auditEvents");
-const { TEST_PASSWORD: PASSWORD, HOUR_MS, userRow } = require("../../test/helpers/authFixtures");
+const {
+  TEST_PASSWORD: PASSWORD, HOUR_MS, userRow, loginMatch,
+} = require("../../test/helpers/authFixtures");
 
 const CTX = { ip: "10.0.0.1", userAgent: "jest" };
 
@@ -32,16 +34,21 @@ beforeEach(() => {
 describe("auth.service.login", () => {
   it("returns a session and records a successful login", async () => {
     // Arrange
-    userRepository.findActiveByEmail.mockResolvedValue(userRow());
+    userRepository.findActiveForLogin.mockResolvedValue(loginMatch(userRow()));
 
     // Act
     const session = await authService.login({
-      email: "mgr@example.com", password: PASSWORD, ...CTX,
+      companyCode: " Globex ", login: "mgr", password: PASSWORD, ...CTX,
     });
 
     // Assert
+    expect(userRepository.findActiveForLogin).toHaveBeenCalledWith(" Globex ", "mgr");
     expect(session.user).toMatchObject({
-      id: 11, roleCode: "MANAGER", email: "mgr@example.com", companyName: "Globex",
+      id: 11,
+      roleCode: "MANAGER",
+      email: "mgr@example.com",
+      companyName: "Globex",
+      companyCode: "globex",
     });
     expect(session.user).not.toHaveProperty("password_hash");
     expect(session.isPersistent).toBe(false);
@@ -58,11 +65,11 @@ describe("auth.service.login", () => {
 
   it("creates a 30-day persistent session when rememberMe is true", async () => {
     // Arrange
-    userRepository.findActiveByEmail.mockResolvedValue(userRow());
+    userRepository.findActiveForLogin.mockResolvedValue(loginMatch(userRow()));
 
     // Act
     const session = await authService.login({
-      email: "a@b.co", password: PASSWORD, rememberMe: true,
+      companyCode: "globex", login: "a@b.co", password: PASSWORD, rememberMe: true,
     });
 
     // Assert
@@ -76,41 +83,75 @@ describe("auth.service.login", () => {
   it.each([
     ["PBKDF2, the scheme legacy users are stored with", false, "pbkdf2"],
     ["Argon2id once rehash-on-login moves users to it", true, "argon2id"],
-  ])("returns the same 401 for an unknown email "
+  ])("returns the same 401 for an unknown user "
     + "and burns a %s dummy hash", async (_label, rehash, scheme) => {
     // Arrange
     config.auth.passwordRehashOnLogin = rehash;
-    userRepository.findActiveByEmail.mockResolvedValue(null);
+    userRepository.findActiveForLogin.mockResolvedValue(loginMatch(null));
     const dummySpy = jest.spyOn(passwordService, "dummyVerify").mockResolvedValue(false);
 
     // Act
-    const promise = authService.login({ email: "x@y.z", password: "p", ...CTX });
+    const promise = authService.login({
+      companyCode: "globex", login: "x@y.z", password: "p", ...CTX,
+    });
 
     // Assert
     await expect(promise).rejects.toMatchObject({
       status: 401,
       errorCode: "AUTH_INVALID_CREDENTIALS",
-      message: "Invalid email or password.",
+      message: "Invalid company code, username or password.",
     });
     expect(dummySpy).toHaveBeenCalledWith(scheme);
     expect(auditedEvents()).toEqual([AUDIT_EVENTS.AUTH_LOGIN_FAILED]);
+    expect(auditService.log.mock.calls[0][0].newValue)
+      .toEqual({ reason: "UNKNOWN_USER", companyCode: "globex", login: "x@y.z" });
     dummySpy.mockRestore();
   });
 
+  it(
+    "answers an unknown company code with the same 401 and audits why, never the password",
+    async () => {
+      // Arrange
+      userRepository.findActiveForLogin.mockResolvedValue(loginMatch(null, false));
+      const dummySpy = jest.spyOn(passwordService, "dummyVerify").mockResolvedValue(false);
+
+      // Act
+      const promise = authService.login({
+        companyCode: "no-such-co", login: "mgr", password: "Secret#123", ...CTX,
+      });
+
+      // Assert
+      await expect(promise).rejects.toMatchObject({
+        status: 401,
+        errorCode: "AUTH_INVALID_CREDENTIALS",
+        message: "Invalid company code, username or password.",
+      });
+      expect(dummySpy).toHaveBeenCalledTimes(1);
+      const entry = auditService.log.mock.calls[0][0];
+      expect(entry.newValue)
+        .toEqual({ reason: "UNKNOWN_COMPANY", companyCode: "no-such-co", login: "mgr" });
+      expect(JSON.stringify(entry)).not.toContain("Secret#123");
+      dummySpy.mockRestore();
+    },
+  );
+
   it("returns 401 and records a failed login for a wrong password", async () => {
     // Arrange
-    userRepository.findActiveByEmail.mockResolvedValue(userRow({ failed_login_count: 1 }));
+    userRepository.findActiveForLogin
+      .mockResolvedValue(loginMatch(userRow({ failed_login_count: 1 })));
     userRepository.recordFailedLogin
       .mockResolvedValue({ failedLoginCount: 2, lockoutEndUtc: null });
 
     // Act
-    const promise = authService.login({ email: "mgr@example.com", password: "wrong", ...CTX });
+    const promise = authService.login({
+      companyCode: "globex", login: "mgr@example.com", password: "wrong", ...CTX,
+    });
 
     // Assert
     await expect(promise).rejects.toMatchObject({
       status: 401,
       errorCode: "AUTH_INVALID_CREDENTIALS",
-      message: "Invalid email or password.",
+      message: "Invalid company code, username or password.",
     });
     expect(userRepository.recordFailedLogin)
       .toHaveBeenCalledWith(11, { maxFailedLogins: 5, lockoutMinutes: 15 });
@@ -122,11 +163,14 @@ describe("auth.service.login", () => {
   it("uses the count and lockout decided by the database, not the stale row", async () => {
     // Arrange
     const lockoutEndUtc = new Date(Date.now() + 15 * 60 * 1000);
-    userRepository.findActiveByEmail.mockResolvedValue(userRow({ failed_login_count: 0 }));
+    userRepository.findActiveForLogin
+      .mockResolvedValue(loginMatch(userRow({ failed_login_count: 0 })));
     userRepository.recordFailedLogin.mockResolvedValue({ failedLoginCount: 5, lockoutEndUtc });
 
     // Act
-    const promise = authService.login({ email: "mgr@example.com", password: "wrong", ...CTX });
+    const promise = authService.login({
+      companyCode: "globex", login: "mgr@example.com", password: "wrong", ...CTX,
+    });
 
     // Assert
     await expect(promise).rejects
@@ -140,12 +184,14 @@ describe("auth.service.login", () => {
   it("does not audit a new lockout while the failure count is below the limit", async () => {
     // Arrange
     const stillLocked = new Date(Date.now() + 60 * 1000);
-    userRepository.findActiveByEmail.mockResolvedValue(userRow());
+    userRepository.findActiveForLogin.mockResolvedValue(loginMatch(userRow()));
     userRepository.recordFailedLogin
       .mockResolvedValue({ failedLoginCount: 1, lockoutEndUtc: stillLocked });
 
     // Act
-    const promise = authService.login({ email: "mgr@example.com", password: "wrong", ...CTX });
+    const promise = authService.login({
+      companyCode: "globex", login: "mgr@example.com", password: "wrong", ...CTX,
+    });
 
     // Assert
     await expect(promise).rejects.toMatchObject({ status: 401 });
@@ -155,17 +201,20 @@ describe("auth.service.login", () => {
   it("answers a locked account like a wrong password, after the same hash work", async () => {
     // Arrange
     const future = new Date(Date.now() + 60 * 1000);
-    userRepository.findActiveByEmail.mockResolvedValue(userRow({ lockout_end_at: future }));
+    userRepository.findActiveForLogin
+      .mockResolvedValue(loginMatch(userRow({ lockout_end_at: future })));
     const verifySpy = jest.spyOn(passwordService, "verifyPassword");
 
     // Act
-    const promise = authService.login({ email: "mgr@example.com", password: PASSWORD, ...CTX });
+    const promise = authService.login({
+      companyCode: "globex", login: "mgr@example.com", password: PASSWORD, ...CTX,
+    });
 
     // Assert
     await expect(promise).rejects.toMatchObject({
       status: 401,
       errorCode: "AUTH_INVALID_CREDENTIALS",
-      message: "Invalid email or password.",
+      message: "Invalid company code, username or password.",
     });
     expect(verifySpy).toHaveBeenCalledTimes(1);
     expect(userRepository.recordFailedLogin).not.toHaveBeenCalled();
@@ -176,14 +225,14 @@ describe("auth.service.login", () => {
 
   it("signs in a SUPER_ADMIN without a company and stores a NULL company_id", async () => {
     // Arrange
-    userRepository.findActiveByEmail
-      .mockResolvedValue(userRow({
+    userRepository.findActiveForLogin
+      .mockResolvedValue(loginMatch(userRow({
         company_id: null, company_name: null, role_code: "SUPER_ADMIN",
-      }));
+      })));
 
     // Act
     const session = await authService.login({
-      email: "admin@example.com", password: PASSWORD, ...CTX,
+      companyCode: "globex", login: "admin@example.com", password: PASSWORD, ...CTX,
     });
 
     // Assert
@@ -196,10 +245,12 @@ describe("auth.service.login", () => {
   it("rehashes a PBKDF2 password to Argon2id when enabled", async () => {
     // Arrange
     config.auth.passwordRehashOnLogin = true;
-    userRepository.findActiveByEmail.mockResolvedValue(userRow());
+    userRepository.findActiveForLogin.mockResolvedValue(loginMatch(userRow()));
 
     // Act
-    await authService.login({ email: "mgr@example.com", password: PASSWORD, ...CTX });
+    await authService.login({
+      companyCode: "globex", login: "mgr@example.com", password: PASSWORD, ...CTX,
+    });
 
     // Assert
     const [id, hashed] = userRepository.updatePasswordHash.mock.calls[0];
@@ -213,12 +264,14 @@ describe("auth.service.login", () => {
     // Arrange
     config.auth.passwordRehashOnLogin = true;
     const hashed = await passwordService.hashPassword(PASSWORD);
-    userRepository.findActiveByEmail.mockResolvedValue(
+    userRepository.findActiveForLogin.mockResolvedValue(loginMatch(
       userRow({ password_hash: hashed.passwordHash, password_salt: "", password_iterations: 0 }),
-    );
+    ));
 
     // Act
-    await authService.login({ email: "mgr@example.com", password: PASSWORD, ...CTX });
+    await authService.login({
+      companyCode: "globex", login: "mgr@example.com", password: PASSWORD, ...CTX,
+    });
 
     // Assert
     expect(userRepository.updatePasswordHash).not.toHaveBeenCalled();

@@ -9,6 +9,7 @@ import ReportsToField from "@/components/people/ReportsToField";
 import PersonCompanyField, {
   changeOf, useChoosesCompany,
 } from "@/components/people/PersonCompanyField";
+import { useTakenErrors } from "@/components/people/takenErrors";
 import {
   EMPTY_FORM, formProblem, toBody, toForm,
 } from "./userForm";
@@ -16,6 +17,8 @@ import {
 const STATUS_OPTIONS = [{ value: 1, label: "Active" }, { value: 0, label: "Inactive" }];
 // Roles that have someone to report to.
 const REPORTING_ROLES = ["EMPLOYEE", "MANAGER"];
+// Fields the API can refuse as already used in the company.
+const UNIQUE_FIELD_IDS = { email: "user-email", username: "user-username" };
 
 function useUserForm({
   user, onSaved, showToast, needsCompany,
@@ -23,13 +26,18 @@ function useUserForm({
   const [form, setForm] = useState(() => (user ? toForm(user) : EMPTY_FORM));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const taken = useTakenErrors(UNIQUE_FIELD_IDS);
   const isEdit = Boolean(user);
   // A new company or role means a new "Reports to": the old one may not fit.
-  const set = (key) => (value) => setForm((f) => ({ ...f, ...changeOf(key, value) }));
+  const set = (key) => (value) => {
+    setForm((f) => ({ ...f, ...changeOf(key, value) }));
+    taken.clearField(key);
+  };
 
   async function save() {
     const problem = formProblem(form, isEdit, needsCompany);
     setError(problem);
+    taken.clearAll();
     if (problem) return;
     setSaving(true);
     try {
@@ -43,6 +51,7 @@ function useUserForm({
       }
       onSaved(isEdit ? "User updated successfully!" : "User created successfully!");
     } catch (err) {
+      if (taken.showTaken(err)) return;
       const message = getErrorMessage(err, "Failed to save.");
       setError(message);
       if (!err.response) showToast(message, "error");
@@ -52,7 +61,7 @@ function useUserForm({
   }
 
   return {
-    form, set, save, saving, error, isEdit,
+    form, set, save, saving, error, isEdit, fieldErrors: taken.fieldErrors,
   };
 }
 
@@ -101,7 +110,7 @@ function PlacementRow({
 }
 
 function UserFields({
-  form, set, isEdit, roles, companies, needsCompany, personId,
+  form, set, isEdit, roles, companies, needsCompany, personId, fieldErrors,
 }) {
   const text = (key, id, label, extra = {}) => (
     <TextField id={id} label={label} value={form[key]} onChange={set(key)} {...extra} />
@@ -120,9 +129,11 @@ function UserFields({
         {text("firstName", "user-first-name", "First name", { required: !isEdit })}
         {text("lastName", "user-last-name", "Last name")}
       </div>
-      {text("email", "user-email", "Email address", { type: "email", required: true })}
+      {text("email", "user-email", "Email address", {
+        type: "email", required: true, error: fieldErrors.email,
+      })}
       <div className="wk-form-row">
-        {text("username", "user-username", "Username")}
+        {text("username", "user-username", "Username", { error: fieldErrors.username })}
         {text("phoneNumber", "user-phone", "Phone", {
           type: "tel", placeholder: "+91 98765 43210",
         })}
@@ -186,6 +197,7 @@ export default function UserFormModal({
         companies={companies}
         needsCompany={needsCompany}
         personId={user?.Id ?? null}
+        fieldErrors={userForm.fieldErrors}
       />
     </Modal>
   );

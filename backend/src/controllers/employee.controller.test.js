@@ -97,7 +97,7 @@ describe("employee.controller update", () => {
   it("returns 404 when a MANAGER edits an ADMIN, "
     + "a SUPER_ADMIN or another company's user", async () => {
     // Arrange
-    db.reset([affected(0)]);
+    db.reset([rows(), affected(0)]);
 
     // Act
     const res = await call("put", "/employees/1")
@@ -105,9 +105,29 @@ describe("employee.controller update", () => {
 
     // Assert
     expect(res.status).toBe(404);
-    expect(db.calls[0].text)
+    expect(db.calls[1].text)
       .toContain(`WHERE id = @id AND NOT is_deleted AND ${EMPLOYEE_AND_COMPANY}`);
   });
+
+  it(
+    "returns 409 EMAIL_TAKEN when the new email is used by someone else in the company",
+    async () => {
+      // Arrange
+      db.reset([rows({ username_taken: false, email_taken: true })]);
+
+      // Act
+      const res = await call("put", "/employees/30")
+        .send({ companyId: 2, email: "taken@example.com" });
+
+      // Assert
+      expect(res.status).toBe(409);
+      expect(res.body.errorCode).toBe("EMAIL_TAKEN");
+      expect(db.calls[0].params).toMatchObject({
+        companyId: 2, email: "taken@example.com", excludeUserId: 30,
+      });
+      expect(db.calls).toHaveLength(1);
+    },
+  );
 
   it("updates an employee in scope", async () => {
     // Arrange

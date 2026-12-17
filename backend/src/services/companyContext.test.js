@@ -54,7 +54,9 @@ describe("companyContext.requireCompanyId", () => {
     const err = errorOf(() => requireCompanyId(SUPER, requested));
 
     // Assert
-    expect(err).toMatchObject({ status: 400, errorCode: "COMPANY_REQUIRED" });
+    expect(err).toMatchObject({
+      status: 400, errorCode: "COMPANY_REQUIRED", message: "Choose a company first.",
+    });
   });
 
   it.each([["abc"], [-1], [1.5]])("rejects a bad SUPER_ADMIN company (%p)", (requested) => {

@@ -7,6 +7,7 @@ import FormError from "@/components/FormError";
 import { TextField } from "@/components/FormFields";
 import ReportsToField from "@/components/people/ReportsToField";
 import PersonCompanyField from "@/components/people/PersonCompanyField";
+import { useTakenErrors } from "@/components/people/takenErrors";
 import Icon from "@/components/Icon";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
@@ -14,6 +15,9 @@ export const INVITE_DAYS = 7;
 const EMPTY = {
   firstName: "", lastName: "", email: "", phoneNumber: "", managerId: "", companyId: "",
 };
+
+// Fields the API can refuse as already used in the company.
+const UNIQUE_FIELD_IDS = { email: "invite-email" };
 
 const TITLES = {
   EMPLOYEE: "Invite employee",
@@ -37,15 +41,20 @@ function useInviteForm({
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const taken = useTakenErrors(UNIQUE_FIELD_IDS);
   // A new company means a new "Reports to".
-  const set = (key) => (value) => setForm((f) => ({
-    ...f, [key]: value, ...(key === "companyId" ? { managerId: "" } : {}),
-  }));
+  const set = (key) => (value) => {
+    setForm((f) => ({
+      ...f, [key]: value, ...(key === "companyId" ? { managerId: "" } : {}),
+    }));
+    taken.clearField(key);
+  };
   const needsCompany = user?.roleCode === "SUPER_ADMIN";
 
   async function send() {
     const problem = invitationProblem(form, needsCompany);
     setError(problem);
+    taken.clearAll();
     if (problem) return;
     setBusy(true);
     try {
@@ -57,6 +66,7 @@ function useInviteForm({
       });
       onSent(res.data.message, res.data.data?.emailSent !== false);
     } catch (err) {
+      if (taken.showTaken(err)) return;
       const message = getErrorMessage(err, "Could not send the invite.");
       setError(message);
       if (!err.response) showToast(message, "error");
@@ -66,7 +76,7 @@ function useInviteForm({
   }
 
   return {
-    form, set, send, busy, error, needsCompany,
+    form, set, send, busy, error, needsCompany, fieldErrors: taken.fieldErrors,
   };
 }
 
@@ -145,7 +155,8 @@ function InviteFields({
         type="email"
         required
         placeholder="name@company.com"
-        hint="The invite goes to this address. It becomes their sign-in email."
+        hint="The invite goes to this address. They sign in with it and your company code."
+        error={invite.fieldErrors.email}
         value={form.email}
         onChange={set("email")}
       />

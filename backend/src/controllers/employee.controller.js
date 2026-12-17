@@ -6,7 +6,8 @@ const { resolveCompanyId, toId } = require("../services/tenantScope");
 const logger = require("../utils/logger");
 const changeAudit = require("../services/changeAudit");
 const seatLimit = require("../services/seatLimit.service");
-const AppError = require("../utils/AppError");
+const uniqueness = require("../services/userUniqueness");
+const { COMPANY_FIRST } = require("../services/companyContext");
 const placement = require("./placement");
 
 const { EMPLOYEE } = adminUsers.KINDS;
@@ -15,8 +16,10 @@ const ASSIGN_FORBIDDEN = {
   message: "You are not allowed to assign this role or company.",
 };
 const NOT_FOUND = { success: false, message: "Employee not found." };
-// users.company_id is NOT NULL, so a SUPER_ADMIN must pick a company for a new account.
-const COMPANY_REQUIRED = { success: false, message: "Company is required." };
+// A Super Admin belongs to no company, so they pick one for a new account.
+const COMPANY_REQUIRED = {
+  success: false, message: COMPANY_FIRST, errorCode: "COMPANY_REQUIRED",
+};
 const DB_ERROR = { success: false, message: "Database error." };
 const FIRST_NAME_REQUIRED = { success: false, message: "First name is required." };
 const PASSWORD_RULE = `Password must be at least ${passwordService.MIN_PASSWORD_LENGTH} `
@@ -44,8 +47,8 @@ async function getById(req, res) {
   }
 }
 
-// New passwords are stored as Argon2id. The username is the email's local part.
-async function insertEmployee(body, companyId, actor) {
+// New passwords are stored as Argon2id. username: from uniqueness.defaultUsername.
+async function insertEmployee(body, companyId, actor, username) {
   const roleId = await adminUsers.roleIdByCode(ROLES.EMPLOYEE);
   if (roleId === null) {
     throw new Error(`Role ${ROLES.EMPLOYEE} is missing from the roles table.`);
@@ -57,7 +60,7 @@ async function insertEmployee(body, companyId, actor) {
     companyId,
     roleId,
     managerId: body.managerId,
-    username: body.email.split("@")[0],
+    username,
     email: body.email,
     firstName: body.firstName,
     middleName: body.middleName,
@@ -83,22 +86,22 @@ async function create(req, res) {
   if (company.companyId === null) return res.status(400).json(COMPANY_REQUIRED);
 
   try {
-    if (await adminUsers.emailInUse(email)) {
-      return res.status(409).json({ success: false, message: "Email already in use." });
-    }
+    await uniqueness.assertAvailable({ companyId: company.companyId, email });
     const place = placement.placementOf(req.body);
     if (!(await placement.checkOrReject(res, company.companyId, "employee", null, place))) {
       return res;
     }
     await seatLimit.assertSeatsFree(company.companyId);
-    const id = await insertEmployee(req.body, company.companyId, req.user);
+    const username = await uniqueness.defaultUsername(company.companyId, email);
+    const id = await insertEmployee(req.body, company.companyId, req.user, username);
     await placement.saveAreas(req, company.companyId, id, place.areaIds);
     await changeAudit.person(req, "created", id);
     return res.status(201).json({ success: true, message: "Employee created.", id });
   } catch (err) {
-    if (err instanceof AppError) {
-      return res.status(err.status).json({
-        success: false, message: err.message, errorCode: err.errorCode,
+    const known = uniqueness.knownError(err);
+    if (known) {
+      return res.status(known.status).json({
+        success: false, message: known.message, errorCode: known.errorCode,
       });
     }
     logger.error({ err }, "employees create error");
@@ -140,6 +143,13 @@ async function update(req, res) {
     }
     const values = updateValues(req.body, company.companyId);
     const before = await changeAudit.personBefore(id);
+    // Unique in the company they end up in (the username too, in case they move).
+    await uniqueness.assertAvailable({
+      companyId: companyId ?? before?.companyId ?? null,
+      username: before?.username,
+      email: values.email,
+      excludeUserId: Number(id),
+    });
     if (before && !before.isActive && seatLimit.turnsOn(values.isActive)) {
       await seatLimit.assertSeatsFree(companyId);
     }
@@ -149,14 +159,15 @@ async function update(req, res) {
     await placement.saveAreas(req, companyId, id, place.areaIds);
     await changeAudit.person(req, "updated", id, before);
     if (newPassword.password) {
-      await passwordReset.resetPassword(req.user, id, newPassword.password, req);
+      await passwordReset.resetPassword(req.user, id, newPassword.password, req, companyId);
     }
     const message = passwordReset.updatedMessage("Employee", Boolean(newPassword.password));
     return res.json({ success: true, message });
   } catch (err) {
-    if (err instanceof AppError) {
-      return res.status(err.status).json({
-        success: false, message: err.message, errorCode: err.errorCode,
+    const known = uniqueness.knownError(err);
+    if (known) {
+      return res.status(known.status).json({
+        success: false, message: known.message, errorCode: known.errorCode,
       });
     }
     logger.error({ err }, "employees update error");
@@ -184,9 +195,10 @@ async function toggleStatus(req, res) {
       message: isActive ? "Employee activated." : "Employee deactivated.",
     });
   } catch (err) {
-    if (err instanceof AppError) {
-      return res.status(err.status).json({
-        success: false, message: err.message, errorCode: err.errorCode,
+    const known = uniqueness.knownError(err);
+    if (known) {
+      return res.status(known.status).json({
+        success: false, message: known.message, errorCode: known.errorCode,
       });
     }
     logger.error({ err }, "employees toggleStatus error");

@@ -1,7 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ArrowRight, Lock, Mail } from "@/components/marketing/icons";
+import {
+  ArrowRight, Building, Lock, User,
+} from "@/components/marketing/icons";
 
 // Form pieces shared by the sign-in and the reset-password pages (styles in login.css).
 
@@ -37,26 +39,94 @@ export function Alert({ message, tone = "error" }) {
   );
 }
 
-export function EmailField({
-  value, onChange, bad, rise = 3,
+// A labelled box in the sign-in style. `error` shows under the box and turns it red; else
+// `hint` shows there. `bad` only turns it red (for a message shown elsewhere on the form).
+function TextBox({
+  label, icon, aside = null, rise, bad, error, hint, value, onChange, inputProps, children = null,
 }) {
   const id = useId();
+  const note = error || hint;
+  const noteId = `${id}-note`;
   return (
-    <div className={`field rise${bad ? " bad" : ""}`} style={{ "--i": rise }}>
-      <label className="lbl" htmlFor={id}>Work email</label>
+    <div className={`field rise${bad || error ? " bad" : ""}`} style={{ "--i": rise }}>
+      <div className="label-row">
+        <label className="lbl" htmlFor={id}>{label}</label>
+        {aside}
+      </div>
       <div className="input">
-        <Mail className="ic" />
+        {icon}
         <input
           id={id}
-          type="email"
-          autoComplete="username"
-          placeholder="name@company.com"
           value={value}
-          aria-invalid={bad || undefined}
+          aria-invalid={bad || error ? true : undefined}
+          aria-describedby={note ? noteId : undefined}
           onChange={(e) => onChange(e.target.value)}
+          {...inputProps}
         />
+        {children}
       </div>
+      {error && <p className="field-msg" id={noteId} role="alert">{error}</p>}
+      {!error && hint && <p className="field-hint" id={noteId}>{hint}</p>}
     </div>
+  );
+}
+
+// `onForget` (shown as "Not your company?") clears a code remembered on this device; the
+// empty box then gets the focus.
+export function CompanyCodeField({
+  value, onChange, error, rise = 3, onForget = null,
+}) {
+  function forget(e) {
+    const box = e.currentTarget.form?.elements.namedItem("companyCode");
+    onForget();
+    box?.focus();
+  }
+  const aside = onForget && (
+    <button className="link" type="button" onClick={forget}>Not your company?</button>
+  );
+  return (
+    <TextBox
+      label="Company code"
+      icon={<Building className="ic" />}
+      aside={aside}
+      rise={rise}
+      error={error}
+      hint="Your admin gives you this code."
+      value={value}
+      onChange={onChange}
+      inputProps={{
+        name: "companyCode",
+        type: "text",
+        autoComplete: "organization",
+        autoCapitalize: "characters",
+        spellCheck: false,
+        placeholder: "e.g. ACME",
+      }}
+    />
+  );
+}
+
+// One box for either: people may have a username, an email, or both.
+export function LoginField({
+  value, onChange, error, rise = 4,
+}) {
+  return (
+    <TextBox
+      label="Username or email"
+      icon={<User className="ic" />}
+      rise={rise}
+      error={error}
+      value={value}
+      onChange={onChange}
+      inputProps={{
+        name: "login",
+        type: "text",
+        autoComplete: "username",
+        autoCapitalize: "none",
+        spellCheck: false,
+        placeholder: "Username or name@company.com",
+      }}
+    />
   );
 }
 
@@ -89,33 +159,30 @@ export function PasswordField({
   value,
   onChange,
   bad,
+  error,
   rise = 4,
+  name,
   autoComplete = "current-password",
   placeholder = "Enter your password",
   aside = null,
 }) {
-  const id = useId();
   const [show, setShow] = useState(false);
   return (
-    <div className={`field rise${bad ? " bad" : ""}`} style={{ "--i": rise }}>
-      <div className="label-row">
-        <label className="lbl" htmlFor={id}>{label}</label>
-        {aside}
-      </div>
-      <div className="input">
-        <Lock className="ic" width={1.8} />
-        <input
-          id={id}
-          type={show ? "text" : "password"}
-          autoComplete={autoComplete}
-          placeholder={placeholder}
-          value={value}
-          aria-invalid={bad || undefined}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        <EyeButton show={show} onToggle={() => setShow((v) => !v)} />
-      </div>
-    </div>
+    <TextBox
+      label={label}
+      icon={<Lock className="ic" width={1.8} />}
+      aside={aside}
+      rise={rise}
+      bad={bad}
+      error={error}
+      value={value}
+      onChange={onChange}
+      inputProps={{
+        name, type: show ? "text" : "password", autoComplete, placeholder,
+      }}
+    >
+      <EyeButton show={show} onToggle={() => setShow((v) => !v)} />
+    </TextBox>
   );
 }
 

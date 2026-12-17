@@ -96,3 +96,22 @@ export function Menu() {
 export function Plus() {
   return <Line width={2.4}><path d="M12 5v14M5 12h14" /></Line>;
 }
+
+export function Building({ className }) {
+  return (
+    <Line className={className} width={1.8}>
+      <path d="M4 20.5V5.5A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5v15" />
+      <path d="M15 9.5h3.5A1.5 1.5 0 0 1 20 11v9.5" />
+      <path d="M3 20.5h18M8 8h3M8 12h3M8 16h3" />
+    </Line>
+  );
+}
+
+export function User({ className }) {
+  return (
+    <Line className={className} width={1.8}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+    </Line>
+  );
+}

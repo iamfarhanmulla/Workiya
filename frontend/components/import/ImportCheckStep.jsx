@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { downloadProblems } from "@/lib/peopleSheet";
 import Icon from "@/components/Icon";
+import { rowProblem } from "@/components/people/takenErrors";
 import { ACCESS } from "./usePeopleImport";
 
 const VIEWS = [["all", "All"], ["problem", "Problems"], ["ready", "Ready"]];
@@ -30,7 +31,7 @@ function CheckCell({ result }) {
   return (
     <span className={ready ? "wk-import-ok" : "wk-import-problem"}>
       <Icon name={ready ? "check_circle" : "error"} size={16} />
-      {ready ? "Ready" : result.problem}
+      {ready ? "Ready" : rowProblem(result)}
     </span>
   );
 }
@@ -57,7 +58,9 @@ function RowsTable({ rows, results }) {
               <tr key={result.row} className={result.status === "problem" ? "is-bad" : ""}>
                 <td>{result.row}</td>
                 <td>{[r.firstName, r.lastName].filter(Boolean).join(" ") || "—"}</td>
-                <td>{r.email || "—"}</td>
+                <td className={result.errorCode === "EMAIL_TAKEN" ? "wk-import-taken" : undefined}>
+                  {r.email || "—"}
+                </td>
                 <td>{r.role || "—"}</td>
                 <td>{r.managerEmail || "—"}</td>
                 <td><CheckCell result={result} /></td>
@@ -152,7 +155,7 @@ export default function ImportCheckStep({ flow }) {
   const { checked, file } = flow;
   const shown = checked.rows.filter((r) => view === "all" || r.status === view);
   const problems = new Map(checked.rows.filter((r) => r.status === "problem")
-    .map((r) => [r.row, r.problem]));
+    .map((r) => [r.row, rowProblem(r)]));
   const counts = { all: checked.rows.length, problem: problems.size, ready: checked.summary.ready };
   return (
     <>
