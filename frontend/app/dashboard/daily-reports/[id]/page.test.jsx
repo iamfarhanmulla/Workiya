@@ -159,6 +159,42 @@ describe("DailyReportPage for a reviewer", () => {
     expect(screen.queryByRole("group", { name: "Other reports" })).not.toBeInTheDocument();
   });
 
+  it("reads the visits against the approved monthly plan, with the reason", async () => {
+    // Arrange
+    const extra = {
+      ...DAY.visitList[0],
+      submissionId: 8,
+      activityId: null,
+      far: false,
+      planned: false,
+      offPlan: true,
+      client: { id: 3, name: "City Stores", typeName: "Store" },
+    };
+    getDay.mockResolvedValue({
+      ...DAY,
+      flags: [{ code: "OFF_PLAN", text: "1 visit not in the approved plan" }],
+      offPlanReason: "The store moved its order day",
+      plan: { dayType: "Field work", areas: ["Kalyan West"], clients: 2 },
+      visitList: [...DAY.visitList, extra],
+    });
+
+    // Act
+    renderAs("MANAGER");
+    await screen.findByRole("heading", { name: "Priya Deshmukh" });
+
+    // Assert
+    expect(screen.getByRole("columnheader", { name: "Monthly plan" })).toBeInTheDocument();
+    expect(within(screen.getByText("City Stores").closest("tr")).getByText("Not in plan"))
+      .toBeInTheDocument();
+    expect(within(screen.getByText("Dr. Sunil Pawar").closest("tr"))
+      .getByText("Planned, not done")).toBeInTheDocument();
+    expect(screen.getByText("1 visit not in the approved plan")).toBeInTheDocument();
+    expect(screen.getByText("\"The store moved its order day\"")).toBeInTheDocument();
+    expect(screen.getByText("Priya's reason:", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("Plan for this day")).toBeInTheDocument();
+    expect(screen.getByText("Field work · Kalyan West · 2 clients")).toBeInTheDocument();
+  });
+
   it("needs a note to send back, then reloads", async () => {
     // Arrange
     const { user } = renderAs("MANAGER");

@@ -94,6 +94,7 @@ const UPDATABLE = Object.freeze({
   kmReported: "km_reported",
   stay: "stay",
   highlight: "highlight",
+  offPlanReason: "off_plan_reason",
   submittedAt: "submitted_at",
   reviewedBy: "reviewed_by",
   reviewedAt: "reviewed_at",

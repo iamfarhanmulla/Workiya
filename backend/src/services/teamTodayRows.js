@@ -48,7 +48,17 @@ function lastActivityOf(row) {
   return { ...latest, at: toIso(latest.at) };
 }
 
-function toRow(row, ctx) {
+// Whether the client of the last visit is in an area of the APPROVED plan of the date:
+// 'IN_PLAN' | 'AWAY', or null without a plan with areas, a visit, or the client's area.
+function planMatchOf(row, planDay) {
+  const areas = planDay?.area_names || [];
+  if (areas.length === 0 || !row.last_at || !row.last_area) return null;
+  return areas.includes(row.last_area) ? "IN_PLAN" : "AWAY";
+}
+
+// planDay: the person's APPROVED plan day of the date (tourProgramPlan.approvedDaysFor row)
+// or null.
+function toRow(row, ctx, planDay = null) {
   const facts = { countsAs: row.dt_counts_as, startedAt: row.started_at };
   return {
     user: row.user_json,
@@ -67,6 +77,9 @@ function toRow(row, ctx) {
     lastActivity: lastActivityOf(row),
     companions: row.companion_names || [],
     dayId: row.day_id ?? null,
+    plannedAreas: planDay ? planDay.area_names || [] : [],
+    plannedClients: planDay ? planDay.client_count ?? 0 : null,
+    planMatch: planMatchOf(row, planDay),
   };
 }
 
@@ -98,9 +111,10 @@ function kpisOf(rows) {
       .map((r) => `${r.user.name} with ${r.companions.join(", ")}`),
     reportsSent: count((r) => r.status === "REPORT_SENT"),
     onField: count((r) => r.status === "ON_FIELD"),
+    awayFromPlan: count((r) => r.planMatch === "AWAY"),
   };
 }
 
 module.exports = {
-  statusOf, lastActivityOf, toRow, sortRows, kpisOf,
+  statusOf, lastActivityOf, toRow, sortRows, kpisOf, planMatchOf,
 };

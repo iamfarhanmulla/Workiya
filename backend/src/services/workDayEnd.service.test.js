@@ -166,6 +166,81 @@ describe("workDayEnd.service end", () => {
   });
 });
 
+describe("workDayEnd.service visits not in the approved plan", () => {
+  const OFF_PLAN = { tp_approved: true, done: 3, done_planned: 1 };
+
+  it("asks why visits were not in the approved plan before sending", async () => {
+    // Arrange
+    stored(dayRow(OFF_PLAN));
+
+    // Act
+    const run = service.end(CONTEXT, 5, END);
+
+    // Assert
+    await expect(run).rejects.toMatchObject({
+      status: 400,
+      errorCode: "VALIDATION_FAILED",
+      message: "offPlanReason: Say why these visits were not in your approved plan.",
+    });
+    expect(workDayRepository.update).not.toHaveBeenCalled();
+  });
+
+  it("stores the reason, and the audit entry carries it", async () => {
+    // Arrange
+    stored(dayRow(OFF_PLAN));
+    workDayRepository.findById
+      .mockResolvedValueOnce(dayRow(OFF_PLAN))
+      .mockResolvedValueOnce(dayRow({ ...OFF_PLAN, status: "SUBMITTED", off_plan_reason: "Urgent call" }));
+
+    // Act
+    const day = await service.end(CONTEXT, 5, { ...END, offPlanReason: "Urgent call" });
+
+    // Assert
+    expect(workDayRepository.update.mock.calls[0][3]).toMatchObject({ offPlanReason: "Urgent call" });
+    expect(day.offPlanReason).toBe("Urgent call");
+    expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({
+      newValue: expect.objectContaining({ offPlanReason: "Urgent call" }),
+    }));
+  });
+
+  it.each([
+    ["the company does not flag them", { ...OFF_PLAN }, { flagOffPlan: false }],
+    ["the day type expects no visits", { ...OFF_PLAN, dt_visits_expected: false }, {}],
+    ["there is no approved plan", { ...OFF_PLAN, tp_approved: false }, {}],
+  ])("sends without a reason when %s", async (_name, row, ctx) => {
+    // Arrange
+    stored(dayRow(row));
+    dayContext.mockResolvedValue(dayCtx(ctx));
+
+    // Act
+    await service.end(CONTEXT, 5, END);
+
+    // Assert
+    expect(workDayRepository.update).toHaveBeenCalled();
+  });
+
+  it("keeps a stored reason on edit, and refuses clearing it", async () => {
+    // Arrange
+    stored(dayRow({
+      ...OFF_PLAN, done: 2, status: "SUBMITTED", off_plan_reason: "Asked by the client",
+    }));
+
+    // Act
+    await service.edit(CONTEXT, 5, { highlight: "Good day" });
+    const run = service.edit(CONTEXT, 5, { offPlanReason: null });
+
+    // Assert
+    expect(workDayRepository.update.mock.calls[0][3]).toEqual({ highlight: "Good day" });
+    await expect(run).rejects.toThrow("offPlanReason: Say why this visit was not in your approved plan.");
+  });
+
+  it("stores an empty reason as none", () => {
+    // Act / Assert
+    expect(service.reportFields({ offPlanReason: "" })).toEqual({ offPlanReason: null });
+    expect(service.reportFields({})).toEqual({});
+  });
+});
+
 describe("workDayEnd.service edit", () => {
   it("re-sends a day that was sent back with the changed fields", async () => {
     // Arrange

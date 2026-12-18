@@ -71,6 +71,23 @@ function visitsOf(row) {
   };
 }
 
+// Visits of the day not in the person's APPROVED monthly plan: counted only when they have one
+// for that month and the company flags them (ctx.flagOffPlan, default on).
+function offPlanCount(row, ctx) {
+  if (!row.tp_approved || ctx.flagOffPlan === false) return 0;
+  return visitsOf(row).extra;
+}
+
+// The APPROVED monthly plan day of the date, or null.
+function planOf(row) {
+  if (!row.tp_day_id) return null;
+  return {
+    areas: row.tp_areas || [],
+    clients: row.tp_clients ?? 0,
+    dayType: row.tp_day_type ?? null,
+  };
+}
+
 function flagsOf(row, facts) {
   const visits = visitsOf(row);
   return flagsFor({
@@ -84,6 +101,7 @@ function flagsOf(row, facts) {
     startMinutes: localMinutes(row.started_at, row.time_zone),
     sentLate: facts.sentLate,
     autoClosed: Boolean(row.auto_closed),
+    offPlanCount: facts.offPlan,
   });
 }
 
@@ -106,15 +124,17 @@ function textFields(row) {
     meetingNote: row.meeting_note ?? null,
     leaveReason: row.leave_reason ?? null,
     note: row.note ?? null,
+    offPlanReason: row.off_plan_reason ?? null,
   };
 }
 
-// ctx: { viewerId, rules, today, mayReview, now? }.
+// ctx: { viewerId, rules, today, mayReview, flagOffPlan?, now? }.
 function toWorkDayDto(row, ctx) {
   const facts = dayFacts(row);
   const timeZone = row.time_zone;
   const late = isLate(facts, ctx.rules, timeZone);
   const sentLate = isSentLate(facts, timeZone);
+  const offPlan = offPlanCount(row, ctx);
   return {
     id: row.id,
     date: row.work_date,
@@ -135,8 +155,9 @@ function toWorkDayDto(row, ctx) {
     ...textFields(row),
     areas: row.areas_json || [],
     companions: row.companions_json || [],
-    visits: visitsOf(row),
-    flags: flagsOf(row, { late, sentLate }),
+    visits: { ...visitsOf(row), offPlan },
+    plan: planOf(row),
+    flags: flagsOf(row, { late, sentLate, offPlan }),
     submittedAt: toIso(row.submitted_at),
     sentLate,
     // Who will review it: the person's direct manager ("Reports to").
@@ -149,5 +170,5 @@ function toWorkDayDto(row, ctx) {
 }
 
 module.exports = {
-  toWorkDayDto, dayFacts, toPlace, visitsOf,
+  toWorkDayDto, dayFacts, toPlace, visitsOf, offPlanCount,
 };

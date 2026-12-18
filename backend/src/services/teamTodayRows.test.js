@@ -1,6 +1,6 @@
 /* eslint-disable @stylistic/max-len -- readable one-line fixture rows and test names */
 const {
-  statusOf, lastActivityOf, toRow, sortRows, kpisOf,
+  statusOf, lastActivityOf, toRow, sortRows, kpisOf, planMatchOf,
 } = require("./teamTodayRows");
 const { DEFAULT_RULES } = require("../constants/dayRules");
 
@@ -124,6 +124,28 @@ describe("team today rows", () => {
       jointWorking: ["Eve with Max"],
       reportsSent: 1,
       onField: 1,
+      awayFromPlan: 0,
     });
+  });
+
+  it("shows the approved plan of the date and whether the last visit is in its areas", () => {
+    // Arrange
+    const plan = { area_names: ["Andheri", "Bandra"], client_count: 7 };
+
+    // Act
+    const inPlan = toRow(member({ last_area: "Bandra" }), CTX, plan);
+    const away = toRow(member({ last_area: "Thane" }), CTX, plan);
+    const noVisit = toRow(member({ last_at: null, last_area: null }), CTX, plan);
+    const noPlan = toRow(member({ last_area: "Thane" }), CTX);
+
+    // Assert
+    expect(inPlan).toMatchObject({ plannedAreas: ["Andheri", "Bandra"], plannedClients: 7, planMatch: "IN_PLAN" });
+    expect(away.planMatch).toBe("AWAY");
+    expect(noVisit.planMatch).toBeNull();
+    expect(noPlan).toMatchObject({ plannedAreas: [], plannedClients: null, planMatch: null });
+    expect(planMatchOf(member({ last_area: null }), plan)).toBeNull();
+    expect(planMatchOf(member({ last_area: "Thane" }), { area_names: null, client_count: null })).toBeNull();
+    expect(toRow(member(), CTX, { area_names: null, client_count: null })).toMatchObject({ plannedAreas: [], plannedClients: 0 });
+    expect(kpisOf([inPlan, away, noVisit, noPlan]).awayFromPlan).toBe(1);
   });
 });

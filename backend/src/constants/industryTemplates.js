@@ -28,6 +28,8 @@ const PHARMA = {
     "area.plural": "Areas",
     "dailyReport.singular": "DCR",
     "dailyReport.plural": "DCRs",
+    "tourProgram.singular": "Tour program",
+    "tourProgram.plural": "Tour programs",
   },
   designations: [
     ["Sr. RSM", "MANAGER"], ["RSM", "MANAGER"], ["Sr. ASM", "MANAGER"], ["ASM", "MANAGER"],

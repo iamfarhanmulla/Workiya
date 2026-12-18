@@ -1,7 +1,7 @@
 import { api } from "@/lib/apiClient";
 import {
-  approveDays, fmtDay, fmtKm, fmtMinutes, fmtTime, getAttendance, getToday, listDays, mapLink,
-  monthKey, reviewDay, saveDayRules, travelIcon, unlockDay,
+  approveDays, flagLabel, fmtDay, fmtKm, fmtMinutes, fmtTime, getAttendance, getToday, listDays,
+  mapLink, monthKey, reviewDay, saveDayRules, travelIcon, unlockDay,
 } from "./workDays";
 
 jest.mock("@/lib/apiClient", () => ({
@@ -111,5 +111,19 @@ describe("workDays formatters", () => {
     );
     expect(mapLink(null)).toBeNull();
     expect(monthKey(new Date(2026, 0, 5))).toBe("2026-01");
+  });
+
+  it("names flags in the company's words", () => {
+    // Arrange
+    const t = (k) => ({ "tourProgram.singular": "Tour program" }[k] || k);
+
+    // Act / Assert
+    expect(flagLabel("OFF_PLAN", t)).toBe("Not in tour program");
+    expect(flagLabel("OFF_PLAN", (k) => (k === "tourProgram.singular" ? "TP" : k)))
+      .toBe("Not in TP");
+    expect(flagLabel("OFF_PLAN", (k) => k)).toBe("Not in the monthly plan");
+    expect(flagLabel("OFF_PLAN")).toBe("Not in the monthly plan");
+    expect(flagLabel("LATE", t)).toBe("Started late or sent late");
+    expect(flagLabel("ODD", t)).toBe("ODD");
   });
 });

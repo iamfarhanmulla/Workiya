@@ -6,7 +6,7 @@ const { dayContext, viewOf } = require("./dayContext");
 const { requireCompanyId } = require("./companyContext");
 const { isLocked, isUnsent } = require("./dayStatus");
 const { dayKm } = require("./dayKm");
-const { toWorkDayDto, dayFacts } = require("./dto/workDay.dto");
+const { toWorkDayDto, dayFacts, offPlanCount } = require("./dto/workDay.dto");
 const {
   dayError, invalid, wrongStatus,
 } = require("./dayErrors");
@@ -41,6 +41,17 @@ async function checkedReasons(ctx, row, given = []) {
     .map((v) => ({ activityId: v.activity_id, reason: byId.get(v.activity_id) }));
 }
 
+// Visits not in the person's APPROVED monthly plan need a reason when the day type expects
+// visits and the company flags them. The reason given now, else the one stored, counts.
+function assertOffPlanReason(ctx, row, body) {
+  const count = offPlanCount(row, { flagOffPlan: ctx.flagOffPlan });
+  if (!row.dt_visits_expected || count === 0) return;
+  const reason = body.offPlanReason !== undefined ? body.offPlanReason : row.off_plan_reason;
+  if (reason && reason.trim()) return;
+  throw invalid(`offPlanReason: Say why ${count === 1 ? "this visit was" : "these visits were"}`
+    + " not in your approved plan.");
+}
+
 async function checkedAreas(companyId, ids = []) {
   const unique = [...new Set(ids)];
   const valid = await linksRepository.validAreaIds(companyId, unique);
@@ -64,6 +75,7 @@ function reportFields(body) {
   ["kmReported", "stay", "highlight"].forEach((key) => {
     if (body[key] !== undefined) fields[key] = body[key];
   });
+  if (body.offPlanReason !== undefined) fields.offPlanReason = body.offPlanReason || null;
   return fields;
 }
 
@@ -98,6 +110,7 @@ function assertSendable(ctx, row, body) {
 async function end(context, id, body) {
   const { ctx, row } = await ownDay(context.user, id);
   assertSendable(ctx, row, body);
+  assertOffPlanReason(ctx, row, body);
   const missedReasons = await checkedReasons(ctx, row, body.missedReasons);
   const areaIds = await checkedAreas(ctx.companyId, body.areaIds);
   const ends = endFields(row, body);
@@ -131,6 +144,7 @@ function assertEditable(ctx, row) {
 async function edit(context, id, body) {
   const { ctx, row } = await ownDay(context.user, id);
   assertEditable(ctx, row);
+  assertOffPlanReason(ctx, row, body);
   const changes = { ...body };
   if (body.missedReasons) {
     changes.missedReasons = await checkedReasons(ctx, row, body.missedReasons);
@@ -153,5 +167,5 @@ async function edit(context, id, body) {
 }
 
 module.exports = {
-  end, edit, checkedReasons, checkedAreas, endFields, reportFields,
+  end, edit, checkedReasons, checkedAreas, endFields, reportFields, assertOffPlanReason,
 };

@@ -78,7 +78,7 @@ function trapTab(e, dialog) {
 // Moves focus into the dialog on open and keeps Tab inside it; Escape calls the latest
 // onClose. The Escape listener runs in the capture phase and marks the key as handled
 // (preventDefault), so shell-level Escape handlers (drawer, theme settings) leave it alone.
-function useDialogFocus(onClose) {
+export function useDialogFocus(onClose) {
   const dialogRef = useRef(null);
   const closeRef = useRef(onClose);
 

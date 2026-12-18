@@ -9,11 +9,13 @@ const AUDIT_CATEGORIES = Object.freeze([
   { key: "CLIENTS", label: "Clients" },
   { key: "VISITS", label: "Visits & plans" },
   { key: "DAILY_REPORTS", label: "Daily reports & attendance" },
+  { key: "TOUR_PROGRAMS", label: "Monthly plans" },
   { key: "SETTINGS", label: "Settings" },
 ]);
 
 const RULES = Object.freeze([
   ["DAILY_REPORTS", /^DAY_/],
+  ["TOUR_PROGRAMS", /^TOUR_/],
   ["SECURITY", /^(AUTH_|USER_PASSWORD_RESET$|USER_UNLOCKED$)/],
   ["SETTINGS", /^(TERMINOLOGY_|CUSTOM_FIELD_|ACTIVITY_TYPE_|DESIGNATION|BRANCH_|AREA_)/],
   ["PEOPLE", /^(USER_|INVITES_|TEAM_)/],

@@ -13,7 +13,9 @@ const { withLiveKm } = require("./dayKm");
 
 // Reading daily reports: one day in full, a person's own month, a reviewer's tabs.
 
-function toVisit(row) {
+// offPlanOn: the person has an APPROVED monthly plan for the month and the company flags
+// visits not in it; then a done visit that is not a planned visit of the day is "offPlan".
+function toVisit(row, offPlanOn = false) {
   return {
     submissionId: row.submission_id ?? null,
     activityId: row.activity_id,
@@ -33,6 +35,7 @@ function toVisit(row) {
     far: Boolean(row.far),
     planned: Boolean(row.planned),
     done: Boolean(row.done),
+    offPlan: Boolean(offPlanOn && row.done && !row.planned),
     outcome: row.outcome ?? null,
     reason: row.reason ?? null,
     companions: row.companions || [],
@@ -52,12 +55,11 @@ async function getDetail(user, id, companyId) {
     visitsRepository.visitList(ctx.companyId, id, ctx.stats.farMeters),
     historyRepository.auditEntries(ctx.companyId, id, row.started_at),
   ]);
+  const view = viewOf(ctx, user, access.mayReview);
+  const offPlanOn = Boolean(row.tp_approved) && view.flagOffPlan;
   return {
-    ...toWorkDayDto(
-      withLiveKm(row, checkInPointsOf(visits), ctx.rules.kmAuto),
-      viewOf(ctx, user, access.mayReview),
-    ),
-    visitList: visits.map(toVisit),
+    ...toWorkDayDto(withLiveKm(row, checkInPointsOf(visits), ctx.rules.kmAuto), view),
+    visitList: visits.map((visit) => toVisit(visit, offPlanOn)),
     history: buildHistory(entries, row),
   };
 }
@@ -101,6 +103,7 @@ async function listForReview(user, query) {
     today: ctx.today,
     farMeters: ctx.stats.farMeters,
     lateAfter: ctx.rules.lateAfter,
+    flagOffPlan: ctx.flagOffPlan !== false,
   }, paging(query));
   // Everyone listed is in the viewer's reach; capabilities() never lets anyone review their own.
   const view = viewOf(ctx, user, can(user, "DAILY_REPORTS", "APPROVE"));

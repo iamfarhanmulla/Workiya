@@ -1,10 +1,12 @@
 /* eslint-disable @stylistic/max-len -- readable one-line fixture rows and test names */
 jest.mock("../repositories/teamToday.repository");
+jest.mock("./tourProgramPlan");
 jest.mock("./dayContext", () => ({
   ...jest.requireActual("./dayContext"), dayContext: jest.fn(),
 }));
 
 const teamTodayRepository = require("../repositories/teamToday.repository");
+const { approvedDaysFor } = require("./tourProgramPlan");
 const { dayContext } = require("./dayContext");
 const attendanceService = require("./attendance.service");
 const { teamToday } = require("./teamToday.service");
@@ -35,6 +37,7 @@ function day(id, userId, workDate, overrides = {}) {
 
 beforeEach(() => {
   dayContext.mockResolvedValue(dayCtx());
+  approvedDaysFor.mockResolvedValue([]);
   teamTodayRepository.countingStarts.mockResolvedValue({ trackingStart: "2026-11-02", joinedOn: new Map() });
 });
 
@@ -43,10 +46,13 @@ describe("teamToday.service", () => {
     // Arrange
     teamTodayRepository.teamOnDate.mockResolvedValue([
       member(31, {
-        day_id: 8, status: "IN_PROGRESS", dt_counts_as: "PRESENT", dt_visits_expected: true, visits_done: 2, started_at: new Date("2026-12-17T03:30:00Z"),
+        day_id: 8, status: "IN_PROGRESS", dt_counts_as: "PRESENT", dt_visits_expected: true, visits_done: 2, started_at: new Date("2026-12-17T03:30:00Z"), last_at: new Date("2026-12-17T05:00:00Z"), last_area: "Thane",
       }),
       member(32),
     ]);
+    approvedDaysFor.mockResolvedValue([{
+      user_id: 31, work_date: "2026-12-17", day_type_name: "Field work", area_names: ["Andheri"], client_count: 6,
+    }]);
 
     // Act
     const result = await teamToday(USERS.manager, { branchId: 4 });
@@ -58,8 +64,13 @@ describe("teamToday.service", () => {
     expect(result.date).toBe("2026-12-17");
     expect(result.rows.map((r) => r.status)).toEqual(["NOT_STARTED", "ON_FIELD"]);
     expect(result.kpis).toMatchObject({
-      team: 2, started: 1, notStarted: 1, visitsDone: 2,
+      team: 2, started: 1, notStarted: 1, visitsDone: 2, awayFromPlan: 1,
     });
+    expect(approvedDaysFor).toHaveBeenCalledWith(expect.anything(), {
+      companyId: 2, userIds: [31, 32], dateFrom: "2026-12-17", dateTo: "2026-12-17",
+    });
+    expect(result.rows[1]).toMatchObject({ plannedAreas: ["Andheri"], plannedClients: 6, planMatch: "AWAY" });
+    expect(result.rows[0]).toMatchObject({ plannedAreas: [], plannedClients: null, planMatch: null });
   });
 
   it("uses the asked date", async () => {

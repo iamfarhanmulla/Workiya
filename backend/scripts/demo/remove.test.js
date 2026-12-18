@@ -20,6 +20,21 @@ const BASE = [
   affected(1), // visit companions
   affected(0), // reviewer / unlock pointers on real days cleared
   affected(2), // work days deleted
+  rows({ id: 61 }), // their monthly plans
+  rows({ id: 71 }, { id: 72 }), // the plans' days
+  affected(3), // visit links to the days cleared
+  affected(0), // change requests
+  affected(1), // comments
+  affected(4), // events
+  affected(2), // day areas
+  affected(9), // day clients
+  affected(0), // decider / joint pointers on real change requests cleared
+  affected(0), // event authors on real plans cleared
+  affected(0), // joint working on real plan days cleared
+  affected(0), // reviewer pointers on real plans cleared
+  affected(2), // plan days deleted
+  affected(1), // plans deleted
+  affected(1), // plan rules the seeder wrote
   rows({ id: 31 }, { id: 32 }, { id: 33 }), // their visits
   affected(2), // reports deleted
   affected(0), // reviewer pointers cleared
@@ -53,13 +68,18 @@ describe("removeDemoData", () => {
 
     // Assert
     expect(result).toEqual({
-      users: 2, clients: 1, visits: 3, reports: 2, workDays: 2,
+      users: 2, clients: 1, visits: 3, reports: 2, workDays: 2, tourPrograms: 1,
     });
     const order = db.statements().map((call) => call.text.match(/^\s*(DELETE FROM|UPDATE) (\w+)/))
       .filter(Boolean).map((m) => `${m[1].split(" ")[0]} ${m[2]}`);
     expect(order).toEqual([
       "DELETE work_day_missed_visits", "DELETE work_day_areas", "DELETE work_day_companions",
       "DELETE submission_companions", "UPDATE work_days", "DELETE work_days",
+      "UPDATE activities", "DELETE tour_program_change_requests", "DELETE tour_program_comments",
+      "DELETE tour_program_events", "DELETE tour_program_day_areas",
+      "DELETE tour_program_day_clients", "UPDATE tour_program_change_requests",
+      "UPDATE tour_program_events", "UPDATE tour_program_days", "UPDATE tour_programs",
+      "DELETE tour_program_days", "DELETE tour_programs", "DELETE tour_program_rules",
       "DELETE submissions", "UPDATE submissions", "DELETE activities",
       "DELETE account_assignments", "DELETE area_assignments", "DELETE accounts",
       "UPDATE users", "DELETE refresh_tokens", "DELETE password_reset_codes",
@@ -83,6 +103,9 @@ describe("removeDemoData", () => {
     expect(byTable("branches").text).toMatch(/created_by = ANY\(@users::int\[\]\)/);
     expect(byTable("branches").text).toMatch(/NOT EXISTS \(SELECT 1 FROM users/);
     expect(byTable("activity_types").params.code).toBe("DEMO_VISIT");
+    expect(byTable("tour_programs").params).toEqual({ programs: [61] });
+    expect(byTable("tour_program_days").params).toEqual({ days: [71, 72] });
+    expect(byTable("tour_program_rules").text).toMatch(/updated_by = ANY\(@users::int\[\]\)/);
   });
 
   it("only picks the seeder's areas that no real client is placed in", async () => {
@@ -101,7 +124,7 @@ describe("removeDemoData", () => {
 
     // Assert
     expect(result).toEqual({
-      users: 0, clients: 0, visits: 0, reports: 0, workDays: 0,
+      users: 0, clients: 0, visits: 0, reports: 0, workDays: 0, tourPrograms: 0,
     });
   });
 });

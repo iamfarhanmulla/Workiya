@@ -23,6 +23,8 @@ const KEY_LABELS = {
   "area.plural": "Areas (many)",
   "dailyReport.singular": "Daily report (one), e.g. DCR",
   "dailyReport.plural": "Daily reports (many)",
+  "tourProgram.singular": "Monthly plan (one), e.g. Tour program",
+  "tourProgram.plural": "Monthly plans (many)",
 };
 
 // A key the server does not send yet (added later) starts from WorKiya's default word.

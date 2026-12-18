@@ -13,7 +13,8 @@ describe("buildNav", () => {
     // Assert
     expect(labels(nav)).toEqual([
       "Dashboard", "Companies", "People", "T:account.plural", "Territory",
-      "T:activity.plural", "Team today", "T:dailyReport.plural", "Attendance", "Reports",
+      "T:activity.plural", "Team today", "T:dailyReport.plural", "T:tourProgram.plural",
+      "Attendance", "Reports",
     ]);
     expect(nav.find((e) => e.label === "People").items.map((i) => i.href)).toEqual([
       "/dashboard/users", "/dashboard/managers", "/dashboard/employees", "/dashboard/team",
@@ -47,7 +48,8 @@ describe("buildNav", () => {
     // Assert
     expect(labels(nav))
       .toEqual([
-        "Dashboard", "T:account.plural", "T:activity.plural", "T:dailyReport.plural", "Attendance",
+        "Dashboard", "T:account.plural", "T:activity.plural", "T:dailyReport.plural",
+        "T:tourProgram.singular", "Attendance",
       ]);
   });
 
@@ -58,7 +60,7 @@ describe("buildNav", () => {
     // Assert
     expect(labels(nav)).toEqual([
       "Dashboard", "People", "T:account.plural", "Territory", "T:activity.plural",
-      "Team today", "T:dailyReport.plural", "Attendance", "Reports",
+      "Team today", "T:dailyReport.plural", "T:tourProgram.plural", "Attendance", "Reports",
     ]);
     expect(nav.find((e) => e.label === "Territory").href).toBe("/dashboard/territory");
     expect(nav.find((e) => e.label === "People").items.at(-1))
@@ -150,6 +152,29 @@ describe("buildNav", () => {
     // Assert
     expect(labels(withAccess)).toEqual(["Dashboard", "Team today", "T:dailyReport.plural"]);
     expect(labels(noModule)).toEqual(["Dashboard"]);
+  });
+
+  it("gives monthly plans by module and access: own plan or the team's plans", () => {
+    // Arrange
+    const access = (list) => (key, action) => list.includes(`${key}.${action}`);
+    const modules = ["TOUR_PROGRAMS"];
+
+    // Act
+    const employee = buildNav(t, "EMPLOYEE", {}, modules);
+    const reviewer = buildNav(t, "MANAGER", {}, modules);
+    const planner = buildNav(t, "MANAGER", {}, modules, access(["TOUR_PROGRAMS.ADD"]));
+    const admin = buildNav(t, "ADMIN", {}, modules);
+    const noModule = buildNav(t, "EMPLOYEE", {}, ["DAILY_REPORTS"]);
+
+    // Assert
+    expect(employee.find((e) => e.label === "T:tourProgram.singular").href)
+      .toBe("/dashboard/tour-program");
+    expect(reviewer.find((e) => e.label === "T:tourProgram.plural").href)
+      .toBe("/dashboard/tour-programs");
+    expect(labels(reviewer)).not.toContain("T:tourProgram.singular");
+    expect(labels(planner)).toEqual(["Dashboard", "T:tourProgram.singular"]);
+    expect(labels(admin)).toContain("T:tourProgram.plural");
+    expect(labels(noModule)).not.toContain("T:tourProgram.singular");
   });
 
   it("needs both the territory feature and the Territory module", () => {

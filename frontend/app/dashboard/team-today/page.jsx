@@ -13,6 +13,8 @@ import useBranches from "@/components/days/useBranches";
 import dayWords from "@/components/days/dayWords";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTerminology } from "@/hooks/useTerminology";
+import { useHasModule } from "@/hooks/useHasModule";
+import { inSentence } from "@/lib/tourReview";
 import useModuleOff from "@/components/days/useModuleOff";
 import { fmtDay } from "@/lib/workDays";
 import TeamTodayKpis from "./_components/TeamTodayKpis";
@@ -20,7 +22,7 @@ import TeamTodayTable from "./_components/TeamTodayTable";
 import { StatusChips, TeamToolbar } from "./_components/TeamTodayFilters";
 import useTeamToday from "./_components/useTeamToday";
 import {
-  chipCounts, designationsOf, filterRows,
+  chipCounts, chipsFor, designationsOf, filterRows,
 } from "./_components/teamTodayModel";
 
 const CRUMBS = [{ label: "Field work" }, { label: "Team today" }];
@@ -62,11 +64,22 @@ function TrackingNote() {
   );
 }
 
+// The Planned area column for a company with monthly plans, in the company's words; else null.
+function usePlanColumn(t) {
+  const on = useHasModule()("TOUR_PROGRAMS");
+  if (!on) return null;
+  const word = (key, fallback) => (t(key) && t(key) !== key ? t(key) : fallback);
+  return {
+    heading: `Planned ${inSentence(word("area.singular", "Area"))}`,
+    clients: inSentence(word("account.plural", "Clients")),
+  };
+}
+
 // KPIs, chips, the list card and the note, once the day has loaded.
-function TeamBody({ team, words }) {
+function TeamBody({ team, words, plan }) {
   const { data, filters, setFilter } = team;
   const rows = useMemo(() => data?.rows || [], [data]);
-  const counts = useMemo(() => chipCounts(rows), [rows]);
+  const counts = useMemo(() => chipCounts(rows, data?.kpis), [rows, data]);
   const designations = useMemo(() => designationsOf(rows), [rows]);
   const shown = filterRows(rows, filters);
   if (team.error) return <LoadError what="team today" detail="" onRetry={team.reload} />;
@@ -74,12 +87,19 @@ function TeamBody({ team, words }) {
   return (
     <>
       <TeamTodayKpis kpis={data.kpis} plural={words.plural} />
-      <StatusChips chip={filters.chip} counts={counts} onChip={(c) => setFilter("chip", c)} />
+      <StatusChips
+        chip={filters.chip}
+        counts={counts}
+        onChip={(c) => setFilter("chip", c)}
+        chips={chipsFor(Boolean(plan))}
+      />
       <section className="wk-card wk-field-list" aria-label="Team">
         <TeamToolbar filters={filters} setFilter={setFilter} designations={designations} />
         {shown.length === 0 ? <EmptyState icon="groups" title="Nobody matches" /> : (
           <Paged items={shown} resetKey={JSON.stringify(filters)}>
-            {(page) => <TeamTodayTable rows={page} sentLabel={`${words.singular} sent`} />}
+            {(page) => (
+              <TeamTodayTable rows={page} sentLabel={`${words.singular} sent`} plan={plan} />
+            )}
           </Paged>
         )}
       </section>
@@ -101,6 +121,7 @@ export default function TeamTodayPage() {
   const { t } = useTerminology(scope.companyId);
   const moduleOff = useModuleOff("DAILY_REPORTS");
   const words = dayWords(t);
+  const plan = usePlanColumn(t);
   const blocked = !user || user.roleCode === "EMPLOYEE" || moduleOff;
   const team = useTeamToday(scope, !blocked);
   const branches = useBranches(scope.ready && !blocked, scope.companyId);
@@ -117,7 +138,7 @@ export default function TeamTodayPage() {
           />
         ) : (
           <CompanyGate scope={scope} what="team today">
-            <TeamBody team={team} words={words} />
+            <TeamBody team={team} words={words} plan={plan} />
           </CompanyGate>
         )}
       </div>

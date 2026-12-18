@@ -26,13 +26,15 @@ const FILTERS = [
 const USER_NAME = "concat_ws(' ', u.display_name, u.first_name, u.last_name)";
 
 // filters: { companyId, scopeSql (on w.user_id, its values already in params), today,
-// farMeters, lateAfter, dateFrom?, dateTo?, branchId?, dayTypeId?, flagged?, search? }.
+// farMeters, lateAfter, flagOffPlan?, dateFrom?, dateTo?, branchId?, dayTypeId?, flagged?,
+// search? }.
 function baseConditions(params, filters) {
   Object.assign(params, {
     companyId: filters.companyId,
     today: filters.today,
     farMeters: filters.farMeters,
     lateAfter: filters.lateAfter,
+    flagOffPlan: filters.flagOffPlan ?? true,
   });
   const conditions = ["w.company_id = @companyId", "NOT w.is_deleted", filters.scopeSql];
   FILTERS.forEach(([name, condition]) => {

@@ -18,7 +18,8 @@ const TEAM_TODAY = `
     w.start_accuracy_m, w.start_address, w.ended_at, w.auto_closed,
     dt.name AS dt_name, dt.counts_as AS dt_counts_as, dt.visits_expected AS dt_visits_expected,
     COALESCE(vd.done, 0) AS visits_done, COALESCE(pl.planned, 0) AS planned,
-    la.at AS last_at, la.client_name AS last_client, la.latitude AS last_latitude,
+    la.at AS last_at, la.client_name AS last_client, la.area_name AS last_area,
+    la.latitude AS last_latitude,
     la.longitude AS last_longitude, COALESCE(cmp.names, '{}') AS companion_names
   FROM users u
   JOIN companies c ON c.id = u.company_id
@@ -32,11 +33,12 @@ const TEAM_TODAY = `
       AND NOT a.is_deleted AND a.status <> 'Cancelled'
       AND (a.due_at AT TIME ZONE c.time_zone)::date = @date::date) pl ON TRUE
   LEFT JOIN LATERAL (SELECT COALESCE(s.check_in_at, s.submitted_at) AS at,
-      acc.name AS client_name, s.check_in_latitude AS latitude,
+      acc.name AS client_name, ar.name AS area_name, s.check_in_latitude AS latitude,
       s.check_in_longitude AS longitude
     FROM submissions s
     JOIN activities a ON a.id = s.activity_id AND a.company_id = s.company_id
     LEFT JOIN accounts acc ON acc.id = a.account_id
+    LEFT JOIN areas ar ON ar.id = acc.area_id
     WHERE ${VISIT_ON_DATE}
     ORDER BY COALESCE(s.check_in_at, s.submitted_at) DESC LIMIT 1) la ON TRUE
   LEFT JOIN LATERAL (SELECT array_agg(${userNameSql("cu")} ORDER BY wc.id) AS names

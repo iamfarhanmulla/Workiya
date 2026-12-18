@@ -156,6 +156,7 @@ describe("companyModule.resetToPlan", () => {
     expect(companyModuleRepository.saveChoices).toHaveBeenCalledWith(2, {
       VISIT_PLANS: false,
       DAILY_REPORTS: true,
+      TOUR_PROGRAMS: false,
       ATTENDANCE: false,
       LEAVES: false,
       EXPENSES: false,

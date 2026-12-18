@@ -15,6 +15,8 @@ export const TERM_KEYS = [
   "area.plural",
   "dailyReport.singular",
   "dailyReport.plural",
+  "tourProgram.singular",
+  "tourProgram.plural",
 ];
 
 export const DATA_TYPES = [

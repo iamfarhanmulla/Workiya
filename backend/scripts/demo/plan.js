@@ -4,6 +4,7 @@ const { buildTeam } = require("./team");
 const { buildClients } = require("./clients");
 const { buildVisits } = require("./visits");
 const { buildWorkDays, leaveDates } = require("./workDays");
+const { buildTourPrograms } = require("./tourPrograms");
 
 // The whole demo data plan of one company, built only from its id, industry template and the
 // current date and time in its time zone. Pure and seeded: each part (team, clients, visits)
@@ -42,8 +43,11 @@ function buildDemoPlan(input) {
   const workDays = buildWorkDays(diceFor(input.companyId, 4), {
     today: input.today, nowMinutes: input.nowMinutes, leaves,
   }, { reps: team.reps, clients, visits });
+  const tourPrograms = buildTourPrograms(diceFor(input.companyId, 5), { today: input.today }, {
+    reps: team.reps, managers: team.managers, clients, visits,
+  });
   return {
-    industry, ...team, clients, neglectedKey, visits, workDays,
+    industry, ...team, clients, neglectedKey, visits, workDays, tourPrograms,
   };
 }
 
@@ -68,6 +72,7 @@ function summarize(plan, today) {
     today: countBy(todays, (v) => v.status),
     reports: countBy(plan.visits.filter((v) => v.review), (v) => v.review),
     workDays: countBy(plan.workDays || [], (d) => d.status),
+    tourPrograms: countBy(plan.tourPrograms?.programs || [], (p) => `${p.month} ${p.status}`),
   };
 }
 
@@ -83,6 +88,7 @@ function describePlan(summary) {
     `today ${formatCounts(summary.today)}`,
     `reports ${formatCounts(summary.reports)}`,
     `daily reports ${formatCounts(summary.workDays || {})}`,
+    `monthly plans ${formatCounts(summary.tourPrograms || {})}`,
   ].join("\n    ");
 }
 

@@ -15,6 +15,8 @@ const TERM_DEFAULTS = Object.freeze({
   "area.plural": "Areas",
   "dailyReport.singular": "Daily report",
   "dailyReport.plural": "Daily reports",
+  "tourProgram.singular": "Monthly plan",
+  "tourProgram.plural": "Monthly plans",
 });
 
 const TERM_KEYS = Object.freeze(Object.keys(TERM_DEFAULTS));

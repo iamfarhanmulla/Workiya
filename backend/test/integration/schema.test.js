@@ -20,6 +20,11 @@ const EXPECTED_TABLES = [
   "plan_modules", "plans", "plans_history", "refresh_tokens", "role_permissions",
   "role_permissions_history", "roles",
   "schema_migrations", "submission_companions", "submissions", "submissions_history",
+  "tour_program_change_requests", "tour_program_change_requests_history",
+  "tour_program_comments", "tour_program_day_areas", "tour_program_day_clients",
+  "tour_program_days", "tour_program_days_history", "tour_program_events",
+  "tour_program_rules", "tour_program_rules_history", "tour_programs",
+  "tour_programs_history",
   "travel_modes", "users", "work_day_areas", "work_day_companions", "work_day_missed_visits",
   "work_days", "work_days_history",
 ];

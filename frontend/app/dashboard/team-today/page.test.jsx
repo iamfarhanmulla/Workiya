@@ -136,6 +136,46 @@ describe("TeamTodayPage", () => {
     expect(screen.getByText("Nobody matches")).toBeInTheDocument();
   });
 
+  it("shows today's planned area and finds people away from their plan", async () => {
+    // Arrange
+    const rows = [
+      {
+        ...ROWS[1], plannedAreas: ["Kalyan West"], plannedClients: 9, planMatch: "AWAY",
+      },
+      {
+        ...ROWS[2], plannedAreas: ["Thane"], plannedClients: 8, planMatch: "IN_PLAN",
+      },
+      ROWS[0],
+    ];
+    getTeamToday.mockResolvedValue({ ...DATA, rows, kpis: { ...DATA.kpis, awayFromPlan: 1 } });
+    const { user } = renderAs("MANAGER", ["DAILY_REPORTS", "TOUR_PROGRAMS"]);
+    await screen.findByText("Priya Deshmukh");
+
+    // Act
+    const heading = screen.getByRole("columnheader", { name: "Planned area" });
+    const priya = within(rowOf("Priya Deshmukh"));
+    const away = priya.getByText("Not in plan now");
+    await user.click(screen.getByRole("button", { name: /^Away from plan\s*1$/ }));
+
+    // Assert
+    expect(heading).toBeInTheDocument();
+    expect(away).toBeInTheDocument();
+    expect(priya.getByText("9 clients")).toBeInTheDocument();
+    expect(screen.getByText("7.0 per person · plan 17 · 1 away from plan")).toBeInTheDocument();
+    expect(screen.queryByText("Deepak Sawant")).not.toBeInTheDocument();
+    expect(screen.getByText("Kalyan West")).toBeInTheDocument();
+  });
+
+  it("leaves the plan column and chip out without monthly plans", async () => {
+    // Act
+    renderAs("MANAGER");
+    await screen.findByText("Priya Deshmukh");
+
+    // Assert
+    expect(screen.queryByRole("columnheader", { name: "Planned area" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Away from plan/ })).not.toBeInTheDocument();
+  });
+
   it("loads yesterday and one HQ when chosen", async () => {
     // Arrange
     const { user } = renderAs("MANAGER");

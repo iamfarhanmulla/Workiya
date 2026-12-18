@@ -1,5 +1,6 @@
 import {
-  chipCounts, designationsOf, filterRows, kpiTiles, lastActivityText, rowMapLink,
+  chipCounts, chipsFor, designationsOf, filterRows, kpiTiles, lastActivityText, plannedArea,
+  rowMapLink,
 } from "./teamTodayModel";
 import { teamQuery } from "./useTeamToday";
 
@@ -38,6 +39,31 @@ describe("teamTodayModel", () => {
     expect(filterRows(ROWS, { search: "ghodbunder" })[0].user.name).toBe("Priya D");
     expect(filterRows(ROWS, { chip: "UNKNOWN" })).toHaveLength(4);
     expect(designationsOf(ROWS)).toEqual(["ASM", "TBM"]);
+  });
+
+  it("finds rows away from today's plan and reads the planned area", () => {
+    // Arrange
+    const rows = [
+      {
+        ...ROWS[1], plannedAreas: ["Thane", "Vashi"], plannedClients: 9, planMatch: "AWAY",
+      },
+      {
+        ...ROWS[2], plannedAreas: [], plannedClients: null, planMatch: null,
+      },
+    ];
+
+    // Act
+    const counts = chipCounts(rows);
+
+    // Assert
+    expect(counts.AWAY).toBe(1);
+    expect(chipCounts(rows, { awayFromPlan: 3 }).AWAY).toBe(3);
+    expect(filterRows(rows, { chip: "AWAY" }).map((r) => r.user.name)).toEqual(["Priya D"]);
+    expect(filterRows(rows, { search: "vashi" })).toHaveLength(1);
+    expect(plannedArea(rows[0])).toEqual({ areas: "Thane, Vashi", clients: 9, match: "AWAY" });
+    expect(plannedArea(rows[1])).toBeNull();
+    expect(chipsFor(false).map((c) => c.key)).not.toContain("AWAY");
+    expect(chipsFor(true).map((c) => c.key)).toContain("AWAY");
   });
 
   it("picks the map place and writes the last activity", () => {

@@ -3,7 +3,7 @@
 import Icon from "@/components/Icon";
 import CompanyChooser from "@/components/CompanyChooser";
 import { EmptyState } from "@/components/DataStates";
-import { DAY_STATUS, FLAG_META } from "@/lib/workDays";
+import { DAY_STATUS, FLAG_META, flagLabel } from "@/lib/workDays";
 
 // Small pieces shared by the manager's daily report, team today and attendance pages.
 
@@ -25,8 +25,8 @@ export function DayStatusPill({ status }) {
 }
 
 // The flags of a day as small icons, each with its meaning as the accessible name and the
-// server's text as a hover title. No flags reads "None".
-export function FlagIcons({ flags = [] }) {
+// server's text as a hover title. No flags reads "None". t: the company's words (optional).
+export function FlagIcons({ flags = [], t }) {
   if (flags.length === 0) {
     return (
       <span className="wk-day-noflag">
@@ -41,7 +41,7 @@ export function FlagIcons({ flags = [] }) {
         const meta = FLAG_META[f.code] || { icon: "flag", label: f.code };
         return (
           <span key={f.code} className={`wk-day-flag wk-day-flag--${f.code}`} title={f.text}>
-            <Icon name={meta.icon} size={15} label={meta.label} />
+            <Icon name={meta.icon} size={15} label={flagLabel(f.code, t)} />
           </span>
         );
       })}
@@ -49,17 +49,19 @@ export function FlagIcons({ flags = [] }) {
   );
 }
 
-// What each flag icon means.
-export function FlagsLegend() {
+// What each flag icon means. t: the company's words; offPlan: false leaves out "Not in the
+// plan" (the company has no monthly plans).
+export function FlagsLegend({ t, offPlan = true }) {
+  const shown = Object.entries(FLAG_META).filter(([code]) => offPlan || code !== "OFF_PLAN");
   return (
     <section className="wk-card wk-day-legend" aria-label="Flags">
       <strong>Flags</strong>
-      {Object.entries(FLAG_META).map(([code, meta]) => (
+      {shown.map(([code, meta]) => (
         <span key={code} className="wk-day-legend-item">
           <span className={`wk-day-flag wk-day-flag--${code}`} aria-hidden="true">
             <Icon name={meta.icon} size={15} />
           </span>
-          {meta.label}
+          {flagLabel(code, t)}
         </span>
       ))}
     </section>

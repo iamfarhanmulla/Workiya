@@ -32,6 +32,23 @@ export function planPill(visit) {
   return visit.planned ? { label: "Planned", tone: "neutral" } : { label: "Extra", tone: "info" };
 }
 
+// The plan pill when the day has an approved monthly plan: Planned / Not in plan / Planned,
+// not done (a visit outside the plan with no off-plan mark stays Extra).
+export function tourPlanPill(visit) {
+  if (!visit.done) return { label: "Planned, not done", tone: "danger", icon: "event_busy" };
+  if (visit.offPlan) return { label: "Not in plan", tone: "warning", icon: "route-off" };
+  return visit.planned ? { label: "Planned", tone: "neutral" } : { label: "Extra", tone: "info" };
+}
+
+// "Field work · Indiranagar, Koramangala · 9 clients" for the day's approved plan, or null.
+// clients: the company's word for many clients, in a sentence.
+export function planText(plan, clients = "clients") {
+  if (!plan) return null;
+  const parts = [plan.dayType, (plan.areas || []).join(", ")];
+  if (plan.clients > 0) parts.push(`${plan.clients} ${clients}`);
+  return parts.filter(Boolean).join(" · ") || null;
+}
+
 // Who was met, most first: { value, unit, note } from visits.byType.
 export function whoWasMet(byType = []) {
   const sorted = [...byType].sort((a, b) => b.count - a.count);

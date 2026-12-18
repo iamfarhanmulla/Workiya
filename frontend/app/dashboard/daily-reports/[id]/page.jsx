@@ -10,6 +10,8 @@ import { CompanyGate } from "@/components/days/DayBits";
 import useDayCompany from "@/components/days/useDayCompany";
 import useReportNav from "@/components/days/useReportNav";
 import dayWords from "@/components/days/dayWords";
+import { tourWords } from "@/lib/tourPrograms";
+import { inSentence } from "@/lib/tourReview";
 import DetailHeader from "./_components/DetailHeader";
 import DetailKpis from "./_components/DetailKpis";
 import ThingsToCheck from "./_components/ThingsToCheck";
@@ -20,8 +22,16 @@ import HistoryCard from "./_components/HistoryCard";
 import OwnReportNote from "./_components/OwnReportNote";
 import useReportDetail from "./_components/useReportDetail";
 
+// The company's word for many clients inside a sentence ("clients" while it is missing).
+function clientsWord(t) {
+  const word = t("account.plural");
+  return word && word !== "account.plural" ? inSentence(word) : "clients";
+}
+
 // The report itself: KPIs, flags, visits on the left; details, review and history on the right.
-function ReportBody({ report, own, words }) {
+function ReportBody({
+  report, own, words, t,
+}) {
   const day = report.data;
   return (
     <>
@@ -36,11 +46,11 @@ function ReportBody({ report, own, words }) {
       <DetailKpis day={day} />
       <div className="wk-dr-grid">
         <div className="wk-dr-col">
-          <ThingsToCheck flags={day.flags} />
-          <VisitsCard day={day} />
+          <ThingsToCheck flags={day.flags} day={day} t={t} />
+          <VisitsCard day={day} planWord={tourWords(t).singular} />
         </div>
         <div className="wk-dr-col">
-          <DayDetails day={day} />
+          <DayDetails day={day} clients={clientsWord(t)} />
           {!own && day.canReview
             ? <ReviewCard key={day.id} day={day} busy={report.busy} onDecide={report.decide} />
             : <ReviewDone day={day} />}
@@ -51,12 +61,14 @@ function ReportBody({ report, own, words }) {
   );
 }
 
-function ReportState({ report, own, words }) {
+function ReportState({
+  report, own, words, t,
+}) {
   if (report.error) {
     return <LoadError what="this report" detail={` ${report.error}`} onRetry={report.reload} />;
   }
   if (!report.data) return <section className="wk-card"><SkeletonRows rows={8} /></section>;
-  return <ReportBody report={report} own={own} words={words} />;
+  return <ReportBody report={report} own={own} words={words} t={t} />;
 }
 
 // /dashboard/daily-reports/[id]: a reviewer reviews it; the person who wrote it reads it.
@@ -75,7 +87,7 @@ export default function DailyReportPage() {
       <div className="wk-main">
         <ToastContainer toasts={toasts} />
         <CompanyGate scope={scope} what={words.singular.toLowerCase()}>
-          <ReportState report={report} own={own} words={words} />
+          <ReportState report={report} own={own} words={words} t={t} />
         </CompanyGate>
       </div>
     </div>

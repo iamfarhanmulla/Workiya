@@ -45,6 +45,19 @@ describe("settingsSections", () => {
     expect(withRules[withRules.length - 1])
       .toEqual({ id: "day-rules", label: "Daily reports & attendance", icon: "event_note" });
   });
+
+  it("adds the monthly plan rules last, named in the company's words", () => {
+    // Act
+    const sections = settingsSections("Call", {
+      dayRules: true, tourRules: true, tourLabel: "Tour programs",
+    });
+
+    // Assert
+    expect(sections.slice(-2).map((s) => s.id)).toEqual(["day-rules", "tour-rules"]);
+    expect(sections.at(-1)).toEqual({
+      id: "tour-rules", label: "Tour programs", icon: "edit_calendar",
+    });
+  });
 });
 
 describe("SettingsNav", () => {

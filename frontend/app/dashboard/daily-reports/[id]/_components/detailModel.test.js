@@ -1,8 +1,27 @@
 import {
-  fmtDistance, kpiValues, newestFirst, ownAction, planPill, routeUrl, visitsNote, whoWasMet,
+  fmtDistance, kpiValues, newestFirst, ownAction, planPill, planText, routeUrl, tourPlanPill,
+  visitsNote, whoWasMet,
 } from "./detailModel";
 
 describe("detailModel", () => {
+  it("marks visits against the approved monthly plan", () => {
+    // Act / Assert
+    expect(tourPlanPill({ done: false, planned: true }).label).toBe("Planned, not done");
+    expect(tourPlanPill({ done: true, offPlan: true })).toMatchObject({
+      label: "Not in plan", tone: "warning",
+    });
+    expect(tourPlanPill({ done: true, planned: true }).label).toBe("Planned");
+    expect(tourPlanPill({ done: true, planned: false }).label).toBe("Extra");
+  });
+
+  it("writes the day's plan in one line", () => {
+    // Act / Assert
+    expect(planText({ dayType: "Field work", areas: ["Kalyan", "Thane"], clients: 9 }, "stores"))
+      .toBe("Field work · Kalyan, Thane · 9 stores");
+    expect(planText({ dayType: "Meeting", areas: [], clients: 0 })).toBe("Meeting");
+    expect(planText(null)).toBeNull();
+  });
+
   it("writes distances in metres or km", () => {
     // Act / Assert
     expect(fmtDistance(40)).toBe("40 m");

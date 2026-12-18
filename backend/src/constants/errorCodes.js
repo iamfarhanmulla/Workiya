@@ -33,6 +33,12 @@ const ERROR_CODES = Object.freeze({
   DAY_PENDING_PREVIOUS: "DAY_PENDING_PREVIOUS",
   DAY_LOCKED: "DAY_LOCKED",
   LOCATION_REQUIRED: "LOCATION_REQUIRED",
+  TOUR_PROGRAM_LOCKED: "TOUR_PROGRAM_LOCKED",
+  TOUR_MONTH_CLOSED: "TOUR_MONTH_CLOSED",
+  TOUR_DAY_PAST: "TOUR_DAY_PAST",
+  TOUR_CHANGE_PENDING: "TOUR_CHANGE_PENDING",
+  TOUR_PROGRAM_EMPTY: "TOUR_PROGRAM_EMPTY",
+  TOUR_PROGRAMS_ACTIVE: "TOUR_PROGRAMS_ACTIVE",
 });
 
 // Shared wording for errors raised in more than one place.
@@ -43,6 +49,12 @@ const ERROR_MESSAGES = Object.freeze({
   DAY_PENDING_PREVIOUS: "Send your unfinished day first, then start today.",
   DAY_LOCKED: "This day is locked because it was not sent in time. Ask your manager to unlock it.",
   LOCATION_REQUIRED: "Your location is needed for this day type. Turn on location and try again.",
+  TOUR_PROGRAM_LOCKED: "This plan cannot be changed now.",
+  TOUR_MONTH_CLOSED: "This month can no longer be planned.",
+  TOUR_DAY_PAST: "Days that have passed cannot be changed.",
+  TOUR_CHANGE_PENDING: "A change request for this day is already waiting.",
+  TOUR_PROGRAM_EMPTY: "Plan at least one day before sending.",
+  TOUR_PROGRAMS_ACTIVE: "This company plans visits through monthly plans.",
 });
 
 module.exports = { ERROR_CODES, ERROR_MESSAGES };

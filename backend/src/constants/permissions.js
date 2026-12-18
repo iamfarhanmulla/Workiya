@@ -69,6 +69,12 @@ const PERMISSION_MODULES = Object.freeze([
     scopes: { [ROLES.MANAGER]: [OWN, TEAM, COMPANY], [ROLES.EMPLOYEE]: [OWN] },
     note: "Worked out from daily reports",
   },
+  {
+    key: "TOUR_PROGRAMS",
+    actions: [VIEW, ADD, EDIT, APPROVE],
+    scopes: { [ROLES.MANAGER]: [OWN, TEAM, COMPANY], [ROLES.EMPLOYEE]: [OWN] },
+    note: "Add/Edit: plan your own month. Approve: review plans",
+  },
 ]);
 
 const access = (actions, scope) => Object.freeze({ actions: Object.freeze(actions), scope });
@@ -83,6 +89,7 @@ const DEFAULT_ACCESS = Object.freeze({
     TERRITORY: access([VIEW], COMPANY),
     DAILY_REPORTS: access([VIEW, ADD, EDIT, APPROVE], TEAM),
     ATTENDANCE: access([VIEW], TEAM),
+    TOUR_PROGRAMS: access([VIEW, ADD, EDIT, APPROVE], TEAM),
   }),
   [ROLES.EMPLOYEE]: Object.freeze({
     CLIENTS: access([VIEW], OWN),
@@ -93,6 +100,7 @@ const DEFAULT_ACCESS = Object.freeze({
     TERRITORY: access([VIEW], COMPANY),
     DAILY_REPORTS: access([VIEW, ADD, EDIT], OWN),
     ATTENDANCE: access([VIEW], OWN),
+    TOUR_PROGRAMS: access([VIEW, ADD, EDIT], OWN),
   }),
 });
 

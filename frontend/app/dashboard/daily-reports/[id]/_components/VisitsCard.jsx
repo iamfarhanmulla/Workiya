@@ -5,7 +5,9 @@ import Paged from "@/components/Paged";
 import { EmptyState } from "@/components/DataStates";
 import { pillClass } from "@/components/days/DayBits";
 import { fmtTime } from "@/lib/workDays";
-import { fmtDistance, planPill, routeUrl } from "./detailModel";
+import {
+  fmtDistance, planPill, routeUrl, tourPlanPill,
+} from "./detailModel";
 
 function ClientCell({ visit }) {
   const { client, companions = [] } = visit;
@@ -31,33 +33,52 @@ function LocationCell({ visit }) {
   );
 }
 
-function VisitRow({ visit }) {
-  const pill = planPill(visit);
+function PlanCell({ pill }) {
   return (
-    <tr className={visit.far ? "wk-dr-far-row" : undefined}>
+    <span className={`${pillClass(pill.tone)} wk-pill--plain wk-tpr-plan-pill`}>
+      {pill.icon && <Icon name={pill.icon} size={14} />}
+      {pill.label}
+    </span>
+  );
+}
+
+function rowClass(visit, pill) {
+  if (visit.far) return "wk-dr-far-row";
+  return pill.icon === "route-off" ? "wk-tpr-off-row" : undefined;
+}
+
+// tour: the day has an approved monthly plan (the column then reads against it).
+function VisitRow({ visit, tour }) {
+  const pill = tour ? tourPlanPill(visit) : planPill(visit);
+  return (
+    <tr className={rowClass(visit, pill)}>
       <td>{visit.done ? fmtTime(visit.time) : "—"}</td>
       <td><ClientCell visit={visit} /></td>
       <td>{visit.minutes == null ? "—" : `${visit.minutes} min`}</td>
       <td><LocationCell visit={visit} /></td>
-      <td><span className={`${pillClass(pill.tone)} wk-pill--plain`}>{pill.label}</span></td>
+      <td><PlanCell pill={pill} /></td>
       <td className="wk-dr-outcome">{(visit.done ? visit.outcome : visit.reason) || "—"}</td>
     </tr>
   );
 }
 
-function VisitsTable({ rows }) {
+function VisitsTable({ rows, planLabel }) {
   return (
     <div className="wk-table-wrap">
       <table className="wk-table wk-day-table wk-dr-visits">
         <thead>
           <tr>
-            {["Time", "Client", "Spent", "Location check", "Plan", "Outcome"]
+            {["Time", "Client", "Spent", "Location check", planLabel || "Plan", "Outcome"]
               .map((h) => <th key={h} scope="col">{h}</th>)}
           </tr>
         </thead>
         <tbody>
           {rows.map((v) => (
-            <VisitRow key={`${v.submissionId ?? "a"}-${v.activityId ?? "s"}`} visit={v} />
+            <VisitRow
+              key={`${v.submissionId ?? "a"}-${v.activityId ?? "s"}`}
+              visit={v}
+              tour={Boolean(planLabel)}
+            />
           ))}
         </tbody>
       </table>
@@ -66,7 +87,10 @@ function VisitsTable({ rows }) {
 }
 
 // The day's visits in time order (planned-not-done last), with the route on Google Maps.
-export default function VisitsCard({ day }) {
+// planWord: the company's word for the monthly plan; the Plan column reads against the approved
+// plan when the day has one.
+export default function VisitsCard({ day, planWord }) {
+  const planLabel = day.plan ? planWord : null;
   const visits = day.visitList || [];
   const route = routeUrl(day);
   return (
@@ -86,7 +110,9 @@ export default function VisitsCard({ day }) {
         </span>
       </div>
       {visits.length === 0 ? <EmptyState icon="how_to_reg" title="No visits on this day" /> : (
-        <Paged items={visits}>{(rows) => <VisitsTable rows={rows} />}</Paged>
+        <Paged items={visits}>
+          {(rows) => <VisitsTable rows={rows} planLabel={planLabel} />}
+        </Paged>
       )}
     </section>
   );

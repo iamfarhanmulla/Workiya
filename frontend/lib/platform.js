@@ -28,6 +28,7 @@ export const MODULE_SHORT = Object.freeze({
   VISIT_PLANS: "Visit plans",
   TERRITORY: "Territory",
   DAILY_REPORTS: "Daily reports",
+  TOUR_PROGRAMS: "Monthly plans",
   ATTENDANCE: "Attendance",
   LEAVES: "Leaves",
   EXPENSES: "Expenses",

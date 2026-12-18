@@ -30,8 +30,9 @@ describe("workDayList.repository", () => {
     expect(count.text).toMatch(/w\.status = 'AUTO_CLOSED'/);
     expect(list.text).toMatch(/w\.auto_closed/);
     expect(list.text).toMatch(/ILIKE @search/);
+    expect(list.text).toMatch(/@flagOffPlan::boolean AND EXISTS \(SELECT 1 FROM tour_programs tp/);
     expect(list.params).toMatchObject({
-      scopeViewerId: 20, companyId: 2, dateFrom: "2026-12-01", branchId: 3, dayTypeId: 1, search: "%eve\\%%", offset: 0, pageSize: 15,
+      flagOffPlan: true, scopeViewerId: 20, companyId: 2, dateFrom: "2026-12-01", branchId: 3, dayTypeId: 1, search: "%eve\\%%", offset: 0, pageSize: 15,
     });
     expect(counts.text).toMatch(/count\(\*\) FILTER \(WHERE w\.status = 'SUBMITTED'\)::int AS "TO_REVIEW"/);
     expect(counts.text).not.toMatch(/w\.status = 'AUTO_CLOSED' OR \(w\.status = 'IN_PROGRESS'[^)]*\)\) AND/);
@@ -47,6 +48,7 @@ describe("workDayList.repository", () => {
     // Assert
     const [, list] = db.statements();
     expect(list.params).not.toHaveProperty("branchId");
+    expect(list.params.flagOffPlan).toBe(true);
     expect(list.params.offset).toBe(15);
     expect(listRepository.TAB_KEYS).toEqual(["TO_REVIEW", "SENT_BACK", "APPROVED", "NOT_SENT", "ALL"]);
   });

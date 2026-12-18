@@ -6,6 +6,8 @@ import PageHeader from "@/components/PageHeader";
 import { ToastContainer, useToast } from "@/components/Toast";
 import { NotAvailable } from "@/components/days/DayBits";
 import dayWords from "@/components/days/dayWords";
+import { tourWords } from "@/lib/tourPrograms";
+import { inSentence } from "@/lib/tourReview";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTerminology } from "@/hooks/useTerminology";
 import { fmtDay } from "@/lib/workDays";
@@ -63,6 +65,7 @@ export default function EndDayPage({ id }) {
       areas: t("area.plural"),
     },
     words,
+    plan: inSentence(tourWords(t).singular),
     userId: user?.id,
     notify: showToast,
   };
