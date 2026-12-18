@@ -14,11 +14,12 @@ import {
 import AreasField from "./AreasField";
 import KmField from "./KmField";
 import MissedVisits from "./MissedVisits";
+import OffPlanReason from "./OffPlanReason";
 import StayHighlight from "./StayHighlight";
 import WorkedVisits from "./WorkedVisits";
 import useMyAreas from "./useMyAreas";
 import {
-  doneMessage, endBody, endProblem, initialForm, submitLabel,
+  doneMessage, endBody, endProblem, initialForm, serverMessage, submitLabel,
 } from "./endDayModel";
 
 function useEndForm(day, ctx) {
@@ -28,7 +29,7 @@ function useEndForm(day, ctx) {
   const geo = useDayLocation(day.status === "IN_PROGRESS");
   const set = (key) => (value) => setForm((prev) => ({ ...prev, [key]: value }));
   async function submit() {
-    const problem = endProblem(form, day, lowerWord(ctx.labels.activities));
+    const problem = endProblem(form, day, lowerWord(ctx.labels.activities), ctx.plan);
     if (problem) {
       ctx.notify(problem, "warning");
       return;
@@ -41,7 +42,7 @@ function useEndForm(day, ctx) {
       setDayFlash(doneMessage(day, ctx.words.singular));
       router.push("/dashboard");
     } catch (err) {
-      ctx.notify(getErrorMessage(err, "Could not send the day."), "error");
+      ctx.notify(serverMessage(getErrorMessage(err, "Could not send the day.")), "error");
       setBusy(false);
     }
   }
@@ -86,6 +87,13 @@ export default function EndDayForm({ day, ctx }) {
         reasons={form.reasons}
         onChange={set("reasons")}
         labels={ctx.labels}
+      />
+      <OffPlanReason
+        day={day}
+        value={form.offPlanReason}
+        onChange={set("offPlanReason")}
+        labels={ctx.labels}
+        plan={ctx.plan}
       />
       {working && <WorkFields day={day} form={form} set={set} ctx={ctx} />}
       <button

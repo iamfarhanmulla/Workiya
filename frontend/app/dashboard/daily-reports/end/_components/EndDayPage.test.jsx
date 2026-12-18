@@ -100,6 +100,55 @@ describe("EndDayPage", () => {
     expect(takeDayFlash()).toBe("Daily report sent.");
   });
 
+  it("asks why visits were not in the monthly plan before sending", async () => {
+    // Arrange
+    const offPlan = {
+      ...MISSED, activityId: null, submissionId: 9, planned: false, done: true, offPlan: true,
+    };
+    getDay.mockResolvedValue(workDay({ status: "AUTO_CLOSED", visitList: [offPlan] }));
+    const user = userEvent.setup();
+    render(<EndDayPage id={41} />);
+    const send = await screen.findByRole("button", { name: "Send" });
+
+    // Act
+    await user.click(send);
+    const warned = await screen.findByText("Say why a visit was not in your monthly plan.");
+    await user.type(
+      screen.getByLabelText("Why was this visit not in your monthly plan?"),
+      "Client moved to Friday",
+    );
+    await user.click(send);
+
+    // Assert
+    expect(warned).toBeInTheDocument();
+    expect(screen.getByText("1 visit not in your monthly plan")).toBeInTheDocument();
+    expect(endDay).toHaveBeenCalledWith(41, expect.objectContaining({
+      offPlanReason: "Client moved to Friday",
+    }));
+  });
+
+  it("uses the API's off-plan count and shows its message without the field name", async () => {
+    // Arrange
+    getDay.mockResolvedValue(workDay({
+      status: "AUTO_CLOSED", offPlanReason: "Moved", visits: { done: 3, offPlan: 2 },
+    }));
+    endDay.mockRejectedValue({
+      response: { data: { message: "offPlanReason: Say why these visits were not planned." } },
+    });
+    const user = userEvent.setup();
+    render(<EndDayPage id={41} />);
+
+    // Act
+    await user.click(await screen.findByRole("button", { name: "Send" }));
+
+    // Assert
+    expect(screen.getByText("2 visits not in your monthly plan")).toBeInTheDocument();
+    expect(screen.getByLabelText("Why were these visits not in your monthly plan?"))
+      .toHaveValue("Moved");
+    expect(await screen.findByText("Say why these visits were not planned.")).toBeInTheDocument();
+    expect(endDay).toHaveBeenCalledWith(41, expect.objectContaining({ offPlanReason: "Moved" }));
+  });
+
   it("saves changes to a sent day with PATCH", async () => {
     // Arrange
     getDay.mockResolvedValue(workDay({

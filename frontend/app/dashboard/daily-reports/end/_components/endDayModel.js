@@ -13,6 +13,27 @@ export function missedVisits(day) {
   return (day?.visitList || []).filter((v) => v.planned && !v.done);
 }
 
+// Visits of the day that were not in the approved monthly plan (the API marks them offPlan).
+export function offPlanVisits(day) {
+  return (day?.visitList || []).filter((v) => v.offPlan);
+}
+
+// How many visits were outside the approved plan: the API's count (visits.offPlan), else the
+// marked rows.
+export function offPlanCount(day) {
+  return Number(day?.visits?.offPlan ?? offPlanVisits(day).length) || 0;
+}
+
+// Whether the page must ask why: a day with visits expected that has visits outside the plan.
+export const needsOffPlanReason = (day) => Boolean(day?.dayType?.visitsExpected)
+  && offPlanCount(day) > 0;
+
+const REASON_PREFIX = "offPlanReason: ";
+
+// The API's "offPlanReason: <text>" validation message -> "<text>" (other messages as they are).
+export const serverMessage = (message = "") => (message.startsWith(REASON_PREFIX)
+  ? message.slice(REASON_PREFIX.length) : message);
+
 // A saved reason -> { choice, other } for the dropdown and the free text.
 function splitReason(reason) {
   if (!reason) return { choice: "", other: "" };
@@ -33,6 +54,7 @@ export function initialForm(day) {
     areaIds: (day.areas || []).map((a) => a.id),
     stay: day.stay || "",
     highlight: day.highlight || "",
+    offPlanReason: day.offPlanReason || "",
     reasons,
   };
 }
@@ -52,6 +74,7 @@ export function endBody(form, day, place) {
       .map((v) => ({ activityId: v.activityId, reason: reasonText(form.reasons[v.activityId]) }))
       .filter((r) => r.reason),
   };
+  if (needsOffPlanReason(day)) body.offPlanReason = (form.offPlanReason || "").trim() || null;
   const km = form.km === "" ? null : Number(form.km);
   if (km !== null && km !== kmOf(day)) body.kmReported = km;
   if (place && day.status === "IN_PROGRESS") {
@@ -62,14 +85,24 @@ export function endBody(form, day, place) {
   return body;
 }
 
-// What still stops the day from being sent ("" when nothing does).
-export function endProblem(form, day, plural = "visits") {
+// Why some visits were outside the approved plan, when the day has such visits and no reason.
+function offPlanProblem(form, day, plan) {
+  const count = offPlanCount(day);
+  if (!needsOffPlanReason(day) || (form.offPlanReason || "").trim()) return "";
+  return `Say why ${count === 1 ? "a visit was" : `${count} visits were`} not in your ${plan}.`;
+}
+
+// What still stops the day from being sent ("" when nothing does). plan: the company's word
+// for the monthly plan, in a sentence.
+export function endProblem(form, day, plural = "visits", plan = "plan") {
   if (day.dayType?.visitsExpected) {
     const missing = missedVisits(day).filter((v) => !reasonText(form.reasons[v.activityId]));
     if (missing.length === 1) {
       return `Say why ${missing[0].client?.name || "a planned visit"} wasn't done.`;
     }
     if (missing.length > 1) return `Say why ${missing.length} planned ${plural} weren't done.`;
+    const offPlan = offPlanProblem(form, day, plan);
+    if (offPlan) return offPlan;
   }
   if (form.km !== "") {
     const km = Number(form.km);

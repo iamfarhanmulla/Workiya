@@ -17,6 +17,8 @@ export const DEFAULT_TERMINOLOGY = Object.freeze({
   "area.plural": "Areas",
   "dailyReport.singular": "Daily report",
   "dailyReport.plural": "Daily reports",
+  "tourProgram.singular": "Monthly plan",
+  "tourProgram.plural": "Monthly plans",
 });
 
 const EMPTY_LIST = Object.freeze([]);

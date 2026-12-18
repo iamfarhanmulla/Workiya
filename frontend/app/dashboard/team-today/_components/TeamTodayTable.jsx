@@ -6,7 +6,9 @@ import { Meter } from "@/components/DataStates";
 import { pillClass } from "@/components/days/DayBits";
 import { personSub } from "@/components/days/dayFormat";
 import { fmtTime } from "@/lib/workDays";
-import { ROW_STATUS, lastActivityText, rowMapLink } from "./teamTodayModel";
+import {
+  ROW_STATUS, lastActivityText, plannedArea, rowMapLink,
+} from "./teamTodayModel";
 
 function StatusCell({ row, sentLabel }) {
   const meta = ROW_STATUS[row.status] || { label: row.status, tone: "neutral" };
@@ -34,6 +36,31 @@ function VisitsCell({ row }) {
     return <Meter pct={pct} label={`${row.visitsDone} of ${row.planned}`} showLabel />;
   }
   return row.visitsDone > 0 ? `${row.visitsDone} done` : "—";
+}
+
+const MATCH = {
+  IN_PLAN: { label: "In plan", icon: "check_circle", cls: "" },
+  AWAY: { label: "Not in plan now", icon: "route-off", cls: " is-away" },
+};
+
+// Today's approved plan: areas, "n clients" and whether the last visit is inside it.
+// clients: the company's word for many clients.
+function PlannedAreaCell({ row, clients }) {
+  const plan = plannedArea(row);
+  if (!plan) return "—";
+  const match = MATCH[plan.match];
+  return (
+    <div className="wk-tpr-planned">
+      {plan.areas && <b>{plan.areas}</b>}
+      {plan.clients !== null && <span className="wk-muted">{`${plan.clients} ${clients}`}</span>}
+      {match && (
+        <span className={`wk-tpr-match${match.cls}`}>
+          <Icon name={match.icon} size={14} />
+          {match.label}
+        </span>
+      )}
+    </div>
+  );
 }
 
 function RowActions({ row }) {
@@ -64,7 +91,7 @@ function RowActions({ row }) {
   );
 }
 
-function TeamRow({ row, sentLabel }) {
+function TeamRow({ row, sentLabel, plan }) {
   return (
     <tr>
       <td><PersonCell name={row.user.name} sub={personSub(row.user)} /></td>
@@ -72,6 +99,7 @@ function TeamRow({ row, sentLabel }) {
       <td>{row.dayType || "—"}</td>
       <td><StartedCell row={row} /></td>
       <td className="wk-tt-visits"><VisitsCell row={row} /></td>
+      {plan && <td className="wk-tpr-col"><PlannedAreaCell row={row} clients={plan.clients} /></td>}
       <td className="wk-tt-wrap">{lastActivityText(row.lastActivity)}</td>
       <td className="wk-tt-with">{row.companions?.length ? row.companions.join(", ") : "—"}</td>
       <td className="col-actions"><RowActions row={row} /></td>
@@ -79,8 +107,9 @@ function TeamRow({ row, sentLabel }) {
   );
 }
 
-// One page of people with their day so far. sentLabel: e.g. "Daily report sent".
-export default function TeamTodayTable({ rows, sentLabel }) {
+// One page of people with their day so far. sentLabel: e.g. "Daily report sent". plan: for a
+// company with monthly plans, { heading, clients } of the Planned area column (else null).
+export default function TeamTodayTable({ rows, sentLabel, plan = null }) {
   return (
     <div className="wk-table-wrap">
       <table className="wk-table wk-day-table wk-tt-table">
@@ -91,13 +120,16 @@ export default function TeamTodayTable({ rows, sentLabel }) {
             <th scope="col">Day type</th>
             <th scope="col">Started</th>
             <th scope="col">Visits vs plan</th>
+            {plan && <th scope="col" className="wk-tpr-col">{plan.heading}</th>}
             <th scope="col">Last activity</th>
             <th scope="col">Working with</th>
             <th scope="col" className="col-actions"><span className="wk-sr">Actions</span></th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => <TeamRow key={row.user.id} row={row} sentLabel={sentLabel} />)}
+          {rows.map((row) => (
+            <TeamRow key={row.user.id} row={row} sentLabel={sentLabel} plan={plan} />
+          ))}
         </tbody>
       </table>
     </div>

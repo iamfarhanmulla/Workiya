@@ -36,6 +36,8 @@ const LABELS = {
   "area.plural": "Areas",
   "dailyReport.singular": "DCR",
   "dailyReport.plural": "DCRs",
+  "tourProgram.singular": "Tour program",
+  "tourProgram.plural": "Tour programs",
 };
 
 jest.mock("@/hooks/useTerminology", () => ({

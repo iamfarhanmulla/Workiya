@@ -75,6 +75,7 @@ describe("workDayRead.service getDetail", () => {
         far: true,
         planned: true,
         done: true,
+        offPlan: false,
         outcome: "Ordered",
         reason: null,
         companions: [MANAGER],
@@ -93,6 +94,7 @@ describe("workDayRead.service getDetail", () => {
         far: false,
         planned: true,
         done: false,
+        offPlan: false,
         outcome: null,
         reason: "Closed",
         companions: [],
@@ -116,6 +118,24 @@ describe("workDayRead.service getDetail", () => {
 
     // Assert
     expect(day.kmAuto).toBe(7.5);
+  });
+
+  it("marks done visits outside the plan of the day when the person has an approved plan", async () => {
+    // Arrange
+    const row = dayRow({ tp_approved: true, done: 2, done_planned: 1 });
+    viewableDay.mockResolvedValue({ ctx: dayCtx(), row, access: { canView: true, mayReview: false } });
+    visitsRepository.visitList.mockResolvedValue([VISIT_ROW, { ...VISIT_ROW, activity_id: 13, planned: false }]);
+    historyRepository.auditEntries.mockResolvedValue([]);
+
+    // Act
+    const day = await service.getDetail(USERS.employee, 5);
+    viewableDay.mockResolvedValue({ ctx: dayCtx({ flagOffPlan: false }), row, access: { canView: true } });
+    const unflagged = await service.getDetail(USERS.employee, 5);
+
+    // Assert
+    expect(day.visitList.map((v) => v.offPlan)).toEqual([false, true]);
+    expect(day.visits.offPlan).toBe(1);
+    expect(unflagged.visitList.map((v) => v.offPlan)).toEqual([false, false]);
   });
 });
 
@@ -153,7 +173,7 @@ describe("workDayRead.service lists", () => {
     const [params, filters, paging] = listRepository.listForReview.mock.calls[0];
     expect(params).toEqual({ teamManagerId: 20, teamCompanyId: 2 });
     expect(filters).toMatchObject({
-      companyId: 2, tab: "TO_REVIEW", flagged: true, today: "2026-12-17", farMeters: 500, lateAfter: "10:30",
+      companyId: 2, tab: "TO_REVIEW", flagged: true, today: "2026-12-17", farMeters: 500, lateAfter: "10:30", flagOffPlan: true,
     });
     expect(filters.scopeSql).toMatch(/user_team/);
     expect(paging).toEqual({ page: 1, pageSize: 15 });

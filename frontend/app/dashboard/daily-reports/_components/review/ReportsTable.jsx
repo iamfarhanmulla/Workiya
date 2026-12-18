@@ -25,7 +25,7 @@ function CheckCell({ day, selection }) {
 }
 
 function ReportRow({
-  day, selection, onOpen, checkable,
+  day, selection, onOpen, checkable, t,
 }) {
   const picked = checkable && selection.ids.includes(day.id);
   return (
@@ -37,7 +37,7 @@ function ReportRow({
       <td>{fmtMinutes(day.workedMinutes)}</td>
       <td>{visitsText(day)}</td>
       <td>{travelText(day)}</td>
-      <td><FlagIcons flags={day.flags} /></td>
+      <td><FlagIcons flags={day.flags} t={t} /></td>
       <td className="wk-muted">{sentLabel(day.submittedAt)}</td>
       <td className="col-actions">
         <Link
@@ -72,8 +72,9 @@ function AllCheck({ items, selection }) {
 
 // One page of reports. checkable: the "To review" tab, where rows can be approved together.
 // onOpen: remembers the list order before a report opens (previous / next there).
+// t: the company's words (flag names).
 export default function ReportsTable({
-  items, selection, checkable, onOpen,
+  items, selection, checkable, onOpen, t,
 }) {
   return (
     <div className="wk-table-wrap">
@@ -94,6 +95,7 @@ export default function ReportsTable({
               selection={selection}
               checkable={checkable}
               onOpen={onOpen}
+              t={t}
             />
           ))}
         </tbody>

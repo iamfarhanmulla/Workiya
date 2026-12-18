@@ -1,5 +1,5 @@
 const {
-  toWorkDayDto, toPlace, visitsOf, dayFacts,
+  toWorkDayDto, toPlace, visitsOf, dayFacts, offPlanCount,
 } = require("./workDay.dto");
 const { dayRow, MANAGER } = require("../../../test/helpers/workDayFixtures");
 const { DEFAULT_RULES } = require("../../constants/dayRules");
@@ -110,8 +110,51 @@ describe("toWorkDayDto", () => {
       flags: [],
     });
     expect(dto.visits).toEqual({
-      done: 0, planned: 0, plannedDone: 0, extra: 0, missed: 0, byType: [],
+      done: 0, planned: 0, plannedDone: 0, extra: 0, missed: 0, byType: [], offPlan: 0,
     });
+    expect(dto.plan).toBeNull();
+    expect(dto.offPlanReason).toBeNull();
+  });
+
+  it("counts and flags visits not in the approved plan and shows the plan of the day", () => {
+    // Arrange
+    const row = dayRow({
+      done: 4,
+      done_planned: 2,
+      off_plan_reason: "Client called me over",
+      tp_approved: true,
+      tp_day_id: 9,
+      tp_day_type: "Field work",
+      tp_areas: ["Andheri", "Bandra"],
+      tp_clients: 6,
+    });
+
+    // Act
+    const dto = toWorkDayDto(row, VIEW);
+    const unflagged = toWorkDayDto(row, { ...VIEW, flagOffPlan: false });
+
+    // Assert
+    expect(dto.visits.offPlan).toBe(2);
+    expect(dto.flags).toContainEqual({
+      code: "OFF_PLAN", text: "2 visits not in the approved plan",
+    });
+    expect(dto.offPlanReason).toBe("Client called me over");
+    expect(dto.plan).toEqual({ areas: ["Andheri", "Bandra"], clients: 6, dayType: "Field work" });
+    expect(unflagged.visits.offPlan).toBe(0);
+    expect(unflagged.flags.map((f) => f.code)).not.toContain("OFF_PLAN");
+  });
+
+  it("counts nothing off plan without an approved plan, and maps a plan without details", () => {
+    // Arrange
+    const noPlan = dayRow({ done: 3, done_planned: 0, tp_approved: false });
+    const bare = dayRow({
+      tp_approved: true, tp_day_id: 9, tp_areas: null, tp_clients: null, tp_day_type: null,
+    });
+
+    // Act / Assert
+    expect(offPlanCount(noPlan, VIEW)).toBe(0);
+    expect(toWorkDayDto(noPlan, VIEW).plan).toBeNull();
+    expect(toWorkDayDto(bare, VIEW).plan).toEqual({ areas: [], clients: 0, dayType: null });
   });
 
   it("builds the pure-rule facts and places", () => {

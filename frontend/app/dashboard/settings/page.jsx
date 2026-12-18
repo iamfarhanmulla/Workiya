@@ -6,6 +6,7 @@ import { useHasModule } from "@/hooks/useHasModule";
 import PageHeader from "@/components/PageHeader";
 import { EmptyState } from "@/components/DataStates";
 import { SETTINGS_ROLES } from "@/components/navConfig";
+import { tourWords } from "@/lib/tourPrograms";
 import FieldsAndLabels from "./_components/FieldsAndLabels";
 import SettingsNav, { settingsSections } from "./_components/SettingsNav";
 
@@ -22,6 +23,8 @@ export default function SettingsPage() {
     isSuper: user?.roleCode === "SUPER_ADMIN",
     hasCode: Boolean(user?.companyCode),
     dayRules: hasModule("DAILY_REPORTS"),
+    tourRules: hasModule("TOUR_PROGRAMS"),
+    tourLabel: tourWords(t).plural,
   });
 
   return (

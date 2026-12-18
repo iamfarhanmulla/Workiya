@@ -58,6 +58,8 @@ const report = {
   areaIds: ids(50),
   stay: z.enum(["HQ", "OUTSTATION"]).nullable().optional(),
   highlight: text(500),
+  // Why visits of the day were not in the approved monthly plan.
+  offPlanReason: text(300),
   missedReasons: z.array(z.object({
     activityId: z.number().int().positive(),
     reason: z.string().trim().min(1).max(200),

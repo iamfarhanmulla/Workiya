@@ -1,8 +1,10 @@
 jest.mock("../repositories/visitPlan.repository");
 jest.mock("./dayRules.service");
+jest.mock("./tourProgramPlan");
 
 const visitPlanRepository = require("../repositories/visitPlan.repository");
 const dayRulesService = require("./dayRules.service");
+const { tourRules } = require("./tourProgramPlan");
 const { dayContext, viewOf } = require("./dayContext");
 const { dayError, invalid, forbidden } = require("./dayErrors");
 const { DEFAULT_RULES } = require("../constants/dayRules");
@@ -14,23 +16,31 @@ describe("dayContext", () => {
       time_zone: "Europe/London", today: "2026-12-17",
     });
     dayRulesService.getRules.mockResolvedValue({ ...DEFAULT_RULES, farVisitMeters: 800 });
+    tourRules.mockResolvedValue({ flagOffPlan: false });
 
     // Act
     const ctx = await dayContext(2);
 
     // Assert
     expect(ctx).toMatchObject({
-      companyId: 2, timeZone: "Europe/London", today: "2026-12-17", stats: { farMeters: 800 },
+      companyId: 2,
+      timeZone: "Europe/London",
+      today: "2026-12-17",
+      flagOffPlan: false,
+      stats: { farMeters: 800 },
     });
+    expect(tourRules).toHaveBeenCalledWith(2);
     expect(viewOf(ctx, { id: 30 })).toEqual({
-      viewerId: 30, rules: ctx.rules, today: "2026-12-17", mayReview: false,
+      viewerId: 30, rules: ctx.rules, today: "2026-12-17", mayReview: false, flagOffPlan: false,
     });
+    expect(viewOf({ ...ctx, flagOffPlan: undefined }, { id: 30 }).flagOffPlan).toBe(true);
   });
 
   it("refuses an unknown company", async () => {
     // Arrange
     visitPlanRepository.companyClock.mockResolvedValue(null);
     dayRulesService.getRules.mockResolvedValue(DEFAULT_RULES);
+    tourRules.mockResolvedValue({ flagOffPlan: true });
 
     // Act
     const run = dayContext(99);

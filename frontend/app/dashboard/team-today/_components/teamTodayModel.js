@@ -13,12 +13,14 @@ export const ROW_STATUS = Object.freeze({
   REPORT_SENT: { label: "Report sent", tone: "success" },
 });
 
-// Filter chips, in order: key, label and the row statuses each one keeps.
+// Filter chips, in order: key, label and the row statuses each one keeps (or, for "Away from
+// plan", a test on the row: the last visit is outside today's approved monthly plan).
 export const CHIPS = Object.freeze([
   { key: "ALL", label: "All", statuses: null },
   { key: "ON_FIELD", label: "On the field", statuses: ["ON_FIELD"] },
   { key: "NO_VISITS", label: "Started, no visits yet", statuses: ["STARTED_NO_VISITS"] },
   { key: "NOT_STARTED", label: "Not started", statuses: ["NOT_STARTED"] },
+  { key: "AWAY", label: "Away from plan", match: (r) => r.planMatch === "AWAY" },
   { key: "NON_FIELD", label: "Other work", statuses: ["NON_FIELD"] },
   { key: "ENDED", label: "Day ended", statuses: ["DAY_ENDED", "REPORT_SENT"] },
   { key: "OFF", label: "Leave & holiday", statuses: ["LEAVE", "HOLIDAY"] },
@@ -26,11 +28,23 @@ export const CHIPS = Object.freeze([
 
 const chipOf = (key) => CHIPS.find((c) => c.key === key) || CHIPS[0];
 
-// { ALL: n, ON_FIELD: n, ... } for the chip counts.
-export function chipCounts(rows) {
-  return Object.fromEntries(CHIPS.map((c) => [
-    c.key, c.statuses ? rows.filter((r) => c.statuses.includes(r.status)).length : rows.length,
-  ]));
+// Whether a row belongs under a chip.
+function inChip(chip, row) {
+  if (chip.match) return chip.match(row);
+  return !chip.statuses || chip.statuses.includes(row.status);
+}
+
+// The chips to show: "Away from plan" only for a company with monthly plans.
+export const chipsFor = (plans) => CHIPS.filter((c) => plans || c.key !== "AWAY");
+
+// { ALL: n, ON_FIELD: n, ... } for the chip counts. kpis: the API's numbers; "Away from plan"
+// uses its awayFromPlan count when it sends one.
+export function chipCounts(rows, kpis = {}) {
+  const counts = Object.fromEntries(
+    CHIPS.map((c) => [c.key, rows.filter((r) => inChip(c, r)).length]),
+  );
+  if (Number.isFinite(kpis?.awayFromPlan)) counts.AWAY = kpis.awayFromPlan;
+  return counts;
 }
 
 // Distinct designations in the rows, sorted, for the designation filter.
@@ -43,15 +57,15 @@ export function designationsOf(rows) {
 function haystack(row) {
   return [
     row.user?.name, row.user?.branch, row.start?.address, row.lastActivity?.place?.address,
-    row.lastActivity?.text,
+    row.lastActivity?.text, ...(row.plannedAreas || []),
   ].filter(Boolean).join(" ").toLowerCase();
 }
 
 // filters: { chip, search, designation } -> the rows that match, order kept.
 export function filterRows(rows, { chip = "ALL", search = "", designation = "" }) {
-  const { statuses } = chipOf(chip);
+  const picked = chipOf(chip);
   const words = search.trim().toLowerCase();
-  return rows.filter((r) => (!statuses || statuses.includes(r.status))
+  return rows.filter((r) => inChip(picked, r)
     && (!designation || r.user?.designation === designation)
     && (!words || haystack(r).includes(words)));
 }
@@ -59,6 +73,15 @@ export function filterRows(rows, { chip = "ALL", search = "", designation = "" }
 // The place to open on a map for a row: the last activity's place, else the start.
 export function rowMapLink(row) {
   return mapLink(row.lastActivity?.place) || mapLink(row.start);
+}
+
+// The Planned area cell of a row: { areas: "Kalyan, Thane" | null, clients: n | null, match }.
+// null when the person has no approved plan for the day.
+export function plannedArea(row) {
+  const areas = (row.plannedAreas || []).join(", ") || null;
+  const clients = row.plannedClients ?? null;
+  if (!areas && clients === null) return null;
+  return { areas, clients, match: row.planMatch || null };
 }
 
 // "12:20 pm · visit · Om Medical" from the last activity, or "—".
@@ -95,7 +118,8 @@ export function kpiTiles(k, plural = "Daily reports") {
       icon: "how_to_reg",
       label: "Visits done",
       value: k.visitsDone,
-      note: [avg && `${avg} per person`, `plan ${k.planned}`].filter(Boolean).join(" · "),
+      note: [avg && `${avg} per person`, `plan ${k.planned}`,
+        k.awayFromPlan > 0 && `${k.awayFromPlan} away from plan`].filter(Boolean).join(" · "),
     },
     {
       key: "joint",

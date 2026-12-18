@@ -1,0 +1,61 @@
+/* ==========================================================================
+   WorKiya UI v2: monthly plans (tour programs) for reviewers and admins, plus the parts
+   they add to other pages: the reviewer list, Settings -> Monthly plans, the "Not in plan"
+   flag in daily reports and Team today's Planned area column. Tokens only (light + dark).
+   ========================================================================== */
+
+/* ---- "Not in plan" flag (daily reports) ----------------------------------------------- */
+.wk-day-flag--OFF_PLAN { background: var(--accent-soft); color: var(--accent-text); }
+.wk-tpr-plan-pill { display: inline-flex; align-items: center; gap: 4px; }
+.wk-tpr-off-row td { background: color-mix(in srgb, var(--color-warning-bg) 40%, transparent); }
+.wk-tpr-grow { flex: 1; min-width: 0; }
+.wk-tpr-reason {
+  margin-top: 8px; padding: 10px 12px; border: 1px solid var(--color-border);
+  border-radius: var(--radius-btn); background: var(--color-surface); font-size: var(--text-sm);
+}
+.wk-tpr-offplan { margin-top: 10px; }
+
+/* ---- Team today: Planned area ---------------------------------------------------------- */
+.wk-tpr-col { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.wk-tpr-planned { display: flex; flex-direction: column; gap: 2px; white-space: normal; min-width: 110px; max-width: 170px; }
+.wk-tpr-planned .wk-muted { font-size: var(--text-xs); }
+.wk-tpr-match { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--color-success-fg); }
+.wk-tpr-match.is-away { color: var(--color-warning-fg); }
+
+/* ---- Reviewer list --------------------------------------------------------------------- */
+.wk-tpr-month { width: 170px; }
+.wk-tpr-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1099px) { .wk-tpr-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 479px) { .wk-tpr-kpis { grid-template-columns: minmax(0, 1fr); } }
+.wk-tpr-table th, .wk-tpr-table td { padding-left: 9px; padding-right: 9px; }
+.wk-tpr-table input:disabled { opacity: 0.4; cursor: not-allowed; }
+.wk-tpr-cov { display: flex; align-items: center; gap: 8px; min-width: 110px; }
+.wk-tpr-cov .wk-meter-row { flex: 1; }
+.wk-tpr-warn { display: inline-flex; align-items: center; gap: 5px; color: var(--color-warning-fg); font-weight: var(--weight-semibold); }
+.wk-tpr-sent { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; white-space: nowrap; }
+.wk-tpr-sent small { font-size: var(--text-xs); }
+
+/* Change requests + own plan, side by side on wide screens. */
+.wk-tpr-two { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
+.wk-tpr-two.is-single { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1023px) { .wk-tpr-two { grid-template-columns: minmax(0, 1fr); } }
+.wk-tpr-linkbtn { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-weight: var(--weight-semibold); }
+.wk-tpr-cr-list { list-style: none; margin: 0; padding: 0; }
+.wk-tpr-cr { display: flex; gap: 16px; justify-content: space-between; padding: 16px 20px; border-top: 1px solid var(--color-divider); flex-wrap: wrap; }
+.wk-tpr-cr-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+.wk-tpr-cr-who { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wk-tpr-cr-what { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--text-sm); }
+.wk-tpr-cr-what s { color: var(--color-text-muted); }
+.wk-tpr-cr-why { font-size: var(--text-sm); }
+.wk-tpr-cr-btns { display: flex; align-items: flex-start; gap: 8px; }
+.wk-tpr-own { display: flex; flex-direction: column; gap: 12px; }
+.wk-tpr-own-row { display: flex; justify-content: space-between; gap: 12px; font-size: var(--text-sm); }
+.wk-tpr-joint { display: flex; gap: 10px; align-items: flex-start; font-size: var(--text-sm); }
+.wk-tpr-joint small { display: block; margin-top: 2px; font-size: var(--text-xs); }
+
+/* ---- Settings -> Monthly plans --------------------------------------------------------- */
+.wk-tpr-note { margin: 0; padding-top: 12px; }
+.wk-tpr-select { width: auto; min-width: 200px; }
+.wk-tpr-tags { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.wk-tpr-catgroup { border: 0; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.wk-tpr-types td, .wk-tpr-types th { padding-left: 20px; }

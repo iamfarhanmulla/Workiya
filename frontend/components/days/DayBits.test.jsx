@@ -40,6 +40,23 @@ describe("DayBits", () => {
     // Assert
     expect(screen.getByText("Planned visit not done")).toBeInTheDocument();
     expect(screen.getByText("Day closed automatically")).toBeInTheDocument();
+    expect(screen.getByText("Not in the monthly plan")).toBeInTheDocument();
+  });
+
+  it("names the off-plan flag with the company's word, or leaves it out", () => {
+    // Arrange
+    const t = (k) => ({ "tourProgram.singular": "Tour program" }[k] || k);
+
+    // Act
+    const flags = [{ code: "OFF_PLAN", text: "2 visits" }];
+    const { rerender } = render(<FlagIcons flags={flags} t={t} />);
+    const icon = screen.getByRole("img", { name: "Not in tour program" });
+    rerender(<FlagsLegend t={t} offPlan={false} />);
+
+    // Assert
+    expect(icon.parentElement).toHaveAttribute("title", "2 visits");
+    expect(screen.queryByText("Not in tour program")).not.toBeInTheDocument();
+    expect(screen.getByText("Km changed by hand")).toBeInTheDocument();
   });
 
   it("offers branches with the company's words, and nothing without branches", async () => {

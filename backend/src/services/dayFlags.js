@@ -23,7 +23,8 @@ function lateText({ late, startMinutes, sentLate }) {
 }
 
 // facts: { farCount, missed, visitsExpected, kmAuto, kmReported, kmEdited, late,
-//          startMinutes, sentLate, autoClosed }.
+//          startMinutes, sentLate, autoClosed, offPlanCount? }. offPlanCount: visits not in
+// the person's approved monthly plan (0 when they have none or the company does not flag it).
 // Returns [{ code, text }] in a fixed order.
 function flagsFor(facts) {
   const flags = [];
@@ -37,6 +38,12 @@ function flagsFor(facts) {
     flags.push({
       code: FLAG_CODES.PLAN_MISSED,
       text: `${plural(facts.missed, "planned visit", "planned visits")} not done`,
+    });
+  }
+  if (facts.offPlanCount > 0) {
+    flags.push({
+      code: FLAG_CODES.OFF_PLAN,
+      text: `${plural(facts.offPlanCount, "visit", "visits")} not in the approved plan`,
     });
   }
   if (facts.kmEdited) {

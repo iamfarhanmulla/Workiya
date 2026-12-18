@@ -3,11 +3,13 @@
 import ListToolbar from "@/components/ListToolbar";
 import { CHIPS } from "./teamTodayModel";
 
-// Status chips with counts (outside the card), as in the design.
-export function StatusChips({ chip, counts, onChip }) {
+// Status chips with counts (outside the card), as in the design. chips: those to show.
+export function StatusChips({
+  chip, counts, onChip, chips = CHIPS,
+}) {
   return (
     <div className="wk-filter-chips" role="group" aria-label="Status">
-      {CHIPS.map((c) => (
+      {chips.map((c) => (
         <button
           key={c.key}
           type="button"

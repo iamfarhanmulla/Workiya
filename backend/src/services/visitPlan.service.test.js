@@ -1,9 +1,11 @@
 /* eslint-disable @stylistic/max-len -- readable one-line fixture rows and test names */
 jest.mock("../repositories/visitPlan.repository");
+jest.mock("./companyModule.service", () => ({ isEnabled: jest.fn() }));
 jest.mock("./audit.service", () => ({ log: jest.fn() }));
 jest.mock("../config/db", () => ({ withTransaction: jest.fn((work) => work("tx")) }));
 
 const repo = require("../repositories/visitPlan.repository");
+const companyModuleService = require("./companyModule.service");
 const auditService = require("./audit.service");
 const service = require("./visitPlan.service");
 
@@ -19,6 +21,26 @@ beforeEach(() => {
   repo.activeActivityTypes.mockResolvedValue([{ id: 5, name: "Doctor Visit" }]);
   repo.coverageNeeds.mockResolvedValue([{ ...NEED, existing: 1 }]);
   repo.insertPlanned.mockResolvedValue([101, 102]);
+  companyModuleService.isEnabled.mockResolvedValue(false);
+});
+
+describe("visitPlan.service with monthly plans on", () => {
+  it.each([["preview"], ["generate"]])("%s answers 409 TOUR_PROGRAMS_ACTIVE", async (action) => {
+    // Arrange
+    companyModuleService.isEnabled.mockResolvedValue(true);
+
+    // Act
+    const run = service[action](ADMIN, { month: "2026-11" }, REQ);
+
+    // Assert
+    await expect(run).rejects.toMatchObject({
+      status: 409,
+      errorCode: "TOUR_PROGRAMS_ACTIVE",
+      message: "This company plans visits through monthly plans.",
+    });
+    expect(companyModuleService.isEnabled).toHaveBeenCalledWith(2, "TOUR_PROGRAMS");
+    expect(repo.insertPlanned).not.toHaveBeenCalled();
+  });
 });
 
 describe("visitPlan.service preview", () => {

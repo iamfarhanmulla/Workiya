@@ -8,7 +8,7 @@ const binder = (rules, set) => (field) => ({
 });
 
 // One setting: title and help on the left, the control on the right.
-function RuleRow({
+export function RuleRow({
   id, title, desc, children,
 }) {
   return (
@@ -22,7 +22,7 @@ function RuleRow({
   );
 }
 
-function NumberBox({
+export function NumberBox({
   label, value, onChange, unit, step = 1, before,
 }) {
   return (
@@ -59,7 +59,7 @@ function TimeBox({
   );
 }
 
-function Toggle({ label, value, onChange }) {
+export function Toggle({ label, value, onChange }) {
   return (
     <label className="wk-switch">
       <input

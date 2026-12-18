@@ -9,14 +9,15 @@ const { placeTerritory } = require("./demo/insertTerritory");
 const { ensureVisitType, insertClients, insertAssignments } = require("./demo/insertWork");
 const { insertVisits } = require("./demo/insertVisits");
 const { insertWorkDays } = require("./demo/insertWorkDays");
+const { insertTourPrograms } = require("./demo/insertTourPrograms");
 
 // Fills companies with demo data that fits each company's industry, so every dashboard has
 // something to show: a team in a manager tree, clients of the template's types and
-// categories, 8 weeks of visits, today's visits, reports, daily reports (work days) and
-// pending invites. Everything is tagged DEMO_DATA; a run first removes the company's earlier
-// demo data, and --remove only deletes it. Writes need --yes; each company is written in one
-// transaction. Demo people get a random password, or DEMO_USER_PASSWORD when set (for signing
-// in on a TEST database).
+// categories, 8 weeks of visits, today's visits, reports, daily reports (work days), monthly
+// plans (tour programs) and pending invites. Everything is tagged DEMO_DATA; a run first
+// removes the company's earlier demo data, and --remove only deletes it. Writes need --yes;
+// each company is written in one transaction. Demo people get a random password, or
+// DEMO_USER_PASSWORD when set (for signing in on a TEST database).
 const DEFAULT_URL_ENV = "DATABASE_URL_DIRECT";
 const USER_AGENT = "scripts/seed-demo-data";
 const USAGE = "Usage: node scripts/seed-demo-data.js --companies 1,2 [--yes] [--remove]\n"
@@ -89,6 +90,7 @@ async function writeCompany(tx, { company, plan, hashes }) {
   await insertAssignments(tx, ctx, plan, clientIds);
   const work = await insertVisits(tx, ctx, plan, clientIds);
   const workDays = await insertWorkDays(tx, ctx, plan, place);
+  const tourPrograms = await insertTourPrograms(tx, { ...ctx, clientIds }, plan, place);
   const written = {
     removed,
     people: userIds.size,
@@ -96,6 +98,7 @@ async function writeCompany(tx, { company, plan, hashes }) {
     areas: place.createdAreas,
     ...work,
     workDays,
+    tourPrograms,
   };
   await writeAudit(tx, company.id, "DEMO_DATA_SEEDED", written);
   return written;
@@ -112,7 +115,8 @@ async function removeOnly(db, company, { confirmed, out }, label) {
     return counts;
   });
   return out(`${label}: removed ${removed.users} people, ${removed.clients} clients, `
-    + `${removed.visits} visits, ${removed.reports} reports, ${removed.workDays} daily reports.\n`);
+    + `${removed.visits} visits, ${removed.reports} reports, ${removed.workDays} daily reports, `
+    + `${removed.tourPrograms} monthly plans.\n`);
 }
 
 // Sets the industry with the product's own setup service (its own transaction and audit

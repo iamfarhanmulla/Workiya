@@ -68,10 +68,11 @@ describe("plans and modules against PostgreSQL", () => {
     // Assert
     expect(list.slice(0, 3).map((p) => [p.code, p.userLimit, p.modules])).toEqual([
       ["STARTUP", 50, ["DAILY_REPORTS", "REPORTS"]],
-      ["PROFESSIONAL", 200, ["VISIT_PLANS", "DAILY_REPORTS", "ATTENDANCE", "LEAVES", "REPORTS"]],
+      ["PROFESSIONAL", 200, [
+        "VISIT_PLANS", "DAILY_REPORTS", "TOUR_PROGRAMS", "ATTENDANCE", "LEAVES", "REPORTS"]],
       ["ENTERPRISE", null, [
-        "VISIT_PLANS", "TERRITORY", "DAILY_REPORTS", "ATTENDANCE", "LEAVES", "EXPENSES",
-        "REPORTS", "TEAM_LEVELS", "EXCEL_IMPORT"]],
+        "VISIT_PLANS", "TERRITORY", "DAILY_REPORTS", "TOUR_PROGRAMS", "ATTENDANCE", "LEAVES",
+        "EXPENSES", "REPORTS", "TEAM_LEVELS", "EXCEL_IMPORT"]],
     ]);
     expect(rows).toEqual([{ plan: "STARTUP" }, { plan: "STARTUP" }]);
   });
@@ -87,8 +88,8 @@ describe("plans and modules against PostgreSQL", () => {
 
     // Assert
     expect(await modules.enabledKeys(professional)).toEqual([
-      "PEOPLE", "CLIENTS", "VISITS", "VISIT_PLANS", "DAILY_REPORTS", "ATTENDANCE", "LEAVES",
-      "REPORTS",
+      "PEOPLE", "CLIENTS", "VISITS", "VISIT_PLANS", "DAILY_REPORTS", "TOUR_PROGRAMS",
+      "ATTENDANCE", "LEAVES", "REPORTS",
     ]);
     const { rows } = await db.query(
       "SELECT feature_territory, feature_team_levels FROM companies WHERE id = @id",

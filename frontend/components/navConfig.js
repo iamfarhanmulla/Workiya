@@ -58,6 +58,18 @@ const COMPANIES = {
   ],
 };
 
+// Monthly plans (tour programs): the person's own plan (they may add to it) and the team's
+// plans (they may approve), each only when the company has the module.
+function tourLinks(t, has, allowed) {
+  const on = has("TOUR_PROGRAMS");
+  return {
+    myPlan: on && allowed("TOUR_PROGRAMS", "ADD")
+      ? [{ label: t("tourProgram.singular"), href: "/dashboard/tour-program" }] : [],
+    teamPlans: on && allowed("TOUR_PROGRAMS", "APPROVE")
+      ? [{ label: t("tourProgram.plural"), href: "/dashboard/tour-programs" }] : [],
+  };
+}
+
 // modules: keys of the modules the company can use (see useCompanySetup); null shows every
 // module (the SUPER_ADMIN, who works on any company). can(module, action): the person's Role
 // access (see useCan); left out, the role's default access.
@@ -82,22 +94,25 @@ export function buildNav(t, roleCode, features = {}, modules = null, can = null)
     ? [{ label: t("dailyReport.plural"), href: "/dashboard/daily-reports" }] : [];
   const teamDays = days
     ? [{ label: "Team today", href: "/dashboard/team-today" }, ...dailyReports] : [];
+  const { myPlan, teamPlans } = tourLinks(t, has, allowed);
   const time = attendance(has, sees);
 
   switch (roleCode) {
     case "SUPER_ADMIN":
       // The WorKiya admin works on any company, so the company pages are always there.
       return [dashboard, COMPANIES, people({ teamLevels: true }), accounts,
-        { label: "Territory", href: "/dashboard/territory" }, activities, ...teamDays, ...time,
-        ...reports];
+        { label: "Territory", href: "/dashboard/territory" }, activities, ...teamDays,
+        ...teamPlans, ...time, ...reports];
     case "ADMIN":
       return [dashboard, people(features), accounts, ...territory, activities, ...teamDays,
-        ...time, ...reports];
+        ...teamPlans, ...time, ...reports];
     case "MANAGER":
       return [dashboard, ...(sees("PEOPLE") ? [managerTeam(features)] : []), ...clients,
-        ...(managesTerritory ? territory : []), ...visits, ...teamDays, ...time, ...reports];
+        ...(managesTerritory ? territory : []), ...visits, ...teamDays,
+        // A Manager who reviews reaches their own plan from the team page.
+        ...(teamPlans.length ? teamPlans : myPlan), ...time, ...reports];
     case "EMPLOYEE":
-      return [dashboard, ...clients, ...visits, ...dailyReports, ...time];
+      return [dashboard, ...clients, ...visits, ...dailyReports, ...myPlan, ...time];
     default:
       // The user is still loading: show nothing that a role might not be allowed.
       return [dashboard];

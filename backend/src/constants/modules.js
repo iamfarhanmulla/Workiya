@@ -45,6 +45,12 @@ const MODULES = Object.freeze([
     description: "End-of-day reports with manager review",
   },
   {
+    key: "TOUR_PROGRAMS",
+    name: "Monthly plans",
+    group: "FIELD_WORK",
+    description: "Each person plans their month, the manager approves",
+  },
+  {
     key: "ATTENDANCE",
     name: "Attendance",
     group: "HR",

@@ -5,10 +5,12 @@ import Icon from "@/components/Icon";
 import PageHeader from "@/components/PageHeader";
 import StatStrip from "@/components/StatStrip";
 import { useHasModule } from "@/hooks/useHasModule";
+import { useCompanySetup } from "@/hooks/useCompanySetup";
 import { useCan } from "@/hooks/useCan";
 import GeneratePlanModal from "./GeneratePlanModal";
 
-// Generate plan (only with the Visit plans module) and New activity.
+// Generate plan (only with the Visit plans module, and not in a company that plans visits
+// through monthly plans) and New activity.
 function StaffActions({
   canPlan, canAdd, onPlan, onAdd, activityLabel,
 }) {
@@ -54,7 +56,10 @@ export default function ActivityHeader({
 }) {
   const [planOpen, setPlanOpen] = useState(false);
   const can = useCan();
-  const canPlan = useHasModule()("VISIT_PLANS") && can("VISIT_PLANS", "ADD");
+  // The company's own modules: a Super Admin (who may use every module) still sees the button.
+  const { modules = [] } = useCompanySetup();
+  const canPlan = useHasModule()("VISIT_PLANS") && can("VISIT_PLANS", "ADD")
+    && !modules.includes("TOUR_PROGRAMS");
   const canAdd = can("VISITS", "ADD");
   const subtitle = `Create, assign and track ${labels.account.toLowerCase()} `
     + `${labels.activities.toLowerCase()}`;

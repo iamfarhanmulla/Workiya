@@ -1,17 +1,26 @@
 const db = require("../config/db");
 const visitPlanRepository = require("../repositories/visitPlan.repository");
 const auditService = require("./audit.service");
+const companyModuleService = require("./companyModule.service");
 const AppError = require("../utils/AppError");
 const { requireCompanyId } = require("./companyContext");
 const { teamManagerId } = require("./tenantScope");
 const { monthRange, workingDays, spreadVisits } = require("./planDates");
-const { ERROR_CODES } = require("../constants/errorCodes");
+const { ERROR_CODES, ERROR_MESSAGES } = require("../constants/errorCodes");
+const { MODULE_KEYS } = require("../constants/modules");
 const { AUDIT_EVENTS } = require("../constants/auditEvents");
 
 // Company, its time zone and the month range; past months cannot be planned. A MANAGER plans
-// for their team only.
+// for their team only. A company using monthly plans (tour programs) plans visits there.
 async function planContext(user, body) {
   const companyId = requireCompanyId(user, body.companyId);
+  if (await companyModuleService.isEnabled(companyId, MODULE_KEYS.TOUR_PROGRAMS)) {
+    throw new AppError(
+      409,
+      ERROR_CODES.TOUR_PROGRAMS_ACTIVE,
+      ERROR_MESSAGES.TOUR_PROGRAMS_ACTIVE,
+    );
+  }
   const clock = await visitPlanRepository.companyClock(companyId);
   if (!clock) throw new AppError(404, ERROR_CODES.NOT_FOUND, "Company not found.");
   if (body.month < clock.today.slice(0, 7)) {

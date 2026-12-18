@@ -60,6 +60,7 @@ const FLAG_CODES = Object.freeze({
   KM_EDITED: "KM_EDITED",
   LATE: "LATE",
   AUTO_CLOSED: "AUTO_CLOSED",
+  OFF_PLAN: "OFF_PLAN",
 });
 
 // Companions picked for a day or a visit.

@@ -19,6 +19,7 @@ export const MODULE_ICONS = Object.freeze({
   VISIT_PLANS: "calendar_month",
   TERRITORY: "map",
   DAILY_REPORTS: "description",
+  TOUR_PROGRAMS: "edit_calendar",
   ATTENDANCE: "fingerprint",
   LEAVES: "event_busy",
   EXPENSES: "receipt_long",

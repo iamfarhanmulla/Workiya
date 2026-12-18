@@ -32,6 +32,9 @@ import {
   IconUserStar, IconWorld, IconX,
   IconBed, IconBike, IconBus, IconCar, IconChecks, IconPlayerPlay, IconPlayerStop, IconRoute,
   IconSchool, IconStopwatch, IconWalk,
+  IconArrowsExchange, IconBulb, IconChartDonut, IconEraser, IconFilePencil, IconFilePlus,
+  IconList, IconMessageCircle, IconUserExclamation, IconWand,
+  IconBell, IconCalendarWeek, IconRouteOff,
 } from "@tabler/icons-react";
 
 // Icon names used across the app -> Tabler icons. Keys are the Material Symbols names the
@@ -204,6 +207,23 @@ export const ICONS = {
   school: IconSchool,
   stop_circle: IconPlayerStop,
   timer: IconStopwatch,
+
+  // Tour programs (monthly plans)
+  auto_fix_high: IconWand,
+  chat_bubble: IconMessageCircle,
+  donut_large: IconChartDonut,
+  edit_document: IconFilePencil,
+  ink_eraser: IconEraser,
+  lightbulb: IconBulb,
+  note_add: IconFilePlus,
+  person_alert: IconUserExclamation,
+  sync_alt: IconArrowsExchange,
+  view_list: IconList,
+
+  // Tour program review, settings and the off-plan flag
+  edit_calendar: IconCalendarWeek,
+  notifications: IconBell,
+  "route-off": IconRouteOff,
 
   // v2 shell names
   "arrow-up-right": IconArrowUpRight,

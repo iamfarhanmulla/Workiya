@@ -64,14 +64,28 @@ export const DAY_STATUS = Object.freeze({
   SENT_BACK: { label: "Sent back", tone: "danger", icon: "undo" },
 });
 
-// What each flag means, for the flag icons and the legend.
+// What each flag means, for the flag icons and the legend. A flag with termKey names a word the
+// company can rename (see flagLabel).
 export const FLAG_META = Object.freeze({
   FAR_VISIT: { icon: "location_off", label: "A visit far from the client's saved location" },
   PLAN_MISSED: { icon: "event_busy", label: "Planned visit not done" },
+  OFF_PLAN: {
+    icon: "route-off", label: "Not in the monthly plan", termKey: "tourProgram.singular",
+  },
   KM_EDITED: { icon: "route", label: "Km changed by hand" },
   LATE: { icon: "schedule", label: "Started late or sent late" },
   AUTO_CLOSED: { icon: "timer_off", label: "Day closed automatically" },
 });
+
+// A flag's meaning in the company's words: OFF_PLAN reads "Not in tour program" when the
+// company calls its monthly plan a tour program. t: useTerminology's t (optional).
+export function flagLabel(code, t) {
+  const meta = FLAG_META[code];
+  if (!meta) return code;
+  const word = meta.termKey && typeof t === "function" ? t(meta.termKey) : null;
+  if (!word || word === meta.termKey) return meta.label;
+  return `Not in ${word === word.toUpperCase() ? word : word.toLowerCase()}`;
+}
 
 // Attendance marks: the short code in a cell, its long label and its badge tone.
 export const MARK_META = Object.freeze({

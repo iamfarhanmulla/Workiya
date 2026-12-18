@@ -7,6 +7,7 @@ import Icon from "@/components/Icon";
 import { EmptyState, LoadError, SkeletonRows } from "@/components/DataStates";
 import { useToast, ToastContainer } from "@/components/Toast";
 import useStableNotify from "@/hooks/useStableNotify";
+import { useHasModule } from "@/hooks/useHasModule";
 import useLoad from "@/hooks/useLoad";
 import { useTerminology } from "@/hooks/useTerminology";
 import { CompanyGate, FlagsLegend, NotAvailable } from "@/components/days/DayBits";
@@ -60,7 +61,7 @@ function ListFooter({ list }) {
   );
 }
 
-function ListBody({ list }) {
+function ListBody({ list, t }) {
   const { data } = list;
   if (list.error) {
     return (
@@ -82,6 +83,7 @@ function ListBody({ list }) {
         selection={list.selection}
         checkable={list.tab === "TO_REVIEW"}
         onOpen={() => saveReportNav(data.items.map((d) => d.id))}
+        t={t}
       />
       <ListFooter list={list} />
     </>
@@ -110,7 +112,7 @@ function ReportsCard({
           dayTypes={dayTypes}
           t={t}
         />
-        <ListBody list={list} />
+        <ListBody list={list} t={t} />
       </div>
     </section>
   );
@@ -124,6 +126,7 @@ export default function TeamDailyReports() {
   const words = dayWords(t);
   const { toasts, notify } = useStableNotify(useToast());
   const moduleOff = useModuleOff("DAILY_REPORTS");
+  const offPlan = useHasModule()("TOUR_PROGRAMS");
   const on = scope.ready && !moduleOff;
   const list = useReportsList(scope, notify, !moduleOff);
   const branches = useBranches(on, scope.companyId);
@@ -148,7 +151,7 @@ export default function TeamDailyReports() {
               dayTypes={rules.data?.dayTypes || []}
               t={t}
             />
-            <FlagsLegend />
+            <FlagsLegend t={t} offPlan={offPlan} />
           </CompanyGate>
         )}
       </div>

@@ -18,6 +18,7 @@ const systemRoutes = require("./system.routes");
 const announcementRoutes = require("./announcement.routes");
 const { visitPlanRouter, reportRouter, jobRouter } = require("./visitPlan.routes");
 const { dayRouter, attendanceRouter, dayRulesRouter } = require("./workDay.routes");
+const { tourRouter, tourRulesRouter } = require("./tourProgram.routes");
 
 // Where each router lives under /api/v1. index.js mounts these and the API docs read them,
 // so a new router added here is documented automatically. `tag` groups it in the docs.
@@ -51,6 +52,8 @@ const PRIVATE_MOUNTS = Object.freeze([
   { prefix: "/days", router: dayRouter, tag: "Daily reports" },
   { prefix: "/attendance", router: attendanceRouter, tag: "Attendance" },
   { prefix: "/day-rules", router: dayRulesRouter, tag: "Daily report rules" },
+  { prefix: "/tour-programs", router: tourRouter, tag: "Monthly plans" },
+  { prefix: "/tour-program-rules", router: tourRulesRouter, tag: "Monthly plan rules" },
 ]);
 
 module.exports = { PUBLIC_MOUNTS, PRIVATE_MOUNTS };

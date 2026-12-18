@@ -26,6 +26,11 @@ const PLANNED_OF_DAY = `a.company_id = w.company_id AND a.assigned_to = w.user_i
 const IS_PLAN_OF_DAY = `(a.source = 'PLAN'
   AND (a.due_at AT TIME ZONE c.time_zone)::date = w.work_date)`;
 
+// The person's APPROVED monthly plan (tour program) of the day's month. Alias tp.
+const APPROVED_PLAN = `tp.company_id = w.company_id AND tp.user_id = w.user_id
+  AND tp.plan_month = date_trunc('month', w.work_date)::date
+  AND tp.status = 'APPROVED' AND NOT tp.is_deleted`;
+
 // Metres between a visit's check-in and its client's saved location (NULL when unknown).
 const VISIT_DISTANCE = `CASE WHEN s.check_in_latitude IS NOT NULL AND acc.latitude IS NOT NULL
   THEN ST_DistanceSphere(
@@ -71,7 +76,21 @@ const DAY_STATS = `
       count(*) FILTER (WHERE a.status = 'Completed')::int AS planned_done
     FROM activities a
     WHERE ${PLANNED_OF_DAY}
-  ) pl ON TRUE`;
+  ) pl ON TRUE
+  LEFT JOIN LATERAL (
+    SELECT true AS approved, tpd.id AS day_id, tdt.name AS day_type,
+      COALESCE((SELECT array_agg(ar.name ORDER BY ar.name)
+        FROM tour_program_day_areas da JOIN areas ar ON ar.id = da.area_id
+        WHERE da.tour_program_day_id = tpd.id AND NOT da.is_deleted), '{}') AS areas,
+      (SELECT count(*)::int FROM tour_program_day_clients dc
+        WHERE dc.tour_program_day_id = tpd.id AND NOT dc.is_deleted) AS clients
+    FROM tour_programs tp
+    LEFT JOIN tour_program_days tpd ON tpd.tour_program_id = tp.id
+      AND tpd.work_date = w.work_date AND NOT tpd.is_deleted
+    LEFT JOIN day_types tdt ON tdt.id = tpd.day_type_id
+    WHERE ${APPROVED_PLAN}
+    LIMIT 1
+  ) tpl ON TRUE`;
 
 const AREAS_JSON = `COALESCE((SELECT json_agg(json_build_object('id', ar.id, 'name', ar.name)
     ORDER BY ar.name)
@@ -89,7 +108,7 @@ const DAY_COLUMNS = `
   w.ended_at, w.end_latitude, w.end_longitude, w.end_accuracy_m, w.end_address,
   w.auto_closed, w.km_auto, w.km_reported, w.stay, w.highlight, w.meeting_note,
   w.leave_reason, w.note, w.submitted_at, w.reviewed_at, w.review_note, w.reviewed_by,
-  w.unlocked_by, w.unlocked_at, c.time_zone,
+  w.unlocked_by, w.unlocked_at, w.off_plan_reason, c.time_zone,
   ${personJson("w.user_id")} AS user_json,
   ${personJson("w.reviewed_by")} AS reviewer_json,
   ${personJson("w.unlocked_by")} AS unlocker_json,
@@ -98,10 +117,12 @@ const DAY_COLUMNS = `
   dt.visits_expected AS dt_visits_expected, dt.location_needed AS dt_location_needed,
   dt.shown_to_reps AS dt_shown_to_reps, dt.sort_order AS dt_sort_order,
   ${AREAS_JSON} AS areas_json, ${COMPANIONS_JSON} AS companions_json,
-  vs.done, vs.done_planned, vs.far_count, vs.by_type, pl.planned, pl.planned_done`;
+  vs.done, vs.done_planned, vs.far_count, vs.by_type, pl.planned, pl.planned_done,
+  COALESCE(tpl.approved, false) AS tp_approved, tpl.day_id AS tp_day_id,
+  tpl.day_type AS tp_day_type, tpl.areas AS tp_areas, tpl.clients AS tp_clients`;
 
-// A day with something to check (the SQL twin of services/dayFlags.js). Needs @farMeters and
-// @lateAfter ("HH:MM").
+// A day with something to check (the SQL twin of services/dayFlags.js). Needs @farMeters,
+// @lateAfter ("HH:MM") and @flagOffPlan (the company's tour program rule).
 const FLAGGED = `(w.auto_closed
   OR (w.km_reported IS NOT NULL AND w.km_auto IS NOT NULL AND w.km_reported <> w.km_auto)
   OR (dt.counts_as = 'PRESENT'
@@ -110,13 +131,16 @@ const FLAGGED = `(w.auto_closed
     AND (w.submitted_at AT TIME ZONE c.time_zone)::date > w.work_date)
   OR (dt.visits_expected AND EXISTS (SELECT 1 FROM activities a
     WHERE ${PLANNED_OF_DAY} AND a.status <> 'Completed'))
-  OR EXISTS (SELECT 1 ${VISIT_JOINS} WHERE ${VISIT_OF_DAY} AND ${IS_FAR}))`;
+  OR EXISTS (SELECT 1 ${VISIT_JOINS} WHERE ${VISIT_OF_DAY} AND ${IS_FAR})
+  OR (@flagOffPlan::boolean AND EXISTS (SELECT 1 FROM tour_programs tp WHERE ${APPROVED_PLAN})
+    AND EXISTS (SELECT 1 ${VISIT_JOINS} WHERE ${VISIT_OF_DAY} AND NOT ${IS_PLAN_OF_DAY})))`;
 
 module.exports = {
   personJson,
   VISIT_OF_DAY,
   PLANNED_OF_DAY,
   IS_PLAN_OF_DAY,
+  APPROVED_PLAN,
   VISIT_DISTANCE,
   IS_FAR,
   VISIT_JOINS,

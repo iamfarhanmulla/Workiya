@@ -27,6 +27,8 @@ import "./styles/pages-field.css";
 import "./styles/pages-org.css";
 import "./styles/pages-daily.css";
 import "./styles/day-rep.css";
+import "./styles/pages-tour.css";
+import "./styles/pages-tour-review.css";
 import ReduxProvider from "@/components/ReduxProvider";
 import EARLY_SCRIPT from "@/lib/earlyScript";
 

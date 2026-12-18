@@ -1,5 +1,5 @@
 import { fmtKm, fmtTime, mapLink } from "@/lib/workDays";
-import { STAY } from "./detailModel";
+import { STAY, planText } from "./detailModel";
 
 function PlaceTime({ at, place, extra }) {
   const link = mapLink(place);
@@ -27,10 +27,12 @@ function travelText(day) {
   return [day.travelMode?.name, km, edited].filter(Boolean).join(" · ") || null;
 }
 
-// [label, content] rows of the day, leaving out what the day does not have.
-function detailRows(day) {
+// [label, content] rows of the day, leaving out what the day does not have. clients: the
+// company's word for many clients, in a sentence.
+function detailRows(day, clients) {
   return [
     ["Day type", day.dayType?.name],
+    ["Plan for this day", planText(day.plan, clients)],
     ["Started", day.startedAt && <PlaceTime at={day.startedAt} place={day.start} />],
     ["Ended", day.endedAt && (
       <PlaceTime
@@ -55,15 +57,16 @@ function detailRows(day) {
   ].filter(([, value]) => value);
 }
 
-// Day type, start and end with map links, travel, areas, stay, companions and notes.
-export default function DayDetails({ day }) {
+// Day type, the approved plan, start and end with map links, travel, areas, stay, companions
+// and notes.
+export default function DayDetails({ day, clients }) {
   return (
     <section className="wk-card" aria-labelledby="dr-details-title">
       <div className="wk-card-hd">
         <h2 className="wk-card-title" id="dr-details-title">Day details</h2>
       </div>
       <dl className="wk-card-bd wk-dr-dl">
-        {detailRows(day).map(([label, value]) => (
+        {detailRows(day, clients).map(([label, value]) => (
           <div key={label} className="wk-dr-dl-row">
             <dt>{label}</dt>
             <dd>{value}</dd>

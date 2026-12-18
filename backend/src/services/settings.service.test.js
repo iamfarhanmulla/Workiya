@@ -69,6 +69,8 @@ describe("settings.service terminology", () => {
       "area.plural": "Areas",
       "dailyReport.singular": "Daily report",
       "dailyReport.plural": "Daily reports",
+      "tourProgram.singular": "Monthly plan",
+      "tourProgram.plural": "Monthly plans",
     });
   });
 

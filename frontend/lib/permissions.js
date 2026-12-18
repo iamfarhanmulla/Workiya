@@ -28,6 +28,7 @@ const MODULE_NAMES = Object.freeze({
   TERRITORY: "Territory",
   DAILY_REPORTS: "Daily reports",
   ATTENDANCE: "Attendance",
+  TOUR_PROGRAMS: "Monthly plans",
 });
 
 const base = (companyId) => `/companies/${companyId}/permissions`;

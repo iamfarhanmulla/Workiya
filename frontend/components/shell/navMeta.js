@@ -22,6 +22,8 @@ const BY_HREF = {
   "/dashboard/activities": { icon: "map-pin-check", section: "field" },
   "/dashboard/team-today": { icon: "how_to_reg", section: "field" },
   "/dashboard/daily-reports": { icon: "description", section: "field" },
+  "/dashboard/tour-program": { icon: "edit_calendar", section: "field" },
+  "/dashboard/tour-programs": { icon: "edit_calendar", section: "field" },
   "/dashboard/reports": { icon: "bar_chart", section: "insights" },
   "/dashboard/settings": { icon: "settings", section: "company" },
   "/dashboard/billing": { icon: "credit_card", section: "company" },
