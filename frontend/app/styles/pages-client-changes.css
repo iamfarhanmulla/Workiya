@@ -97,5 +97,5 @@
 }
 .wk-rd-addvisit { display: flex; }
 @media (max-width: 480px) {
-  .wk-rd-addvisit .wk-btn { flex: 1; justify-content: center; }
+  .wk-rd-addvisit > .wk-btn { flex: 1; justify-content: center; }
 }

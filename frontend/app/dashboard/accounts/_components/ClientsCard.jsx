@@ -26,7 +26,7 @@ function CardHead({ terms, canManage, children }) {
 function WaitingChip({ list, count }) {
   const on = list.filters.listStatus === "PENDING";
   return (
-    <div className="wk-filter-chips" role="group" aria-label="Approval">
+    <div className="wk-toolbar wk-toolbar--bare wk-filter-chips" role="group" aria-label="Approval">
       <button
         type="button"
         className="wk-filter-chip"

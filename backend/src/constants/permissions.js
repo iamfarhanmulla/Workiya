@@ -77,6 +77,9 @@ const PERMISSION_MODULES = Object.freeze([
   },
   {
     key: "CLIENT_CHANGES",
+    // Not a product module of its own: shown by this name, on whenever Clients is on.
+    name: "Client changes",
+    module: "CLIENTS",
     actions: [VIEW, ADD, APPROVE],
     scopes: { [ROLES.MANAGER]: [OWN, TEAM, COMPANY], [ROLES.EMPLOYEE]: [OWN] },
     note: "Add: ask to add, change or remove a client. Approve: decide on requests",

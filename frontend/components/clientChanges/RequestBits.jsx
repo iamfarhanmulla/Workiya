@@ -33,8 +33,9 @@ export function ListStatusPill({ account }) {
 }
 
 function Change({ row }) {
+  // Free-text fields: the new value only (the old one is in the review drawer).
   if (!["categoryId", "areaId", "clientTypeId"].includes(row.field)) {
-    return row.label.toLowerCase();
+    return `New ${row.label.toLowerCase()}: ${row.to}`;
   }
   return (
     <>
