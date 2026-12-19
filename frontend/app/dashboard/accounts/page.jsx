@@ -20,11 +20,18 @@ import { fieldsForType } from "./_components/accountForm";
 import useAccountMutations from "./_components/useAccountMutations";
 import useAccounts from "./_components/useAccounts";
 import useCompanies from "./_components/useCompanies";
+import useClientAsking from "./_components/useClientAsking";
 import { useTypeCounts } from "./_components/ClientTabs";
 
 // Toast texts shown after a modal finishes; each closes the modal and reloads the list.
-function useCompletions(terms, finish) {
+// A sent request says who answers it; picking an existing client searches the list for it.
+function useCompletions(terms, finish, extra) {
   return {
+    onAsked: () => finish(`Sent to ${extra.approver} for approval.`),
+    onOpenExisting: (candidate) => {
+      extra.setModal(null);
+      extra.setSearch(candidate.name);
+    },
     onFormSaved: (edited) => finish(
       `${terms.singular} ${edited ? "updated" : "created"} successfully.`,
     ),
@@ -44,6 +51,19 @@ function useClientType() {
   const type = types.find((x) => x.id === chosen) ?? types[0] ?? null;
   return {
     setup, types, type, setChosen,
+  };
+}
+
+// What a row's buttons open; extra: { onToggle, onDelete, ask }.
+function rowHandlers(setModal, extra) {
+  const open = (type) => (account) => setModal({ type, account });
+  return {
+    onView: open("view"),
+    onEdit: open("form"),
+    onAssign: open("assign"),
+    onAskChange: open("askChange"),
+    onAskRemove: open("askRemove"),
+    ...extra,
   };
 }
 
@@ -71,18 +91,15 @@ function useAccountsPage(companyId) {
   const companies = useCompanies(user?.roleCode === "SUPER_ADMIN");
   const [modal, setModal] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const ask = useClientAsking(user, list.version);
   const completions = useCompletions(terms, (message) => {
     setModal(null);
     showToast(message, "success");
     reload();
+  }, { approver: ask.approver, setModal, setSearch: list.setSearch });
+  const handlers = rowHandlers(setModal, {
+    onToggle: mutations.toggleActive, onDelete: setDeleteTarget, ask,
   });
-  const handlers = {
-    onView: (account) => setModal({ type: "view", account }),
-    onEdit: (account) => setModal({ type: "form", account }),
-    onAssign: (account) => setModal({ type: "assign", account }),
-    onToggle: mutations.toggleActive,
-    onDelete: setDeleteTarget,
-  };
   return {
     clientType,
     toasts,
@@ -97,6 +114,7 @@ function useAccountsPage(companyId) {
     setDeleteTarget,
     completions,
     handlers,
+    ask,
   };
 }
 
@@ -132,6 +150,8 @@ function PageHead({ page, canManage }) {
       onImport={() => setModal({ type: "import" })}
       onAdd={() => setModal({ type: "form", account: null, typeId: clientType.type?.id })}
       onTransfer={() => setModal({ type: "transfer" })}
+      ask={page.ask}
+      onAskAdd={() => setModal({ type: "askAdd", typeId: clientType.type?.id })}
     />
   );
 }
@@ -177,6 +197,7 @@ function ClientsWorkspace({ companyId, chooser }) {
           canManage={canManage}
           completions={page.completions}
           clientTypes={clientType.types}
+          ask={page.ask}
         />
       </div>
     </div>

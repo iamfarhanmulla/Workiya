@@ -12,6 +12,7 @@ const DEFAULT_ACTIONS = Object.freeze({
     DAILY_REPORTS: ["VIEW", "ADD", "EDIT", "APPROVE"],
     ATTENDANCE: ["VIEW"],
     TOUR_PROGRAMS: ["VIEW", "ADD", "EDIT", "APPROVE"],
+    CLIENT_CHANGES: ["VIEW", "ADD", "APPROVE"],
   }),
   EMPLOYEE: Object.freeze({
     CLIENTS: ["VIEW"],
@@ -23,6 +24,7 @@ const DEFAULT_ACTIONS = Object.freeze({
     DAILY_REPORTS: ["VIEW", "ADD", "EDIT"],
     ATTENDANCE: ["VIEW"],
     TOUR_PROGRAMS: ["VIEW", "ADD", "EDIT"],
+    CLIENT_CHANGES: ["VIEW", "ADD"],
   }),
 });
 

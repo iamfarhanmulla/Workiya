@@ -22,7 +22,8 @@ const HISTORY_EVENTS = Object.freeze([
 const HISTORY_PAGE = 15;
 
 const invalid = (message) => new AppError(400, ERROR_CODES.VALIDATION_FAILED, message);
-const nameOf = (key) => MODULES.find((m) => m.key === key)?.name ?? key;
+const nameOf = (key) => PERMISSION_MODULES.find((m) => m.key === key)?.name
+  ?? MODULES.find((m) => m.key === key)?.name ?? key;
 const sameAccess = (a, b) => a.scope === b.scope
   && a.actions.length === b.actions.length && a.actions.every((x) => b.actions.includes(x));
 
@@ -53,7 +54,7 @@ function gridRow(module, role, access, enabledModules) {
     scope: module.scopes ? current.scope : null,
     scopeChoices: scopes,
     available: !module.scopes || scopes.length > 0,
-    moduleEnabled: enabledModules.includes(module.key),
+    moduleEnabled: enabledModules.includes(module.module || module.key),
     changed: !sameAccess(current, defaults),
     defaults: { actions: defaults.actions, scope: module.scopes ? defaults.scope : null },
   };

@@ -183,7 +183,7 @@ describe("account.service typeCounts", () => {
     });
     expect(accountRepository.typeCounts).toHaveBeenCalledWith({
       user: USERS.employee, companyId: null, assignedUserId: USERS.employee.id,
-    });
+    }, {});
   });
 
   it("refuses another company for a non-super-admin", async () => {

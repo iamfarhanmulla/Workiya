@@ -2,6 +2,8 @@
 
 import Icon from "@/components/Icon";
 import { useTerminology } from "@/hooks/useTerminology";
+import { ListStatusPill } from "@/components/clientChanges/RequestBits";
+import { listStatusPill } from "@/lib/clientChanges";
 import AccountActions from "./AccountActions";
 import { NameCell, RepChips } from "./AccountBits";
 import { typeLook } from "./clientTypeLook";
@@ -39,8 +41,10 @@ function Row({
   account, singular, fields, look, canManage, handlers,
 }) {
   const place = [account.areaName, account.branchName].filter(Boolean).join(" · ");
+  const showStatus = Boolean(handlers.ask?.showStatus);
+  const waiting = showStatus && listStatusPill(account);
   return (
-    <tr>
+    <tr className={waiting ? "wk-cc-pending" : undefined}>
       <td>
         <NameCell name={account.name} meta={metaLine(account, fields) || singular} look={look} />
       </td>
@@ -49,6 +53,7 @@ function Row({
       <td><RepChips account={account} /></td>
       <td>{account.phoneNumber || "—"}</td>
       <td><Location account={account} /></td>
+      {showStatus && <td><ListStatusPill account={account} /></td>}
       <td className="col-actions">
         <AccountActions account={account} canManage={canManage} handlers={handlers} />
       </td>
@@ -63,8 +68,9 @@ export default function ClientTable({
   items, singular, fields, look = typeLook([], null), canManage, handlers,
 }) {
   const { t } = useTerminology();
+  const asks = Boolean(handlers.ask?.edit || handlers.ask?.remove) && !canManage;
   return (
-    <div className="wk-table-wrap">
+    <div className={`wk-table-wrap${asks ? " wk-cc-menu-wrap" : ""}`}>
       <table className="wk-table">
         <thead>
           <tr>
@@ -74,6 +80,7 @@ export default function ClientTable({
             <th scope="col">Covered by</th>
             <th scope="col">Phone</th>
             <th scope="col">Location</th>
+            {handlers.ask?.showStatus && <th scope="col">Status</th>}
             <th scope="col" className="col-actions"><span className="wk-sr">Actions</span></th>
           </tr>
         </thead>

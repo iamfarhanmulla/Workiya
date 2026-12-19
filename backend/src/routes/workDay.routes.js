@@ -9,6 +9,8 @@ const controller = require("../controllers/workDay.controller");
 const attendance = require("../controllers/attendance.controller");
 const { idParams } = require("../validators/activity.schemas");
 const schemas = require("../validators/workDay.schemas");
+const clientChanges = require("../controllers/clientChange.controller");
+const { visitBody } = require("../validators/clientChange.schemas");
 
 const daily = (action) => requirePermission("DAILY_REPORTS", action);
 const withId = validate(idParams, "params");
@@ -29,6 +31,8 @@ dayRouter.get(
 );
 dayRouter.get("/", daily("VIEW"), validate(schemas.listDaysQuery, "query"), controller.listDays);
 dayRouter.post("/start", daily("ADD"), validate(schemas.startDayBody), controller.startDay);
+// "Add a visit" during the day: one of the person's own clients, or one waiting for approval.
+dayRouter.post("/visits", daily("ADD"), validate(visitBody), clientChanges.addVisit);
 dayRouter.post(
   "/approve",
   daily("APPROVE"),

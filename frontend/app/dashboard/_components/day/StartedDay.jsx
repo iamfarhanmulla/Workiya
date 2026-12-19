@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Icon from "@/components/Icon";
 import { fmtMinutes, fmtTime } from "@/lib/workDays";
+import AddVisit from "./AddVisit";
 import ProgressRing from "./ProgressRing";
 import useNow from "./useNow";
 import { dayKind, minutesSince } from "./dayCardModel";
@@ -66,6 +67,11 @@ export default function StartedDay({ day, labels }) {
         </Link>
       </div>
       <Progress day={day} labels={labels} />
+      {dayKind(day.dayType) === "FIELD" && (
+        <div className="wk-rd-addvisit">
+          <AddVisit />
+        </div>
+      )}
       {day.companions?.length > 0 && (
         <p className="wk-rd-muted">
           {`Working with ${day.companions.map((p) => p.name).join(", ")}`}

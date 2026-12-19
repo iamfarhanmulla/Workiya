@@ -87,6 +87,9 @@ export function buildNav(t, roleCode, features = {}, modules = null, can = null)
   // A Manager reads territory in forms; the page is in their menu only when they may change it.
   const managesTerritory = allowed("TERRITORY", "ADD") || allowed("TERRITORY", "EDIT");
   const clients = sees("CLIENTS") ? [accounts] : [];
+  // Client changes: for people who decide requests to add, change or remove clients.
+  const changes = allowed("CLIENT_CHANGES", "APPROVE")
+    ? [{ label: `${t("account.singular")} changes`, href: "/dashboard/client-changes" }] : [];
   const visits = sees("VISITS") ? [activities] : [];
   // Daily reports: an employee sees their own; managers and admins also see their team today.
   const days = has("DAILY_REPORTS") && sees("DAILY_REPORTS");
@@ -100,14 +103,15 @@ export function buildNav(t, roleCode, features = {}, modules = null, can = null)
   switch (roleCode) {
     case "SUPER_ADMIN":
       // The WorKiya admin works on any company, so the company pages are always there.
-      return [dashboard, COMPANIES, people({ teamLevels: true }), accounts,
+      return [dashboard, COMPANIES, people({ teamLevels: true }), accounts, ...changes,
         { label: "Territory", href: "/dashboard/territory" }, activities, ...teamDays,
         ...teamPlans, ...time, ...reports];
     case "ADMIN":
-      return [dashboard, people(features), accounts, ...territory, activities, ...teamDays,
-        ...teamPlans, ...time, ...reports];
+      return [dashboard, people(features), accounts, ...changes, ...territory, activities,
+        ...teamDays, ...teamPlans, ...time, ...reports];
     case "MANAGER":
       return [dashboard, ...(sees("PEOPLE") ? [managerTeam(features)] : []), ...clients,
+        ...(clients.length ? changes : []),
         ...(managesTerritory ? territory : []), ...visits, ...teamDays,
         // A Manager who reviews reaches their own plan from the team page.
         ...(teamPlans.length ? teamPlans : myPlan), ...time, ...reports];

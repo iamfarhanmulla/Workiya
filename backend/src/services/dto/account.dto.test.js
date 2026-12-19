@@ -43,6 +43,8 @@ describe("account.dto", () => {
       branchId: null,
       branchName: null,
       isActive: true,
+      listStatus: "LISTED",
+      pendingRequest: null,
       createdAtUtc: "2026-10-21T10:00:00.000Z",
       updatedAtUtc: null,
       assignedUsers: [{ userId: 30, displayName: "Rep", visitsPerMonth: 3 }],

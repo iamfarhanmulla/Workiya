@@ -23,6 +23,11 @@ function toAssignmentDto(row) {
   return { ...toAssignedUserDto(row), roleCode: row.role_code || null };
 }
 
+// The waiting client change request of a client: { id, type } | null.
+function toPendingRequest(value) {
+  return value && value.id ? { id: value.id, type: value.type } : null;
+}
+
 // The API keeps its createdAtUtc / updatedAtUtc names; the columns are created_at / updated_at.
 function toAccountDto(row, assignmentRows = []) {
   return {
@@ -49,6 +54,8 @@ function toAccountDto(row, assignmentRows = []) {
     branchId: row.branch_id ?? null,
     branchName: row.branch_name ?? null,
     isActive: Boolean(row.is_active),
+    listStatus: row.list_status ?? "LISTED",
+    pendingRequest: toPendingRequest(row.pending_request),
     createdAtUtc: toIso(row.created_at),
     updatedAtUtc: toIso(row.updated_at),
     assignedUsers: assignmentRows.map(toAssignedUserDto),

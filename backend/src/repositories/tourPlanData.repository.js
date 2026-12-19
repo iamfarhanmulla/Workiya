@@ -7,7 +7,7 @@ const { userNameSql } = require("./activity.repository");
 
 const ASSIGNED = `account_assignments aa
   JOIN accounts a ON a.company_id = aa.company_id AND a.id = aa.account_id
-    AND a.is_active AND NOT a.is_deleted`;
+    AND a.is_active AND NOT a.is_deleted AND a.list_status = 'LISTED'`;
 
 // The people's clients (active assignments on active clients; assigned = true, needed = own
 // target else the category's) plus clients still on their plan days but no longer theirs
@@ -53,7 +53,7 @@ async function areaCentres(companyId, areaIds) {
       avg(a.longitude)::float8 AS longitude
     FROM areas ar
     LEFT JOIN accounts a ON a.company_id = ar.company_id AND a.area_id = ar.id
-      AND a.is_active AND NOT a.is_deleted AND a.latitude IS NOT NULL
+      AND a.is_active AND NOT a.is_deleted AND a.list_status = 'LISTED' AND a.latitude IS NOT NULL
       AND a.longitude IS NOT NULL
     WHERE ar.company_id = @companyId AND ar.id = ANY(@areaIds::int[]) AND NOT ar.is_deleted
     GROUP BY ar.id, ar.name

@@ -35,6 +35,8 @@ const BASE = [
   affected(2), // plan days deleted
   affected(1), // plans deleted
   affected(1), // plan rules the seeder wrote
+  affected(5), // client change requests
+  affected(0), // decider pointers on real client change requests cleared
   rows({ id: 31 }, { id: 32 }, { id: 33 }), // their visits
   affected(2), // reports deleted
   affected(0), // reviewer pointers cleared
@@ -68,7 +70,7 @@ describe("removeDemoData", () => {
 
     // Assert
     expect(result).toEqual({
-      users: 2, clients: 1, visits: 3, reports: 2, workDays: 2, tourPrograms: 1,
+      users: 2, clients: 1, visits: 3, reports: 2, workDays: 2, tourPrograms: 1, clientChanges: 5,
     });
     const order = db.statements().map((call) => call.text.match(/^\s*(DELETE FROM|UPDATE) (\w+)/))
       .filter(Boolean).map((m) => `${m[1].split(" ")[0]} ${m[2]}`);
@@ -80,6 +82,7 @@ describe("removeDemoData", () => {
       "DELETE tour_program_day_clients", "UPDATE tour_program_change_requests",
       "UPDATE tour_program_events", "UPDATE tour_program_days", "UPDATE tour_programs",
       "DELETE tour_program_days", "DELETE tour_programs", "DELETE tour_program_rules",
+      "DELETE client_change_requests", "UPDATE client_change_requests",
       "DELETE submissions", "UPDATE submissions", "DELETE activities",
       "DELETE account_assignments", "DELETE area_assignments", "DELETE accounts",
       "UPDATE users", "DELETE refresh_tokens", "DELETE password_reset_codes",
@@ -124,7 +127,7 @@ describe("removeDemoData", () => {
 
     // Assert
     expect(result).toEqual({
-      users: 0, clients: 0, visits: 0, reports: 0, workDays: 0, tourPrograms: 0,
+      users: 0, clients: 0, visits: 0, reports: 0, workDays: 0, tourPrograms: 0, clientChanges: 0,
     });
   });
 });

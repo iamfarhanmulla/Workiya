@@ -11,6 +11,7 @@ import ActivityToolbar from "./_components/ActivityToolbar";
 import ActivityContent from "./_components/ActivityContent";
 import ActivityModals from "./_components/ActivityModals";
 import useActivityActions from "./_components/useActivityActions";
+import useOpenFromUrl from "./_components/useOpenFromUrl";
 import { useActivities, usePickers } from "./_components/useActivitiesData";
 
 const INITIAL_FILTERS = { search: "", status: "all", priority: "all" };
@@ -41,6 +42,7 @@ export default function ActivitiesPage() {
   const data = useActivities(filters);
   const pickers = usePickers(isStaff);
   const actions = useActivityActions({ labels, showToast, reload: data.reload });
+  useOpenFromUrl(actions, user);
   const visible = data.items.filter(
     (a) => filters.priority === "all" || a.priority === filters.priority,
   );

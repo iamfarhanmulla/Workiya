@@ -3,6 +3,7 @@ const { authorize } = require("../middleware/authorize");
 const { validate } = require("../middleware/validate");
 const { requirePermission } = require("../middleware/requirePermission");
 const { requireModule } = require("../middleware/requireModule");
+const { requireDirectClientEdit: direct } = require("../middleware/requireDirectClientEdit");
 const { ROLES } = require("../constants/roles");
 const { MODULE_KEYS } = require("../constants/modules");
 const controller = require("../controllers/account.controller");
@@ -11,6 +12,7 @@ const schemas = require("../validators/account.schemas");
 const router = express.Router();
 
 // Role access: what a Manager / Employee may do with clients (services apply whose data).
+// direct: a Manager whose changes need approval sends a client change request instead.
 const view = requirePermission("CLIENTS", "VIEW");
 const add = requirePermission("CLIENTS", "ADD");
 const edit = requirePermission("CLIENTS", "EDIT");
@@ -41,7 +43,7 @@ router.get(
   validate(schemas.accountListQuerySchema, "query"),
   controller.typeCounts,
 );
-router.post("/", add, validate(schemas.accountCreateSchema), controller.create);
+router.post("/", add, direct, validate(schemas.accountCreateSchema), controller.create);
 
 // Static path first, so "assignments" is never read as an account id.
 router.post(
@@ -52,15 +54,23 @@ router.post(
 );
 
 router.get("/:id", view, idParams, controller.getById);
-router.put("/:id", edit, idParams, validate(schemas.accountUpdateSchema), controller.update);
+router.put(
+  "/:id",
+  edit,
+  direct,
+  idParams,
+  validate(schemas.accountUpdateSchema),
+  controller.update,
+);
 router.patch(
   "/:id/status",
   edit,
+  direct,
   idParams,
   validate(schemas.accountStatusSchema),
   controller.setStatus,
 );
-router.delete("/:id", remove, idParams, controller.remove);
+router.delete("/:id", remove, direct, idParams, controller.remove);
 
 router.get("/:id/assignments", edit, idParams, controller.listAssignments);
 router.put(

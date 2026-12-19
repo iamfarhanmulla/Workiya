@@ -1,4 +1,6 @@
-import { describeChange, differsFromDefault, roleLabel } from "./permissions";
+import {
+  describeChange, differsFromDefault, roleLabel, withNames,
+} from "./permissions";
 
 describe("permissions helpers", () => {
   it("knows when a row differs from its default", () => {
@@ -39,5 +41,25 @@ describe("permissions helpers", () => {
     // Act / Assert
     expect(roleLabel("ADMIN")).toBe("Company Admin");
     expect(roleLabel("OTHER")).toBe("OTHER");
+  });
+});
+
+describe("withNames", () => {
+  it("names Client changes and lets it follow the Clients module", () => {
+    // Arrange
+    const grid = {
+      role: "EMPLOYEE",
+      modules: [
+        { key: "CLIENTS", name: "Clients", moduleEnabled: true },
+        { key: "CLIENT_CHANGES", name: "CLIENT_CHANGES", moduleEnabled: false },
+      ],
+    };
+    // Act
+    const named = withNames(grid);
+    // Assert
+    expect(named.modules[1]).toEqual({
+      key: "CLIENT_CHANGES", name: "Client changes", moduleEnabled: true,
+    });
+    expect(named.modules[0]).toBe(grid.modules[0]);
   });
 });

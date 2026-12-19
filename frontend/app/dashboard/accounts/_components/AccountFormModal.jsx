@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api, getErrorMessage } from "@/lib/apiClient";
+import { NEEDS_APPROVAL } from "@/lib/clientChanges";
 import CustomFieldInputs from "@/components/CustomFieldInputs";
 import { useCustomFields } from "@/hooks/useCustomFields";
 import { useCompanyScope } from "@/hooks/companyScope";
@@ -35,8 +36,9 @@ function CompanySelect({ companies, value, onChange }) {
 }
 
 // scopeId: the company a SUPER_ADMIN is working in; a new client goes there.
+// onNeedsApproval(form): the Manager may not change clients directly (409); null: show the error.
 function useAccountForm({
-  account, isSuperAdmin, onSaved, defaultTypeId, scopeId,
+  account, isSuperAdmin, onSaved, defaultTypeId, scopeId, onNeedsApproval,
 }) {
   const [form, setForm] = useState(account ? toForm(account) : {
     ...BLANK_FORM,
@@ -60,6 +62,9 @@ function useAccountForm({
       else await api.post("/accounts", body);
       return onSaved(Boolean(account));
     } catch (err) {
+      if (onNeedsApproval && err?.response?.data?.errorCode === NEEDS_APPROVAL) {
+        return setError({ needsApproval: true, message: getErrorMessage(err, "") });
+      }
       return setError(getErrorMessage(err, "Save failed."));
     } finally {
       setSaving(false);
@@ -72,14 +77,26 @@ function useAccountForm({
 }
 
 // Add/edit modal. account = null for a new record.
+// The 409 offer: send the same details as a request instead.
+function ApprovalOffer({ message, onSend }) {
+  return (
+    <div className="wk-cc-note" role="alert">
+      <span>{message || "Your client changes need approval."}</span>
+      <button type="button" className="wk-btn wk-btn--primary wk-btn--sm" onClick={onSend}>
+        Send as a request
+      </button>
+    </div>
+  );
+}
+
 export default function AccountFormModal({
-  account, singular, companies, isSuperAdmin, onClose, onSaved, defaultTypeId,
+  account, singular, companies, isSuperAdmin, onClose, onSaved, defaultTypeId, onNeedsApproval,
 }) {
   const scopeId = useCompanyScope();
   const {
     form, fields, setField, save, saving, error,
   } = useAccountForm({
-    account, isSuperAdmin, onSaved, defaultTypeId, scopeId,
+    account, isSuperAdmin, onSaved, defaultTypeId, scopeId, onNeedsApproval,
   });
   const footer = (
     <ModalFooter onCancel={onClose} onSubmit={save} busy={saving} label={`Save ${singular}`} />
@@ -105,7 +122,9 @@ export default function AccountFormModal({
         onChange={(next) => setField("extraFields", next)}
         idPrefix={`${ID_PREFIX}-extra`}
       />
-      <ErrorText message={error} />
+      {error?.needsApproval
+        ? <ApprovalOffer message={error.message} onSend={() => onNeedsApproval(form)} />
+        : <ErrorText message={error} />}
     </Modal>
   );
 }

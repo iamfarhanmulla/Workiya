@@ -66,8 +66,10 @@ describe("workDayRead.service getDetail", () => {
         activityId: 11,
         time: "2026-12-17T05:00:00.000Z",
         client: {
-          id: 3, name: "Alpha Store", typeName: "Shop", category: "A",
+          id: 3, name: "Alpha Store", typeName: "Shop", category: "A", listStatus: null,
         },
+        clientPending: false,
+        clientRejected: false,
         area: "Andheri",
         checkIn: { latitude: 19.1, longitude: 72.9 },
         minutes: 25,
@@ -85,8 +87,10 @@ describe("workDayRead.service getDetail", () => {
         activityId: 12,
         time: null,
         client: {
-          id: null, name: "Beta", typeName: null, category: null,
+          id: null, name: "Beta", typeName: null, category: null, listStatus: null,
         },
+        clientPending: false,
+        clientRejected: false,
         area: null,
         checkIn: null,
         minutes: null,

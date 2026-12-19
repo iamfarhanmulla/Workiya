@@ -1,9 +1,13 @@
 "use client";
 
 import { useTerminology } from "@/hooks/useTerminology";
+import { ListStatusPill } from "@/components/clientChanges/RequestBits";
+import { listStatusPill } from "@/lib/clientChanges";
 import AccountActions from "./AccountActions";
 import { AccountState, NameCell, RepChips } from "./AccountBits";
 import { formatLocation } from "./accountForm";
+
+const rowClass = (account) => (listStatusPill(account) ? "wk-cc-pending" : undefined);
 
 // The list view for companies without client types. look: { icon, tone } for the name tiles.
 export default function AccountTable({
@@ -11,7 +15,7 @@ export default function AccountTable({
 }) {
   const { t } = useTerminology();
   return (
-    <div className="wk-table-wrap">
+    <div className={`wk-table-wrap${handlers.ask?.asking ? " wk-cc-menu-wrap" : ""}`}>
       <table className="wk-table">
         <thead>
           <tr>
@@ -25,12 +29,16 @@ export default function AccountTable({
         </thead>
         <tbody>
           {items.map((account) => (
-            <tr key={account.id}>
+            <tr key={account.id} className={rowClass(account)}>
               <td><NameCell name={account.name} meta={account.email} look={look} /></td>
               <td>{formatLocation(account, ["city", "country"]) || "—"}</td>
               <td>{account.phoneNumber || "—"}</td>
               <td><RepChips account={account} /></td>
-              <td><AccountState isActive={account.isActive} /></td>
+              <td>
+                {listStatusPill(account)
+                  ? <ListStatusPill account={account} />
+                  : <AccountState isActive={account.isActive} />}
+              </td>
               <td className="col-actions">
                 <AccountActions account={account} canManage={canManage} handlers={handlers} />
               </td>

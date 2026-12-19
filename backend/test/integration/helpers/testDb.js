@@ -6,6 +6,8 @@ const SCHEMA_PATTERN = /^it_\d+_\d+$/;
 // so tests must filter it by their own entity ids instead of clearing it.
 const DATA_TABLES = Object.freeze([
   "announcement_dismissals", "announcements_history", "announcements",
+  "client_change_requests_history", "client_change_requests", "client_change_rules_history",
+  "client_change_rules",
   "tour_program_events", "tour_program_change_requests_history",
   "tour_program_change_requests", "tour_program_comments", "tour_program_day_clients",
   "tour_program_day_areas", "tour_program_days_history", "tour_program_days",
