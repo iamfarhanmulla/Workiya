@@ -236,7 +236,7 @@ describe("AccountsPage", () => {
     ));
   });
 
-  it("gives an EMPLOYEE a read-only page", async () => {
+  it("gives an EMPLOYEE no direct changes, only requests", async () => {
     // Arrange
     useCurrentUser.mockReturnValue({ id: 11, roleCode: "EMPLOYEE" });
     mockGets();
@@ -245,7 +245,9 @@ describe("AccountsPage", () => {
     // Act
     render(<AccountsPage />);
     await screen.findByText("Dr Meera Shah");
-    await user.click(screen.getByRole("button", { name: "View" }));
+    await user.click(screen.getByRole("button", { name: "More for Dr Meera Shah" }));
+    expect(screen.getByRole("button", { name: /Ask to change/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Open" }));
 
     // Assert
     expect(screen.queryByRole("button", { name: /Add Doctor/ })).not.toBeInTheDocument();

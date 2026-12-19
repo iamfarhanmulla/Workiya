@@ -7,6 +7,9 @@ import {
 import DayCard from "./DayCard";
 import { setDayFlash } from "./dayFlash";
 
+// "Add a visit" has its own tests (AddVisitSheet.test.jsx).
+jest.mock("./AddVisit", () => () => <button type="button">Add a visit</button>);
+
 jest.mock("@/lib/workDays", () => ({
   ...jest.requireActual("@/lib/workDays"),
   getToday: jest.fn(),

@@ -23,6 +23,12 @@ function NavLink({
       >
         <Icon name={metaFor(entry).icon} size={20} />
         <span className="wk-side-label">{entry.label}</span>
+        {entry.badge > 0 && (
+          <span className="wk-side-badge">
+            {entry.badge}
+            <span className="wk-sr"> waiting</span>
+          </span>
+        )}
       </Link>
     </li>
   );

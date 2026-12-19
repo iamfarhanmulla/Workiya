@@ -35,6 +35,7 @@ import {
   IconArrowsExchange, IconBulb, IconChartDonut, IconEraser, IconFilePencil, IconFilePlus,
   IconList, IconMessageCircle, IconUserExclamation, IconWand,
   IconBell, IconCalendarWeek, IconRouteOff,
+  IconDots, IconGitPullRequest, IconUserMinus, IconUserSearch,
 } from "@tabler/icons-react";
 
 // Icon names used across the app -> Tabler icons. Keys are the Material Symbols names the
@@ -224,6 +225,12 @@ export const ICONS = {
   edit_calendar: IconCalendarWeek,
   notifications: IconBell,
   "route-off": IconRouteOff,
+
+  // Client changes with approval
+  more_horiz: IconDots,
+  person_remove: IconUserMinus,
+  person_search: IconUserSearch,
+  "git-pull-request": IconGitPullRequest,
 
   // v2 shell names
   "arrow-up-right": IconArrowUpRight,

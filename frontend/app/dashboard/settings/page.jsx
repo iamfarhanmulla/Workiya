@@ -25,6 +25,7 @@ export default function SettingsPage() {
     dayRules: hasModule("DAILY_REPORTS"),
     tourRules: hasModule("TOUR_PROGRAMS"),
     tourLabel: tourWords(t).plural,
+    changesLabel: `${t("account.singular")} changes`,
   });
 
   return (

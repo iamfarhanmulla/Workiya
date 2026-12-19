@@ -29,6 +29,7 @@ import "./styles/pages-daily.css";
 import "./styles/day-rep.css";
 import "./styles/pages-tour.css";
 import "./styles/pages-tour-review.css";
+import "./styles/pages-client-changes.css";
 import ReduxProvider from "@/components/ReduxProvider";
 import EARLY_SCRIPT from "@/lib/earlyScript";
 

@@ -12,9 +12,9 @@ describe("buildNav", () => {
 
     // Assert
     expect(labels(nav)).toEqual([
-      "Dashboard", "Companies", "People", "T:account.plural", "Territory",
-      "T:activity.plural", "Team today", "T:dailyReport.plural", "T:tourProgram.plural",
-      "Attendance", "Reports",
+      "Dashboard", "Companies", "People", "T:account.plural", "T:account.singular changes",
+      "Territory", "T:activity.plural", "Team today", "T:dailyReport.plural",
+      "T:tourProgram.plural", "Attendance", "Reports",
     ]);
     expect(nav.find((e) => e.label === "People").items.map((i) => i.href)).toEqual([
       "/dashboard/users", "/dashboard/managers", "/dashboard/employees", "/dashboard/team",
@@ -59,8 +59,9 @@ describe("buildNav", () => {
 
     // Assert
     expect(labels(nav)).toEqual([
-      "Dashboard", "People", "T:account.plural", "Territory", "T:activity.plural",
-      "Team today", "T:dailyReport.plural", "T:tourProgram.plural", "Attendance", "Reports",
+      "Dashboard", "People", "T:account.plural", "T:account.singular changes", "Territory",
+      "T:activity.plural", "Team today", "T:dailyReport.plural", "T:tourProgram.plural",
+      "Attendance", "Reports",
     ]);
     expect(nav.find((e) => e.label === "Territory").href).toBe("/dashboard/territory");
     expect(nav.find((e) => e.label === "People").items.at(-1))
@@ -116,7 +117,24 @@ describe("buildNav", () => {
     const nav = buildNav(t, "MANAGER", {}, ["PEOPLE", "CLIENTS", "VISITS"]);
 
     // Assert
-    expect(labels(nav)).toEqual(["Dashboard", "Team", "T:account.plural", "T:activity.plural"]);
+    expect(labels(nav)).toEqual([
+      "Dashboard", "Team", "T:account.plural", "T:account.singular changes", "T:activity.plural",
+    ]);
+  });
+
+  it("shows Client changes only to people who may decide them", () => {
+    // Arrange
+    const decides = (key, action) => key === "CLIENTS"
+      || (key === "CLIENT_CHANGES" && action === "APPROVE");
+
+    // Act
+    const manager = buildNav(t, "MANAGER", {}, null, decides);
+    const employee = buildNav(t, "EMPLOYEE", {}, null, (key) => key.startsWith("CLIENT"));
+
+    // Assert
+    expect(manager.find((e) => e.href === "/dashboard/client-changes")?.label)
+      .toBe("T:account.singular changes");
+    expect(employee.some((e) => e.href === "/dashboard/client-changes")).toBe(false);
   });
 
   it("lists only the Attendance pages the company has", () => {

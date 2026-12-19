@@ -18,6 +18,7 @@ const BY_HREF = {
   "/dashboard": { icon: "dashboard", section: "dashboards" },
   "/dashboard/employees": { icon: "groups", section: "people" },
   "/dashboard/accounts": { icon: "storefront", section: "field" },
+  "/dashboard/client-changes": { icon: "git-pull-request", section: "field" },
   "/dashboard/territory": { icon: "map", section: "field" },
   "/dashboard/activities": { icon: "map-pin-check", section: "field" },
   "/dashboard/team-today": { icon: "how_to_reg", section: "field" },

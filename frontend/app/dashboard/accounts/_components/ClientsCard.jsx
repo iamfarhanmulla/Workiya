@@ -22,6 +22,24 @@ function CardHead({ terms, canManage, children }) {
   );
 }
 
+// "Waiting for approval": only the clients the person asked to add that are still waiting.
+function WaitingChip({ list, count }) {
+  const on = list.filters.listStatus === "PENDING";
+  return (
+    <div className="wk-filter-chips" role="group" aria-label="Approval">
+      <button
+        type="button"
+        className="wk-filter-chip"
+        aria-pressed={on}
+        onClick={() => list.setFilter("listStatus", on ? "" : "PENDING")}
+      >
+        Waiting for approval
+        <span className="wk-filter-chip-count">{count}</span>
+      </button>
+    </div>
+  );
+}
+
 // The list card (prototype #ca-clients): search and layout in the header, one tab per client
 // type with its count, the type's filters, then the grid or table and the pager.
 // page: useAccountsPage(); counts: clients per type id (useTypeCounts).
@@ -45,6 +63,9 @@ export default function ClientsCard({
         <ClientTabs types={types} selectedId={type?.id} counts={counts} onSelect={selectType} />
       )}
       <div {...panel}>
+        {page.handlers.ask?.showStatus && (
+          <WaitingChip list={list} count={page.handlers.ask.waitingClients} />
+        )}
         {typeFields && (
           <ClientFilters
             list={list}

@@ -29,19 +29,37 @@ const MODULE_NAMES = Object.freeze({
   DAILY_REPORTS: "Daily reports",
   ATTENDANCE: "Attendance",
   TOUR_PROGRAMS: "Monthly plans",
+  CLIENT_CHANGES: "Client changes",
 });
+
+// Access rows that are not a product module of their own follow the module they belong to
+// (the API names them by key and reports them as off).
+const FOLLOWS = Object.freeze({ CLIENT_CHANGES: "CLIENTS" });
+
+export function withNames(grid) {
+  if (!grid?.modules) return grid;
+  const byKey = Object.fromEntries(grid.modules.map((m) => [m.key, m]));
+  return {
+    ...grid,
+    modules: grid.modules.map((m) => {
+      const row = m.name === m.key && MODULE_NAMES[m.key] ? { ...m, name: MODULE_NAMES[m.key] } : m;
+      const parent = byKey[FOLLOWS[m.key]];
+      return parent ? { ...row, moduleEnabled: parent.moduleEnabled } : row;
+    }),
+  };
+}
 
 const base = (companyId) => `/companies/${companyId}/permissions`;
 
-export const getGrid = async (companyId, role) => unwrap(
+export const getGrid = async (companyId, role) => withNames(unwrap(
   await api.get(base(companyId), { params: { role } }),
-);
-export const saveGrid = async (companyId, role, modules) => unwrap(
+));
+export const saveGrid = async (companyId, role, modules) => withNames(unwrap(
   await api.put(base(companyId), { role, modules }),
-);
-export const resetGrid = async (companyId, role) => unwrap(
+));
+export const resetGrid = async (companyId, role) => withNames(unwrap(
   await api.post(`${base(companyId)}/reset`, { role }),
-);
+));
 export const copyAccess = async (companyId, fromCompanyId) => unwrap(
   await api.post(`${base(companyId)}/copy`, { fromCompanyId }),
 );

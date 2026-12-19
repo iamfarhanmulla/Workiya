@@ -1,0 +1,101 @@
+/* ==========================================================================
+   WorKiya UI v2: client changes with approval (prototype D1, md-* classes).
+   The ask drawers reuse the Plan a day drawer (.wk-tp-drawer*).
+   ========================================================================== */
+
+/* ---- Request type tag and the "what" line --------------------------------- */
+.wk-cc-req { display: inline-flex; align-items: center; gap: 8px; font-weight: var(--weight-semibold); font-size: 13px; white-space: nowrap; }
+.wk-cc-req .wk-tile { width: 28px; height: 28px; border-radius: 8px; }
+.wk-cc-what { font-size: 13px; line-height: 1.4; white-space: normal; }
+.wk-cc-what s { color: var(--color-text-muted); }
+.wk-cc-what svg.wk-icon { color: var(--color-text-muted); vertical-align: -2px; margin: 0 3px; }
+.wk-cc-dupflag { display: inline-flex; gap: 6px; align-items: flex-start; font-size: 12.5px; line-height: 1.35; color: var(--color-warning-fg); background: var(--color-warning-bg); border-radius: 8px; padding: 5px 8px; max-width: 200px; white-space: normal; }
+.wk-cc-oldest { color: var(--color-danger-fg); font-weight: var(--weight-semibold); }
+.wk-cc-answer { white-space: normal; max-width: 300px; margin-top: 4px; font-size: 12.5px; color: var(--color-text-secondary); }
+.wk-cc-answer q { font-style: italic; }
+.wk-cc-table td { vertical-align: middle; }
+
+/* ---- Clients list: waiting rows and the row menu ------------------------- */
+.wk-cc-pending td { background: color-mix(in srgb, var(--color-warning-bg) 35%, transparent); }
+.wk-cc-menu-wrap { overflow: visible; }
+.wk-cc-menu .wk-menu-item small { display: block; color: var(--color-text-muted); font-size: 11.5px; }
+.wk-cc-menu .wk-menu-item.is-danger { color: var(--color-danger-fg); }
+.wk-cc-menu .wk-menu-item:disabled { opacity: 0.5; cursor: not-allowed; }
+.wk-cc-menu hr { border: 0; border-top: 1px solid var(--color-divider); margin: 4px 0; }
+.wk-cc-tag { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font-size: 11px; font-weight: var(--weight-semibold); padding: 2px 7px; border-radius: 999px; background: var(--color-warning-bg); color: var(--color-warning-fg); white-space: nowrap; vertical-align: 1px; }
+.wk-cc-tag--bad { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+/* ---- Ask forms ----------------------------------------------------------- */
+.wk-cc-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+.wk-cc-form .is-full { grid-column: 1 / -1; }
+.wk-cc-form .wk-field { margin: 0; }
+.wk-cc-chg { border-color: var(--accent-text) !important; background: var(--accent-soft) !important; }
+.wk-cc-was { font-size: 12px; color: var(--color-text-muted); margin-top: 4px; }
+.wk-cc-was b { color: var(--color-text-secondary); font-weight: var(--weight-semibold); }
+.wk-cc-dup { border: 1px solid var(--color-warning-fg); background: var(--color-warning-bg); border-radius: 12px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; }
+.wk-cc-dup > svg.wk-icon { color: var(--color-warning-fg); margin-top: 1px; flex: none; }
+.wk-cc-dup-main { flex: 1; min-width: 0; font-size: 13px; line-height: 1.45; }
+.wk-cc-dup-main ul { margin: 4px 0 0; padding-left: 18px; }
+.wk-cc-dup-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.wk-cc-note { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--color-text-secondary); background: var(--color-surface-2); border-radius: 10px; padding: 10px 12px; line-height: 1.45; }
+.wk-cc-note svg.wk-icon { margin-top: 1px; color: var(--color-text-muted); flex: none; }
+.wk-cc-reasons { display: flex; flex-wrap: wrap; gap: 8px; }
+.wk-cc-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 13px; cursor: pointer; }
+.wk-cc-chip[aria-pressed="true"] { border-color: var(--accent-text); background: var(--accent-soft); color: var(--accent-text); font-weight: var(--weight-semibold); }
+
+/* ---- Review drawers ------------------------------------------------------ */
+.wk-cc-cmp { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr); border: 1px solid var(--color-border); border-radius: 12px; overflow: hidden; font-size: 13px; }
+.wk-cc-cmp--pick { grid-template-columns: 36px 120px minmax(0, 1fr) minmax(0, 1fr); }
+.wk-cc-cmp > div { padding: 9px 12px; border-bottom: 1px solid var(--color-divider); min-width: 0; overflow-wrap: anywhere; }
+.wk-cc-cmp > .hd { background: var(--color-surface-2); font-weight: var(--weight-semibold); font-size: 12px; color: var(--color-text-secondary); }
+.wk-cc-cmp > .k { color: var(--color-text-muted); }
+.wk-cc-cmp > .same { background: color-mix(in srgb, var(--color-warning-bg) 60%, transparent); }
+.wk-cc-cmp > .new { background: var(--accent-soft); font-weight: var(--weight-semibold); }
+.wk-cc-cmp > .is-last { border-bottom: 0; }
+.wk-cc-choice { display: flex; flex-direction: column; gap: 8px; }
+.wk-cc-choice label { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--color-border); border-radius: 12px; padding: 11px 13px; cursor: pointer; font-size: 13.5px; }
+.wk-cc-choice label.is-on { border-color: var(--accent-text); background: var(--accent-soft); }
+.wk-cc-choice input { margin-top: 3px; accent-color: var(--accent-text); }
+.wk-cc-choice small { display: block; color: var(--color-text-muted); font-size: 12px; margin-top: 2px; }
+.wk-cc-reason { font-size: 13px; line-height: 1.5; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--color-surface-2); border-radius: 0 10px 10px 0; }
+.wk-cc-hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; color: var(--color-text-secondary); }
+.wk-cc-hist li { display: flex; gap: 8px; }
+.wk-cc-hist svg.wk-icon { margin-top: 1px; color: var(--color-text-muted); flex: none; }
+.wk-cc-fs { display: flex; flex-direction: column; gap: 8px; }
+.wk-cc-copy { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+
+/* ---- Settings: removal reasons -------------------------------------------- */
+.wk-cc-tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; }
+.wk-cc-reason-edit { display: flex; gap: 8px; align-items: center; }
+.wk-cc-reason-edit .wk-input { max-width: 220px; }
+
+/* ---- Add a visit (phone first) -------------------------------------------- */
+.wk-cc-results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wk-cc-result { display: flex; width: 100%; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); font: inherit; text-align: left; color: var(--color-text); cursor: pointer; }
+.wk-cc-result:hover { background: var(--color-surface-2); }
+.wk-cc-result small { display: block; color: var(--color-text-muted); font-size: 12px; }
+.wk-cc-result > svg.wk-icon:last-child { margin-left: auto; color: var(--color-text-muted); }
+.wk-cc-empty { text-align: center; padding: 18px 12px; border: 1px dashed var(--color-border-strong); border-radius: 14px; display: flex; flex-direction: column; gap: 8px; align-items: center; font-size: 13px; color: var(--color-text-secondary); }
+.wk-cc-empty b { color: var(--color-text); font-size: 14px; }
+.wk-cc-empty > svg.wk-icon { color: var(--color-text-muted); }
+
+@media (max-width: 720px) {
+  .wk-cc-form { grid-template-columns: 1fr; }
+  .wk-cc-cmp { grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1fr); }
+  .wk-cc-cmp--pick { grid-template-columns: 32px 80px minmax(0, 1fr) minmax(0, 1fr); }
+  .wk-cc-tags { justify-content: flex-start; }
+}
+.wk-cc-details { grid-template-columns: 120px minmax(0, 1fr); margin: 0; }
+.wk-cc-details > dt, .wk-cc-details > dd { margin: 0; padding: 9px 12px; border-bottom: 1px solid var(--color-divider); min-width: 0; overflow-wrap: anywhere; }
+.wk-cc-details > dt { color: var(--color-text-muted); }
+.wk-cc-details > .is-last { border-bottom: 0; }
+
+/* ---- Sidebar: waiting requests on "Client changes" ------------------------ */
+.wk-side-badge { margin-left: auto; min-width: 20px; padding: 2px 6px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; line-height: 1.3; text-align: center; }
+@media (min-width: 1024px) {
+  [data-sidebar="collapsed"] .wk-side-badge { display: none; }
+}
+.wk-rd-addvisit { display: flex; }
+@media (max-width: 480px) {
+  .wk-rd-addvisit .wk-btn { flex: 1; justify-content: center; }
+}

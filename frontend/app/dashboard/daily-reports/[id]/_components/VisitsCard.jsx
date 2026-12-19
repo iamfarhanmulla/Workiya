@@ -15,7 +15,11 @@ function ClientCell({ visit }) {
   if (companions.length) sub.push(`with ${companions.map((p) => p.name).join(", ")}`);
   return (
     <div className="wk-field-name">
-      <span className="wk-person-name">{client?.name || "—"}</span>
+      <span className="wk-person-name">
+        {client?.name || "—"}
+        {visit.clientPending && <span className="wk-cc-tag">New client</span>}
+        {visit.clientRejected && <span className="wk-cc-tag wk-cc-tag--bad">Rejected client</span>}
+      </span>
       {sub.length > 0 && <span className="wk-person-meta">{sub.join(" · ")}</span>}
     </div>
   );
