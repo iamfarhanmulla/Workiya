@@ -1,9 +1,26 @@
 // Client changes with approval: request types, statuses, the rules a company starts with and
 // the client fields a request may change. A company without a client_change_rules row uses
-// DEFAULT_CLIENT_CHANGE_RULES. The migration 20261219100000_WI-TBD_client_changes uses the
-// same defaults.
+// DEFAULT_CLIENT_CHANGE_RULES. The migrations 20261219100000_WI-TBD_client_changes and
+// 20261219140000_WI-TBD_client_locations use the same defaults.
 
-const REQUEST_TYPES = Object.freeze({ NEW: "NEW", EDIT: "EDIT", REMOVE: "REMOVE" });
+const REQUEST_TYPES = Object.freeze({
+  NEW: "NEW", EDIT: "EDIT", REMOVE: "REMOVE", LOCATION: "LOCATION",
+});
+
+// A LOCATION request is the client's first saved location or a move of the saved one.
+const LOCATION_KINDS = Object.freeze({ FIRST: "FIRST", MOVE: "MOVE" });
+
+// What a visit to a client without a saved location does: ASK to tag it, MUST tag it before
+// the visit report goes, or NONE (say nothing).
+const UNTAGGED_VISIT_MODES = Object.freeze({ ASK: "ASK", MUST: "MUST", NONE: "NONE" });
+
+// Checks of a location request that need a look before approving (bulk approve skips them).
+const LOCATION_CHECKS = Object.freeze({ WEAK_GPS: "WEAK_GPS", NEAR_CLIENT: "NEAR_CLIENT" });
+
+// Earlier check-ins within this many metres of a new spot count as "near" it; the review
+// drawer shows at most CHECK_INS_SHOWN recent check-ins.
+const NEAR_CHECK_IN_M = 100;
+const CHECK_INS_SHOWN = 20;
 
 const REQUEST_STATUSES = Object.freeze({
   PENDING: "PENDING",
@@ -40,6 +57,11 @@ const DEFAULT_CLIENT_CHANGE_RULES = Object.freeze({
   managerChangesNeedApproval: false,
   duplicateCheck: true,
   removalReasons: DEFAULT_REMOVAL_REASONS,
+  allowTag: true,
+  firstTagNeedsApproval: true,
+  tagAccuracyM: 50,
+  untaggedVisitMode: UNTAGGED_VISIT_MODES.ASK,
+  nearClientWarnM: 15,
 });
 
 // Fields a request may set, with their accounts column. Location and photo are not asked for
@@ -69,6 +91,11 @@ const OLD_AFTER_DAYS = 3;
 
 module.exports = {
   REQUEST_TYPES,
+  LOCATION_KINDS,
+  UNTAGGED_VISIT_MODES,
+  LOCATION_CHECKS,
+  NEAR_CHECK_IN_M,
+  CHECK_INS_SHOWN,
   REQUEST_STATUSES,
   SOURCES,
   LIST_STATUSES,

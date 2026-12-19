@@ -4,6 +4,7 @@ jest.mock("./audit.service");
 jest.mock("./customFields.service");
 jest.mock("./companyContext");
 jest.mock("../repositories/workDayLinks.repository");
+jest.mock("./clientLocationGate");
 
 const submissionRepository = require("../repositories/submission.repository");
 const audit = require("./audit.service");

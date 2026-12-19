@@ -65,6 +65,9 @@ describe("clientChangeDto", () => {
       decidedAt: null,
       decisionNote: null,
       appliedFields: null,
+      activityId: null,
+      location: null,
+      needsLook: false,
     });
   });
 
@@ -84,7 +87,7 @@ describe("clientChangeDto", () => {
       ALL: 3,
     });
     expect(types).toEqual({
-      NEW: 0, EDIT: 3, REMOVE: 0, ALL: 3,
+      NEW: 0, EDIT: 3, REMOVE: 0, LOCATION: 0, ALL: 3,
     });
   });
 

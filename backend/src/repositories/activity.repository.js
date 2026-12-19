@@ -85,7 +85,14 @@ const ACTIVITY_COLUMNS = `
   a.due_at, a.completed_at, a.created_at,
   a.source, to_char(a.plan_month, 'YYYY-MM') AS plan_month,
   ls.id AS latest_submission_id, ls.review_status AS latest_submission_review_status,
-  ls.submitted_at AS latest_submission_submitted_at`;
+  ls.submitted_at AS latest_submission_submitted_at,
+  acc.latitude AS account_latitude, acc.longitude AS account_longitude,
+  (SELECT json_build_object('id', r.id, 'kind', r.changes->>'kind',
+      'requestedBy', r.requested_by)
+    FROM client_change_requests r
+    WHERE r.company_id = a.company_id AND r.account_id = a.account_id
+      AND r.request_type = 'LOCATION' AND r.status = 'PENDING' AND NOT r.is_deleted
+    LIMIT 1) AS pending_location`;
 
 const LIST_FILTERS = [
   ["status", "a.status = @status"],

@@ -12,6 +12,7 @@ const { assertCanAsk } = require("./clientChangeAccess");
 const { forNew, forEdit } = require("./clientChangeInput");
 const { findCandidates, toHint } = require("./clientDuplicates.service");
 const { visitTypeFor, auditVisit } = require("./fieldVisit.service");
+const { createLocation } = require("./clientLocation.service");
 const { logChange } = require("./clientChangeAudit");
 const { toRequestDto, statusCounts } = require("./clientChangeDto");
 const { requireCompanyId } = require("./companyContext");
@@ -107,8 +108,15 @@ async function present(companyId, id) {
   return toRequestDto(await requestRepository.findById(companyId, id));
 }
 
+// The audit event of a new request: a location has its own (saved at once or asked for).
+function requestedEvent(type, made) {
+  if (type !== T.LOCATION) return AUDIT_EVENTS.CLIENT_CHANGE_REQUESTED;
+  return made.saved ? AUDIT_EVENTS.CLIENT_LOCATION_SAVED : AUDIT_EVENTS.CLIENT_LOCATION_REQUESTED;
+}
+
 // POST /client-changes: body { type, accountId?, fields?, reason?, removalReason?,
-// duplicateOfAccountId?, source?, visitNow? } -> { request, activityId }.
+// duplicateOfAccountId?, source?, visitNow?, activityId?, latitude?, longitude?, accuracyM?,
+// address? } -> { request, activityId }.
 async function create(context, body) {
   const { user } = context;
   const companyId = requireCompanyId(user, body.companyId);
@@ -120,6 +128,7 @@ async function create(context, body) {
     companyId,
     userId: user.id,
     rules,
+    insert: insertRequest,
     base: {
       companyId, userId: user.id, source: SOURCES.CLIENTS, reason: textOrNull(body.reason),
     },
@@ -128,14 +137,20 @@ async function create(context, body) {
     [T.NEW]: () => createNew(ctx, body),
     [T.EDIT]: () => createEdit(ctx, user, body),
     [T.REMOVE]: () => createRemove(ctx, user, body),
+    [T.LOCATION]: () => createLocation(ctx, user, body),
   };
   const made = await makers[body.type]();
   const request = await present(companyId, made.id);
-  await logChange(context, AUDIT_EVENTS.CLIENT_CHANGE_REQUESTED, {
+  await logChange(context, requestedEvent(body.type, made), {
     companyId,
     entityId: made.id,
     after: {
-      type: body.type, accountId: made.accountId, changes: request.changes, reason: request.reason,
+      type: body.type,
+      accountId: made.accountId,
+      changes: request.changes,
+      reason: request.reason,
+      activityId: request.activityId,
+      status: request.status,
     },
   });
   if (made.activityId) await auditVisit(context, companyId, made.activityId, made.accountId);

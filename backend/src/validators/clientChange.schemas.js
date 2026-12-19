@@ -2,7 +2,8 @@ const { z } = require("zod");
 const { optionalQuery } = require("./activity.schemas");
 const { accountUpdateSchema } = require("./account.schemas");
 const {
-  REQUEST_TYPES, REQUEST_STATUSES, SOURCES, APPROVERS, DECISIONS, FIELD_NAMES,
+  REQUEST_TYPES, REQUEST_STATUSES, SOURCES, APPROVERS, DECISIONS, FIELD_NAMES, LOCATION_KINDS,
+  UNTAGGED_VISIT_MODES,
 } = require("../constants/clientChanges");
 
 // Client changes with approval, their rules and "Add a visit".
@@ -26,6 +27,13 @@ const rulesBody = z.object({
     managerChangesNeedApproval: z.boolean(),
     duplicateCheck: z.boolean(),
     removalReasons: z.array(z.string().trim().min(1).max(60)).min(1).max(20),
+    allowTag: z.boolean().optional(),
+    firstTagNeedsApproval: z.boolean().optional(),
+    tagAccuracyM: z.number().int().min(5).max(500)
+      .optional(),
+    untaggedVisitMode: z.enum(Object.values(UNTAGGED_VISIT_MODES)).optional(),
+    nearClientWarnM: z.number().int().min(0).max(500)
+      .optional(),
   }),
   companyId,
 });
@@ -53,10 +61,20 @@ const createBody = z.object({
   duplicateOfAccountId: id.nullable().optional(),
   source: z.enum(Object.values(SOURCES)).optional(),
   visitNow: z.boolean().optional(),
+  activityId: id.optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  accuracyM: z.number().min(0).max(100000).optional(),
+  address: text(500),
   companyId,
 }).superRefine((b, ctx) => {
   const missing = (path, message) => ctx.addIssue({ code: "custom", path, message });
   if (b.type !== REQUEST_TYPES.NEW && !b.accountId) missing(["accountId"], "Choose a client.");
+  if (b.type === REQUEST_TYPES.LOCATION) {
+    if (!b.activityId) missing(["activityId"], "Tag the location during a visit.");
+    ["latitude", "longitude", "accuracyM"].filter((k) => b[k] === undefined)
+      .forEach((k) => missing([k], "The phone's GPS location is needed."));
+  }
   if (b.type === REQUEST_TYPES.NEW && !(b.fields && b.fields.name)) {
     missing(["fields", "name"], "Name is required.");
   }
@@ -81,6 +99,7 @@ const queueQuery = z.object({
   status: optionalQuery(z.enum(["PENDING", "DONE", "ALL", ...Object.values(REQUEST_STATUSES)]))
     .default("PENDING"),
   type: optionalQuery(z.enum(Object.values(REQUEST_TYPES))),
+  kind: optionalQuery(z.enum(Object.values(LOCATION_KINDS))),
   userId: optionalQuery(positiveId),
   clientTypeId: optionalQuery(positiveId),
   areaId: optionalQuery(positiveId),
@@ -99,6 +118,7 @@ const decideBody = z.object({
   }).optional(),
   mergeIntoAccountId: id.optional(),
   applyToExisting: z.array(fieldName).max(FIELD_NAMES.length).optional(),
+  updateAddress: z.boolean().optional(),
   note: text(500),
   companyId,
 }).refine((b) => b.decision !== DECISIONS.REJECT || Boolean(b.note), {

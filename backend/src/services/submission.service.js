@@ -4,6 +4,7 @@ const audit = require("./audit.service");
 const customFields = require("./customFields.service");
 const { buildScope } = require("./activity.service");
 const { distanceMeters } = require("./geo");
+const { assertLocationTagged } = require("./clientLocationGate");
 const { toSubmissionDto } = require("./dto/submission.dto");
 const { ERROR_CODES } = require("../constants/errorCodes");
 const { AUDIT_EVENTS } = require("../constants/auditEvents");
@@ -177,6 +178,7 @@ async function checkedCompanions(companyId, ids, userId) {
 async function createSubmission(context, activityId, { companionIds, ...body }) {
   const activity = await loadSubmittableActivity(context.user, activityId);
   assertSubmitRules(activity, body);
+  await assertLocationTagged(context.user, activity);
   const answers = await validatedAnswers(activity.company_id, body.answers);
   const companions = await checkedCompanions(activity.company_id, companionIds, context.user.id);
   // The rules run again on the type and account rows locked inside the transaction, so a

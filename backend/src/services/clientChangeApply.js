@@ -6,6 +6,7 @@
 // - NEW reject: kept (its visits stay) but rejected and switched off.
 // - EDIT approve: all or some of the asked fields are written (history keeps the old row).
 // - REMOVE approve: switched off, future visits cancelled, out of future plan days.
+// - LOCATION approve: the new spot (and address when asked) saved (clientLocation.service).
 const dataRepository = require("../repositories/clientChangeData.repository");
 const activityRepository = require("../repositories/activity.repository");
 const territoryRepository = require("../repositories/territory.repository");
@@ -13,6 +14,7 @@ const { checkedClassification } = require("./account.service");
 const { getFeatures } = require("./companySetup.service");
 const { approvedValues, storedValue } = require("./clientChangeInput");
 const { invalid } = require("./clientChangeErrors");
+const { prepareLocation } = require("./clientLocation.service");
 const {
   REQUEST_STATUSES: S, LIST_STATUSES: L, DECISIONS: D, FIELD_NAMES, NEW_EDIT_FIELDS,
 } = require("../constants/clientChanges");
@@ -142,6 +144,7 @@ async function prepare(ctx, row, account, body) {
   };
   if (row.request_type === "NEW") return prepareNew(full, row, account, body);
   if (row.request_type === "EDIT") return prepareEdit(full, row, account, body);
+  if (row.request_type === "LOCATION") return prepareLocation(full, row, account, body);
   return prepareRemove(full, body);
 }
 

@@ -1,5 +1,6 @@
 // Client change requests as the API returns them.
-const { toIso } = require("./dto/activity.dto");
+const { toIso, toNumber } = require("./dto/activity.dto");
+const { toLocation } = require("./clientLocationDto");
 const { REQUEST_STATUSES } = require("../constants/clientChanges");
 
 const person = (id, name) => (id ? { id, name: name ?? null } : null);
@@ -8,6 +9,7 @@ const list = (value) => (Array.isArray(value) ? value : []);
 // A client_change_requests row with REQUEST_SELECT's joins.
 function toRequestDto(row) {
   const hint = list(row.duplicate_hint);
+  const location = toLocation(row);
   return {
     id: row.id,
     type: row.request_type,
@@ -40,6 +42,9 @@ function toRequestDto(row) {
     decidedAt: toIso(row.decided_at),
     decisionNote: row.decision_note ?? null,
     appliedFields: Array.isArray(row.applied_fields) ? row.applied_fields : null,
+    activityId: row.activity_id ?? null,
+    location,
+    needsLook: Boolean(location && location.checks.length > 0),
   };
 }
 
@@ -53,13 +58,15 @@ function statusCounts(rows) {
   return counts;
 }
 
-// [{ request_type, n }] -> { NEW, EDIT, REMOVE, ALL }.
+// [{ request_type, n }] -> { NEW, EDIT, REMOVE, LOCATION, ALL }.
 function typeCounts(rows) {
-  const counts = { NEW: 0, EDIT: 0, REMOVE: 0 };
+  const counts = {
+    NEW: 0, EDIT: 0, REMOVE: 0, LOCATION: 0,
+  };
   rows.forEach((r) => {
     counts[r.request_type] = r.n;
   });
-  counts.ALL = counts.NEW + counts.EDIT + counts.REMOVE;
+  counts.ALL = counts.NEW + counts.EDIT + counts.REMOVE + counts.LOCATION;
   return counts;
 }
 
@@ -68,7 +75,12 @@ function toKpis(row) {
   const byType = row.by_type || {};
   return {
     waiting: row.waiting ?? 0,
-    waitingByType: { NEW: byType.NEW ?? 0, EDIT: byType.EDIT ?? 0, REMOVE: byType.REMOVE ?? 0 },
+    waitingByType: {
+      NEW: byType.NEW ?? 0,
+      EDIT: byType.EDIT ?? 0,
+      REMOVE: byType.REMOVE ?? 0,
+      LOCATION: byType.LOCATION ?? 0,
+    },
     over3Days: row.over_days ?? 0,
     oldestDays: row.oldest_days ?? null,
     oldestNames: list(row.oldest_names).filter(Boolean),
@@ -86,6 +98,8 @@ function toClientDto(row) {
     phoneNumber: row.phone_number ?? null,
     email: row.email ?? null,
     address: row.address ?? null,
+    latitude: toNumber(row.latitude),
+    longitude: toNumber(row.longitude),
     city: row.city ?? null,
     state: row.state ?? null,
     country: row.country ?? null,

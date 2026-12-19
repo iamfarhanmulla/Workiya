@@ -22,6 +22,19 @@ function toLatestSubmission(row) {
   };
 }
 
+// The client's saved location, or null when it has none.
+function toAccountLocation(row) {
+  if (row.account_latitude === undefined || row.account_latitude === null
+    || row.account_longitude === null || row.account_longitude === undefined) return null;
+  return { latitude: toNumber(row.account_latitude), longitude: toNumber(row.account_longitude) };
+}
+
+// The client's location waiting for approval: { id, kind, requestedBy } | null.
+function toPendingLocation(value) {
+  return value && value.id
+    ? { id: value.id, kind: value.kind ?? null, requestedBy: value.requestedBy ?? null } : null;
+}
+
 // Maps an activities row (snake_case) to the API shape (camelCase, ISO UTC dates).
 function toActivityDto(row) {
   return {
@@ -45,6 +58,9 @@ function toActivityDto(row) {
     planMonth: row.plan_month || null,
     createdAtUtc: toIso(row.created_at),
     latestSubmission: toLatestSubmission(row),
+    accountLocation: toAccountLocation(row),
+    accountHasLocation: toAccountLocation(row) !== null,
+    pendingLocationRequest: toPendingLocation(row.pending_location),
   };
 }
 

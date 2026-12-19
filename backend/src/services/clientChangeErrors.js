@@ -8,6 +8,7 @@ const STATUS_OF = Object.freeze({
   CLIENT_CHANGE_PENDING: 409,
   CHANGE_NEEDS_APPROVAL: 409,
   VISIT_ALREADY_OPEN: 409,
+  LOCATION_TAG_REQUIRED: 422,
 });
 
 function changeError(code, message = ERROR_MESSAGES[code]) {

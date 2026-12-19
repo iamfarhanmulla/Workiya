@@ -16,6 +16,7 @@ const ALLOWED_BY = Object.freeze({
   [REQUEST_TYPES.NEW]: ["allowAdd", "Asking to add clients is switched off."],
   [REQUEST_TYPES.EDIT]: ["allowEdit", "Asking to change clients is switched off."],
   [REQUEST_TYPES.REMOVE]: ["allowRemove", "Asking to remove clients is switched off."],
+  [REQUEST_TYPES.LOCATION]: ["allowTag", "Tagging client locations is switched off."],
 });
 
 // Refuses a request the rules do not allow (admins change clients directly, so only the

@@ -73,7 +73,8 @@ async function findActivityForSubmission(activityId, scope) {
   const params = { activityId };
   const where = scopeConditions(params, scope, ACTIVITY_SCOPE).join(" AND ");
   const result = await db.query(`
-    SELECT a.id, a.company_id, a.assigned_to, a.status, a.title, ${TYPE_RULE_COLUMNS}
+    SELECT a.id, a.company_id, a.assigned_to, a.status, a.title, a.account_id,
+      ${TYPE_RULE_COLUMNS}
     FROM activities a
     JOIN activity_types t ON t.id = a.activity_type_id
     LEFT JOIN accounts acc ON acc.id = a.account_id

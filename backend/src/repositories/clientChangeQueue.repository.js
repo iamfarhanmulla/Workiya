@@ -35,6 +35,7 @@ function filterSql(params, companyId, scope, filters, withType = true) {
   clauses.push(statusSql(filters.status));
   const optional = [
     ["type", "r.request_type = @type", withType],
+    ["kind", "r.changes->>'kind' = @kind", withType],
     ["userId", "r.requested_by = @userId", true],
     ["clientTypeId", "a.client_type_id = @clientTypeId", true],
     ["areaId", "a.area_id = @areaId", true],
@@ -117,4 +118,6 @@ async function pendingCount(companyId, scope) {
   return rows[0].n;
 }
 
-module.exports = { list, kpis, pendingCount };
+module.exports = {
+  list, kpis, pendingCount, scopeSql,
+};

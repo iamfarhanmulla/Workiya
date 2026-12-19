@@ -12,7 +12,7 @@ const AGE_DAYS = `((now() AT TIME ZONE c.time_zone)::date
 const REQUEST_SELECT = `
   SELECT r.id, r.company_id, r.request_type, r.account_id, r.requested_by, r.source, r.status,
     r.changes, r.reason, r.removal_reason, r.duplicate_of_account_id, r.duplicate_hint,
-    r.decided_by, r.decided_at, r.decision_note, r.applied_fields, r.created_at,
+    r.decided_by, r.decided_at, r.decision_note, r.applied_fields, r.created_at, r.activity_id,
     ${AGE_DAYS} AS age_days,
     a.name AS client_name, a.list_status, a.is_active, a.client_type_id, a.category_id,
     a.area_id, ct.singular AS client_type_name, cat.name AS category_name,
@@ -40,14 +40,15 @@ const REQUEST_SELECT = `
 const json = (value) => (value === null || value === undefined ? null : JSON.stringify(value));
 
 // values: { companyId, type, accountId, userId, source, changes, reason, removalReason,
-// duplicateOfAccountId, duplicateHint } -> id.
+// duplicateOfAccountId, duplicateHint, activityId } -> id.
 async function insert(tx, values) {
   const { rows } = await tx.query(`
     INSERT INTO client_change_requests (company_id, request_type, account_id, requested_by,
       source, changes, reason, removal_reason, duplicate_of_account_id, duplicate_hint,
-      created_by, updated_by)
+      activity_id, created_by, updated_by)
     VALUES (@companyId, @type, @accountId, @userId, @source, @changes::jsonb, @reason,
-      @removalReason, @duplicateOfAccountId, @duplicateHint::jsonb, @userId, @userId)
+      @removalReason, @duplicateOfAccountId, @duplicateHint::jsonb, @activityId, @userId,
+      @userId)
     RETURNING id`, {
     companyId: values.companyId,
     type: values.type,
@@ -59,6 +60,7 @@ async function insert(tx, values) {
     removalReason: values.removalReason ?? null,
     duplicateOfAccountId: values.duplicateOfAccountId ?? null,
     duplicateHint: json(values.duplicateHint),
+    activityId: values.activityId ?? null,
   });
   return rows[0].id;
 }

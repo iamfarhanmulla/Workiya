@@ -39,6 +39,7 @@ function classification(lookups, client) {
 // Returns the client ids in plan order.
 async function insertClients(tx, ctx, plan, place) {
   const ids = await reserveIds(tx, "accounts", plan.clients.length);
+  const untagged = new Set(plan.clientLocations ? plan.clientLocations.untaggedKeys : []);
   const rows = plan.clients.map((c, i) => ({
     id: ids[i],
     name: c.name,
@@ -46,8 +47,8 @@ async function insertClients(tx, ctx, plan, place) {
     address: c.address,
     city: c.city,
     state: c.state,
-    latitude: c.latitude,
-    longitude: c.longitude,
+    latitude: untagged.has(c.key) ? null : c.latitude,
+    longitude: untagged.has(c.key) ? null : c.longitude,
     extra_fields: c.extraFields,
     area_id: place.areaOf(c),
     age_days: c.ageDays,

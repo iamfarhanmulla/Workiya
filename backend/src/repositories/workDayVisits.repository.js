@@ -10,9 +10,17 @@ const {
 const DAY_JOIN = "FROM work_days w JOIN companies c ON c.id = w.company_id";
 const ONE_DAY = "w.id = @dayId AND w.company_id = @companyId";
 
+// Needs aliases a (the visit) and acc (its client). location_request: a location tagged
+// during this visit (the latest).
 const CLIENT_COLUMNS = `acc.id AS client_id, acc.name AS client_name,
   ct.singular AS client_type, cc.name AS client_category, ar.name AS area_name,
-  acc.list_status AS client_list_status`;
+  acc.list_status AS client_list_status,
+  (acc.latitude IS NOT NULL AND acc.longitude IS NOT NULL) AS has_saved_location,
+  (SELECT json_build_object('id', r.id, 'kind', r.changes->>'kind', 'status', r.status)
+    FROM client_change_requests r
+    WHERE r.company_id = a.company_id AND r.activity_id = a.id
+      AND r.request_type = 'LOCATION' AND NOT r.is_deleted
+    ORDER BY r.id DESC LIMIT 1) AS location_request`;
 
 const CLIENT_JOINS = `LEFT JOIN client_types ct ON ct.id = acc.client_type_id
   LEFT JOIN client_categories cc ON cc.id = acc.category_id

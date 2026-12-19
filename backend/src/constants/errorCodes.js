@@ -43,6 +43,7 @@ const ERROR_CODES = Object.freeze({
   CLIENT_CHANGE_PENDING: "CLIENT_CHANGE_PENDING",
   CHANGE_NEEDS_APPROVAL: "CHANGE_NEEDS_APPROVAL",
   VISIT_ALREADY_OPEN: "VISIT_ALREADY_OPEN",
+  LOCATION_TAG_REQUIRED: "LOCATION_TAG_REQUIRED",
 });
 
 // Shared wording for errors raised in more than one place.
@@ -63,6 +64,7 @@ const ERROR_MESSAGES = Object.freeze({
   CLIENT_CHANGE_PENDING: "A request for this client is already waiting for approval.",
   CHANGE_NEEDS_APPROVAL: "Your client changes need approval. Send a request instead.",
   VISIT_ALREADY_OPEN: "A visit to this client is already open today.",
+  LOCATION_TAG_REQUIRED: "This client has no saved location yet. Tag the location here first.",
 });
 
 module.exports = { ERROR_CODES, ERROR_MESSAGES };
