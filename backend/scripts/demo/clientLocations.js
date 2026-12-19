@@ -105,7 +105,13 @@ const farSpot = (dice, c, km) => shift(spot(c), (km / 111) * (dice.chance(0.5) ?
 
 function waitingMoves(dice, ctx, clients) {
   return clients.slice(0, WAITING_MOVE).map((c, i) => {
-    const other = ctx.tagged.find((t) => t.key !== c.key && !clients.includes(t));
+    // The "same spot as another client" case uses the nearest tagged client within 3 km, so a
+    // demo move never jumps to another city.
+    const other = ctx.tagged
+      .filter((t) => t.key !== c.key && !clients.includes(t))
+      .map((t) => ({ t, m: metres(spot(t), spot(c)) }))
+      .filter((x) => x.m <= 3000)
+      .sort((x, y) => x.m - y.m)[0]?.t;
     const newSpot = i === 1 && other ? shift(spot(other), 0.00004, 0.00003) : farSpot(dice, c, 1.2);
     return requestOf(dice, ctx, c, {
       status: "PENDING", newSpot, from: spot(c), accuracyM: goodAccuracy(dice),
