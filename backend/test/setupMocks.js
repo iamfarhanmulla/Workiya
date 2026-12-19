@@ -9,3 +9,12 @@ jest.mock("../src/repositories/permission.repository", () => ({
   resetRole: jest.fn(async () => {}),
   resetModules: jest.fn(async () => {}),
 }));
+
+// Client change rules: no company saved any, so the defaults apply. The requireDirectClientEdit
+// middleware on /accounts reads them for Managers; without the mock it would take a queued
+// mockDb answer meant for the route under test. The repository is covered by integration
+// tests.
+jest.mock("../src/repositories/clientChangeRules.repository", () => ({
+  findRules: jest.fn(async () => null),
+  saveRules: jest.fn(async () => {}),
+}));

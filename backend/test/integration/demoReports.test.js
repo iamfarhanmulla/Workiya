@@ -82,7 +82,9 @@ describe("demo data against PostgreSQL", () => {
 
     // Assert
     expect(second.removed).toBeTruthy();
-    expect(await count("SELECT count(*) AS total FROM accounts WHERE NOT is_deleted"))
+    // Waiting new clients from the demo client changes are not counted as clients.
+    expect(await count("SELECT count(*) AS total FROM accounts"
+      + " WHERE NOT is_deleted AND list_status = 'LISTED'"))
       .toBe(first.clients);
   });
 });

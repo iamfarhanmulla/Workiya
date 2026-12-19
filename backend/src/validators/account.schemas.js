@@ -76,6 +76,8 @@ const accountListQuerySchema = z.object({
   areaId: optionalId,
   branchId: optionalId,
   location: z.enum(["tagged", "untagged"]).optional(),
+  // Left out: listed clients plus your own waiting ones. PENDING: "Waiting for approval".
+  listStatus: z.enum(["LISTED", "PENDING", "REJECTED"]).optional(),
 });
 
 const assignmentSchema = z.object({

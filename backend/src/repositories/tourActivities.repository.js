@@ -19,6 +19,7 @@ async function insertForDays(tx, {
     JOIN tour_programs tp ON tp.id = d.tour_program_id AND tp.company_id = d.company_id
     JOIN tour_program_day_clients dc ON dc.tour_program_day_id = d.id AND NOT dc.is_deleted
     JOIN accounts a ON a.id = dc.account_id AND a.company_id = dc.company_id
+      AND a.list_status = 'LISTED'
     WHERE d.company_id = @companyId AND d.id = ANY(@dayIds::int[]) AND NOT d.is_deleted
       AND d.work_date >= @today::date
       AND NOT EXISTS (SELECT 1 FROM activities x

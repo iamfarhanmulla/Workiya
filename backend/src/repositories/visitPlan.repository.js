@@ -40,7 +40,7 @@ async function coverageNeeds(q, {
            ) AS existing
     FROM account_assignments aa
     JOIN accounts a ON a.company_id = aa.company_id AND a.id = aa.account_id
-      AND a.is_active AND NOT a.is_deleted
+      AND a.is_active AND NOT a.is_deleted AND a.list_status = 'LISTED'
     LEFT JOIN client_categories cat ON cat.company_id = a.company_id AND cat.id = a.category_id
       AND NOT cat.is_deleted
     JOIN users u ON u.company_id = aa.company_id AND u.id = aa.user_id

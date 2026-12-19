@@ -95,5 +95,5 @@ async function insertAssignments(tx, ctx, plan, clientIds) {
 }
 
 module.exports = {
-  reserveIds, ensureVisitType, insertClients, insertAssignments, REJECT_COMMENT,
+  reserveIds, ensureVisitType, insertClients, insertAssignments, classification, REJECT_COMMENT,
 };

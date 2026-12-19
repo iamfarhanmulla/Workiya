@@ -25,7 +25,11 @@ function toVisit(row, offPlanOn = false) {
       name: row.client_name ?? null,
       typeName: row.client_type ?? null,
       category: row.client_category ?? null,
+      listStatus: row.client_list_status ?? null,
     },
+    // A client someone asked to add, still waiting for approval (or rejected).
+    clientPending: row.client_list_status === "PENDING",
+    clientRejected: row.client_list_status === "REJECTED",
     area: row.area_name ?? null,
     checkIn: row.check_in_latitude === null || row.check_in_latitude === undefined ? null : {
       latitude: Number(row.check_in_latitude), longitude: Number(row.check_in_longitude),

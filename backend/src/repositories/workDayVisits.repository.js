@@ -11,7 +11,8 @@ const DAY_JOIN = "FROM work_days w JOIN companies c ON c.id = w.company_id";
 const ONE_DAY = "w.id = @dayId AND w.company_id = @companyId";
 
 const CLIENT_COLUMNS = `acc.id AS client_id, acc.name AS client_name,
-  ct.singular AS client_type, cc.name AS client_category, ar.name AS area_name`;
+  ct.singular AS client_type, cc.name AS client_category, ar.name AS area_name,
+  acc.list_status AS client_list_status`;
 
 const CLIENT_JOINS = `LEFT JOIN client_types ct ON ct.id = acc.client_type_id
   LEFT JOIN client_categories cc ON cc.id = acc.category_id

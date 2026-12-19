@@ -159,7 +159,7 @@ async function list(user, query) {
 
 // Clients per type for the tabs, within what the caller may see.
 async function typeCounts(user, query) {
-  const rows = await accountRepository.typeCounts(readScope(user, query.companyId));
+  const rows = await accountRepository.typeCounts(readScope(user, query.companyId), query);
   return {
     total: rows.reduce((sum, row) => sum + row.total, 0),
     byType: rows.map((row) => ({ clientTypeId: row.client_type_id ?? null, total: row.total })),
@@ -244,5 +244,13 @@ async function remove(user, id, ctx) {
 }
 
 module.exports = {
-  list, getById, create, update, setStatus, remove, typeCounts,
+  list,
+  getById,
+  create,
+  update,
+  setStatus,
+  remove,
+  typeCounts,
+  checkedClassification,
+  checkedExtraFields,
 };

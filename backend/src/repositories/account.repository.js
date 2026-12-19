@@ -8,7 +8,11 @@ const ACCOUNT_COLUMNS = `
   a.city, a.state, a.country, a.latitude, a.longitude, a.photo_url, a.notes,
   a.extra_fields, a.is_active, a.created_at, a.updated_at,
   a.client_type_id, a.category_id, cat.name AS category_name, cat.color AS category_color,
-  a.area_id, ar.name AS area_name, ar.branch_id, br.name AS branch_name`;
+  a.area_id, ar.name AS area_name, ar.branch_id, br.name AS branch_name, a.list_status,
+  (SELECT json_build_object('id', r.id, 'type', r.request_type)
+    FROM client_change_requests r
+    WHERE r.account_id = a.id AND r.status = 'PENDING' AND NOT r.is_deleted
+    ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS pending_request`;
 
 // Category, area and branch names come along with each client.
 const ACCOUNT_FROM = `FROM accounts a
@@ -28,10 +32,26 @@ const LOCATION_FILTERS = Object.freeze({
   untagged: "(a.latitude IS NULL OR a.longitude IS NULL)",
 });
 
-// A rep sees an account only while they hold an active assignment to it.
-const ASSIGNED_TO_ME = `EXISTS (
+// A rep sees an account while they hold an active assignment to it, and the clients they
+// asked to add that are still waiting for approval.
+const ASSIGNED_TO_ME = `(EXISTS (
   SELECT 1 FROM account_assignments aa
-  WHERE aa.account_id = a.id AND NOT aa.is_deleted AND aa.user_id = @me)`;
+  WHERE aa.account_id = a.id AND NOT aa.is_deleted AND aa.user_id = @me)
+  OR (a.list_status = 'PENDING' AND a.created_by = @me))`;
+
+// Lists show listed clients plus the caller's own clients waiting for approval; a listStatus
+// filter shows only that status (within what the caller may see).
+const DEFAULT_LIST_STATUS = `(a.list_status = 'LISTED'
+  OR (a.list_status = 'PENDING' AND a.created_by = @caller))`;
+
+function listStatusClause(params, scope, filters) {
+  if (filters.listStatus) {
+    Object.assign(params, { listStatus: filters.listStatus });
+    return "a.list_status = @listStatus";
+  }
+  Object.assign(params, { caller: toId(scope.user && scope.user.id) });
+  return DEFAULT_LIST_STATUS;
+}
 
 // A MANAGER's clients: assigned to them or their team, or added by them or their team.
 // Clients nobody in the team has stay with the Company Admin.
@@ -72,7 +92,7 @@ function scopeClause(params, scope) {
 }
 
 function listClause(params, scope, filters) {
-  const clauses = [scopeClause(params, scope)];
+  const clauses = [scopeClause(params, scope), listStatusClause(params, scope, filters)];
   if (filters.search) {
     Object.assign(params, { search: `%${escapeLike(filters.search)}%` });
     clauses.push(SEARCH_CLAUSE);
@@ -209,9 +229,9 @@ function withTransaction(work) {
 }
 
 // How many clients of each type the scope sees (null: clients without a type).
-async function typeCounts(scope) {
+async function typeCounts(scope, filters = {}) {
   const params = {};
-  const where = scopeClause(params, scope);
+  const where = `${scopeClause(params, scope)} AND ${listStatusClause(params, scope, filters)}`;
   const { rows } = await db.query(
     `SELECT a.client_type_id, count(*)::int AS total FROM accounts a WHERE ${where}
      GROUP BY a.client_type_id`,
