@@ -5,9 +5,20 @@ import Paged from "@/components/Paged";
 import { EmptyState } from "@/components/DataStates";
 import { pillClass } from "@/components/days/DayBits";
 import { fmtTime } from "@/lib/workDays";
+import { visitLocationTags } from "@/lib/clientLocations";
 import {
   fmtDistance, planPill, routeUrl, tourPlanPill,
 } from "./detailModel";
+
+// What happened with the client's location during the visit, or that it has none.
+function LocationTags({ visit }) {
+  return visitLocationTags(visit).map((tag) => (
+    <span key={tag.key} className={`wk-cc-tag wk-cc-tag--${tag.tone}`}>
+      {tag.icon && <Icon name={tag.icon} size={12} />}
+      {tag.label}
+    </span>
+  ));
+}
 
 function ClientCell({ visit }) {
   const { client, companions = [] } = visit;
@@ -19,6 +30,7 @@ function ClientCell({ visit }) {
         {client?.name || "—"}
         {visit.clientPending && <span className="wk-cc-tag">New client</span>}
         {visit.clientRejected && <span className="wk-cc-tag wk-cc-tag--bad">Rejected client</span>}
+        <LocationTags visit={visit} />
       </span>
       {sub.length > 0 && <span className="wk-person-meta">{sub.join(" · ")}</span>}
     </div>

@@ -9,6 +9,7 @@ jest.mock("@/hooks/useHasModule", () => ({
 }));
 jest.mock("@/lib/workDays", () => ({
   getCompanions: jest.fn(async () => [{ id: 9, name: "Sanjay Patil", designation: "ASM" }]),
+  getDayRules: jest.fn(async () => ({ rules: { farVisitMeters: 500 } })),
 }));
 
 jest.mock("@/lib/apiClient", () => ({
@@ -17,6 +18,22 @@ jest.mock("@/lib/apiClient", () => ({
 }));
 
 const mockUseCustomFields = jest.fn(() => ({ fields: [], loading: false, reload: jest.fn() }));
+jest.mock("@/lib/clientChanges", () => ({
+  ...jest.requireActual("@/lib/clientChanges"),
+  getClientChangeRules: jest.fn(async () => ({
+    ...jest.requireActual("@/lib/clientChanges").DEFAULT_CLIENT_CHANGE_RULES,
+    allowTag: true,
+    tagAccuracyM: 50,
+    untaggedVisitMode: "ASK",
+  })),
+}));
+jest.mock("@/hooks/useCurrentUser", () => ({
+  useCurrentUser: () => ({ id: 3, roleCode: "EMPLOYEE" }),
+}));
+jest.mock("@/hooks/useTerminology", () => ({
+  useTerminology: () => ({ t: (key) => ({ "account.singular": "Client" }[key] || key) }),
+}));
+
 jest.mock("@/hooks/useCustomFields", () => ({
   useCustomFields: (...args) => mockUseCustomFields(...args),
 }));
@@ -35,12 +52,12 @@ const ACTIVITY = {
   id: 5, companyId: 2, activityTypeId: 3, title: "Visit Dr Shah",
 };
 
-function renderModal() {
+function renderModal(activity = ACTIVITY) {
   const showToast = jest.fn();
   const onSubmitted = jest.fn();
   render(
     <SubmitReportModal
-      activity={ACTIVITY}
+      activity={activity}
       labels={{ submission: "Visit Report" }}
       onClose={jest.fn()}
       onSubmitted={onSubmitted}
@@ -144,5 +161,33 @@ describe("SubmitReportModal", () => {
       photoUrl: "https://files.example.com/p.jpg",
       signatureUrl: "/uploads/sign.png",
     }));
+  });
+
+  it("points at the location card when the server needs a tag first", async () => {
+    // Arrange
+    const untagged = {
+      ...ACTIVITY, accountId: 9, accountHasLocation: false, accountLocation: null,
+    };
+    api.post.mockRejectedValue({
+      response: {
+        status: 422,
+        data: { errorCode: "LOCATION_TAG_REQUIRED", message: "Tag the location here first." },
+      },
+    });
+    const user = userEvent.setup();
+    const { showToast } = renderModal(untagged);
+    await user.click(await screen.findByRole("button", { name: "Not now" }));
+    const hidden = !screen.queryByText(/No location saved/);
+
+    // Act
+    await fillAndSubmit(user, "/uploads/photo.jpg");
+
+    // Assert
+    expect(hidden).toBe(true);
+    expect(await screen.findByText(/No location saved for this client yet/)).toBeInTheDocument();
+    expect(screen.getByText("Tag the location here before sending the report."))
+      .toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Not now" })).not.toBeInTheDocument();
+    expect(showToast).toHaveBeenCalledWith("Tag the location here first.", "error");
   });
 });

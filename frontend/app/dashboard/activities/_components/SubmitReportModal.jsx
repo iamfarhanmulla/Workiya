@@ -8,6 +8,9 @@ import { useActivityTypes } from "@/hooks/useActivityTypes";
 import { useCustomFields } from "@/hooks/useCustomFields";
 import { useHasModule } from "@/hooks/useHasModule";
 import Modal from "@/components/Modal";
+import VisitLocation from "@/components/clientLocations/VisitLocation";
+import useVisitLocation from "@/components/clientLocations/useVisitLocation";
+import { LOCATION_TAG_REQUIRED } from "@/lib/clientLocations";
 import CompanionPicker from "../../_components/day/CompanionPicker";
 import EvidenceFields, { evidenceProblem } from "./EvidenceFields";
 import useGeoCheckIn from "./useGeoCheckIn";
@@ -126,6 +129,7 @@ function useSubmitReport(activity, activityType, {
   labels, onSubmitted, showToast,
 }) {
   const geo = useGeoCheckIn();
+  const loc = useVisitLocation(activity, geo.checkIn);
   const [report, setReport] = useState(BLANK_REPORT);
   const [companionIds, setCompanionIds] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -142,12 +146,14 @@ function useSubmitReport(activity, activityType, {
       await api.post(`/activities/${activity.id}/submissions`, body);
       onSubmitted(`${labels.submission} submitted.`);
     } catch (err) {
+      // MUST tag: the server refuses the report until the client's location is tagged.
+      if (err?.response?.data?.errorCode === LOCATION_TAG_REQUIRED) loc.requireTag();
       showToast(getErrorMessage(err, "Submit failed."), "error");
       setSaving(false);
     }
   }
   return {
-    geo, report, setReport, companionIds, setCompanionIds, saving, submit,
+    geo, loc, report, setReport, companionIds, setCompanionIds, saving, submit,
   };
 }
 
@@ -159,7 +165,7 @@ export default function SubmitReportModal({
   const activityType = types.find((t) => t.id === activity.activityTypeId);
   const withCompanions = useHasModule()("DAILY_REPORTS");
   const {
-    geo, report, setReport, companionIds, setCompanionIds, saving, submit,
+    geo, loc, report, setReport, companionIds, setCompanionIds, saving, submit,
   } = useSubmitReport(activity, activityType, { labels, onSubmitted, showToast });
 
   const footer = (
@@ -181,6 +187,7 @@ export default function SubmitReportModal({
       footer={footer}
     >
       <LocationPicker geo={geo} />
+      <VisitLocation activity={activity} checkIn={geo.checkIn} loc={loc} showToast={showToast} />
       <Companions show={withCompanions} value={companionIds} onChange={setCompanionIds} />
       <EvidenceFields activityType={activityType} report={report} setReport={setReport} />
       <ReportFields report={report} setReport={setReport} fields={fields || []} />

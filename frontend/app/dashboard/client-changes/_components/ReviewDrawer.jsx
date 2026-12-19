@@ -8,9 +8,12 @@ import {
   announceChange, decideRequest, getClientChange, sentText,
 } from "@/lib/clientChanges";
 import ReviewChange from "./ReviewChange";
+import ReviewLocation from "./ReviewLocation";
 import ReviewNew from "./ReviewNew";
 
-const TITLES = { NEW: "New", EDIT: "Change", REMOVE: "Removal" };
+const TITLES = {
+  NEW: "New", EDIT: "Change", REMOVE: "Removal", FIRST: "First tag", MOVE: "Move location",
+};
 const DONE_TEXT = {
   APPROVE: "Approved.", REJECT: "Rejected.", MERGE: "Kept the existing one.",
 };
@@ -18,6 +21,11 @@ const DONE_TEXT = {
 function subLine(request) {
   const how = request.type === "NEW"
     ? ` · ${request.source === "VISIT" ? "added during a visit" : "from Clients"}` : "";
+  if (request.type === "LOCATION") {
+    const verb = request.location?.kind === "MOVE" ? "Asked" : "Tagged";
+    return `${verb} by ${request.requestedBy?.name || "—"} during a visit`
+      + ` · ${sentText(request.sentAt)}`;
+  }
   return `Asked by ${request.requestedBy?.name || "—"} · ${sentText(request.sentAt)}${how}`;
 }
 
@@ -43,7 +51,8 @@ export default function ReviewDrawer({
   const load = useLoad(() => getClientChange(item.id, companyId), `cc-${item.id}`);
   const decide = useDecide(item.id, companyId, notify, onDone);
   const head = {
-    title: `${item.type === "NEW" ? `New ${words.singular.toLowerCase()}` : TITLES[item.type]}`
+    title: `${item.type === "NEW" ? `New ${words.singular.toLowerCase()}`
+      : TITLES[item.location?.kind] || TITLES[item.type]}`
       + ` · ${item.client.name}`,
     sub: subLine(item),
     labelId: "cc-review-title",
@@ -58,7 +67,8 @@ export default function ReviewDrawer({
       </Drawer>
     );
   }
-  const Body = item.type === "NEW" ? ReviewNew : ReviewChange;
+  const BODIES = { NEW: ReviewNew, LOCATION: ReviewLocation };
+  const Body = BODIES[item.type] || ReviewChange;
   return (
     <Body
       head={head}

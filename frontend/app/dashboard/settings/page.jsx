@@ -26,6 +26,7 @@ export default function SettingsPage() {
     tourRules: hasModule("TOUR_PROGRAMS"),
     tourLabel: tourWords(t).plural,
     changesLabel: `${t("account.singular")} changes`,
+    locationsLabel: `${t("account.singular")} locations`,
   });
 
   return (

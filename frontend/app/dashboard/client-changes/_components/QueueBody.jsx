@@ -5,18 +5,25 @@ import Pagination from "@/components/Pagination";
 import StatTile from "@/components/StatTile";
 import { EmptyState, LoadError, SkeletonRows } from "@/components/DataStates";
 import { useCompanySetup } from "@/hooks/useCompanySetup";
+import { locationKpiTiles } from "@/lib/clientLocations";
 import QueueTable from "./QueueTable";
 import ReviewDrawer from "./ReviewDrawer";
 import { QueueChips, QueueToolbar, useQueueAreas } from "./QueueFilters";
 import { kpiTiles, PAGE_SIZE } from "./queueModel";
 
-function Kpis({ kpis }) {
+// The Locations tab has its own tiles (locationKpis).
+function Kpis({ data, locations }) {
+  const tiles = locations ? locationKpiTiles(data.locationKpis) : kpiTiles(data.kpis);
   return (
     <div className="wk-kpis wk-day-kpis wk-tpr-kpis">
-      {kpiTiles(kpis).map(({ key, ...tile }) => <StatTile key={key} {...tile} />)}
+      {tiles.map(({ key, ...tile }) => <StatTile key={key} {...tile} />)}
     </div>
   );
 }
+
+const footHint = (tab) => (tab === "LOCATION"
+  ? "Weak GPS and shared spots can't be approved together: open them first."
+  : "Possible duplicates can't be approved together: open them.");
 
 function ListFooter({ list }) {
   const { data, selection } = list;
@@ -28,7 +35,7 @@ function ListFooter({ list }) {
           {`${data.total} ${waiting ? "waiting" : "done"}`}
           {waiting && ` · ${selection.ids.length} selected`}
         </span>
-        {waiting && <span>Possible duplicates can&apos;t be approved together: open them.</span>}
+        {waiting && <span>{footHint(list.tab)}</span>}
       </div>
       <Pagination page={list.page} pageSize={PAGE_SIZE} total={data.total} onPage={list.setPage} />
     </>
@@ -58,6 +65,7 @@ function ListBody({ list, words, onReview }) {
         areaWord={words.area}
         onReview={onReview}
         done={list.tab === "DONE"}
+        locations={list.tab === "LOCATION"}
       />
       <ListFooter list={list} />
     </>
@@ -73,7 +81,7 @@ export default function QueueBody({
   const areas = useQueueAreas(features.territory, scope.companyId);
   return (
     <>
-      {list.data && <Kpis kpis={list.data.kpis} />}
+      {list.data && <Kpis data={list.data} locations={list.tab === "LOCATION"} />}
       <QueueChips list={list} />
       <section className="wk-card wk-field-list" aria-label="Requests">
         <QueueToolbar

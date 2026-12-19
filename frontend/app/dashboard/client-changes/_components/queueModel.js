@@ -3,6 +3,7 @@
 import {
   changeRows, REQUEST_META, sentText, STATUS_META,
 } from "@/lib/clientChanges";
+import { checksText, KIND_META } from "@/lib/clientLocations";
 
 export const PAGE_SIZE = 15;
 
@@ -17,11 +18,14 @@ export const TABS = Object.freeze([
   {
     key: "REMOVE", label: "Removals", status: "PENDING", type: "REMOVE",
   },
+  {
+    key: "LOCATION", label: "Locations", status: "PENDING", type: "LOCATION",
+  },
   { key: "DONE", label: "Done", status: "DONE" },
 ]);
 
 export const NO_FILTERS = Object.freeze({
-  search: "", userId: "", clientTypeId: "", areaId: "", duplicatesOnly: false,
+  search: "", userId: "", clientTypeId: "", areaId: "", duplicatesOnly: false, kind: "",
 });
 
 // The GET /client-changes params for a tab, the filters and the page.
@@ -32,7 +36,8 @@ export function toQuery(tabKey, filters, page) {
   ["userId", "clientTypeId", "areaId"].forEach((key) => {
     if (filters[key]) params[key] = filters[key];
   });
-  if (filters.duplicatesOnly) params.duplicatesOnly = "true";
+  if (filters.duplicatesOnly && tab.type !== "LOCATION") params.duplicatesOnly = "true";
+  if (filters.kind && tab.type === "LOCATION") params.kind = filters.kind;
   if (filters.search.trim()) params.search = filters.search.trim();
   return params;
 }
@@ -46,8 +51,10 @@ export function tabCount(tabKey, data, openTab) {
   return k.waitingByType?.[tabKey] ?? 0;
 }
 
-// Only waiting requests without a possible duplicate can be approved together.
-export const canPick = (item) => item.status === "PENDING" && !item.possibleDuplicate;
+// Only waiting requests without a possible duplicate (or, for a location, without weak GPS or a
+// spot next to another client) can be approved together.
+export const canPick = (item) => item.status === "PENDING" && !item.possibleDuplicate
+  && !item.needsLook;
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -112,15 +119,21 @@ export function approveToast({ approved, skipped = [] }) {
 }
 
 export const CSV_COLUMNS = Object.freeze([
-  { label: "Request", value: (r) => REQUEST_META[r.type]?.label || r.type },
+  {
+    label: "Request",
+    value: (r) => KIND_META[r.location?.kind]?.label || REQUEST_META[r.type]?.label || r.type,
+  },
   { label: "Client", value: (r) => r.client?.name },
   { label: "Type", value: (r) => r.client?.clientTypeName },
   { label: "Area", value: (r) => r.client?.areaName },
   {
     label: "What",
-    value: (r) => (r.type === "EDIT"
-      ? changeRows(r.changes).map((c) => `${c.label}: ${c.from} -> ${c.to}`).join("; ")
-      : r.removalReason || ""),
+    value: (r) => {
+      if (r.type === "LOCATION") return checksText(r.location).text;
+      return r.type === "EDIT"
+        ? changeRows(r.changes).map((c) => `${c.label}: ${c.from} -> ${c.to}`).join("; ")
+        : r.removalReason || "";
+    },
   },
   { label: "From", value: (r) => r.requestedBy?.name },
   { label: "Possible duplicate", value: (r) => (r.possibleDuplicate ? "Yes" : "") },
