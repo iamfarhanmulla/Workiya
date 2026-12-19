@@ -1,6 +1,7 @@
 // Deciding client change requests: one at a time (approve all or some fields, reject with a
 // note, or keep an existing client for a duplicate), or many at once (approve only; rows
-// with possible duplicates or ones the approver cannot decide are skipped).
+// with possible duplicates, locations that need a look or ones the approver cannot decide are
+// skipped).
 const db = require("../config/db");
 const requestRepository = require("../repositories/clientChangeRequest.repository");
 const dataRepository = require("../repositories/clientChangeData.repository");
@@ -14,7 +15,9 @@ const {
   invalid, forbidden, notFound, wrongStatus,
 } = require("./clientChangeErrors");
 const { AUDIT_EVENTS } = require("../constants/auditEvents");
-const { REQUEST_STATUSES: S, DECISIONS: D } = require("../constants/clientChanges");
+const {
+  REQUEST_STATUSES: S, DECISIONS: D, REQUEST_TYPES: T,
+} = require("../constants/clientChanges");
 
 const EVENT_OF = Object.freeze({
   [S.APPROVED]: AUDIT_EVENTS.CLIENT_CHANGE_APPROVED,
@@ -22,6 +25,17 @@ const EVENT_OF = Object.freeze({
   [S.REJECTED]: AUDIT_EVENTS.CLIENT_CHANGE_REJECTED,
   [S.MERGED]: AUDIT_EVENTS.CLIENT_CHANGE_MERGED,
 });
+
+const LOCATION_EVENT_OF = Object.freeze({
+  [S.APPROVED]: AUDIT_EVENTS.CLIENT_LOCATION_APPROVED,
+  [S.REJECTED]: AUDIT_EVENTS.CLIENT_LOCATION_REJECTED,
+});
+
+const eventOf = (row, status) => (row.request_type === T.LOCATION
+  ? LOCATION_EVENT_OF[status] : EVENT_OF[status]);
+
+const hasChecks = (row) => row.request_type === T.LOCATION && row.changes
+  && Array.isArray(row.changes.checks) && row.changes.checks.length > 0;
 
 const noteOf = (body) => (body.note ? String(body.note).trim() || null : null);
 
@@ -57,7 +71,7 @@ async function applyDecision(context, companyId, row, body) {
       duplicateOfAccountId: plan.duplicateOfAccountId ?? null,
     });
   });
-  await logChange(context, EVENT_OF[plan.status], {
+  await logChange(context, eventOf(row, plan.status), {
     companyId,
     entityId: row.id,
     before: { status: S.PENDING, accountId: row.account_id, fields: plan.before ?? null },
@@ -85,6 +99,7 @@ async function skipReason(user, companyId, rules, row) {
   if (Array.isArray(row.duplicate_hint) && row.duplicate_hint.length > 0) {
     return "POSSIBLE_DUPLICATE";
   }
+  if (hasChecks(row)) return "NEEDS_LOOK";
   return null;
 }
 

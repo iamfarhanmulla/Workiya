@@ -37,6 +37,8 @@ const VISIT_ROW = {
   outcome: "Ordered",
   reason: null,
   companions: [MANAGER],
+  has_saved_location: true,
+  location_request: { id: 77, kind: "MOVE", status: "PENDING" },
 };
 
 beforeEach(() => {
@@ -81,6 +83,8 @@ describe("workDayRead.service getDetail", () => {
         outcome: "Ordered",
         reason: null,
         companions: [MANAGER],
+        hasSavedLocation: true,
+        locationRequest: { id: 77, kind: "MOVE", status: "PENDING" },
       },
       {
         submissionId: null,
@@ -102,6 +106,8 @@ describe("workDayRead.service getDetail", () => {
         outcome: null,
         reason: "Closed",
         companions: [],
+        hasSavedLocation: false,
+        locationRequest: null,
       },
     ]);
     expect(day.history.map((h) => h.event)).toEqual(["STARTED"]);

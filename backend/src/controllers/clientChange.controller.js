@@ -41,7 +41,8 @@ module.exports = {
   },
   async create(req, res) {
     const result = await requests.create(requestContext(req), req.body);
-    return ok(res, result, "Sent for approval.", 201);
+    const saved = result.request.type === "LOCATION" && result.request.status === "APPROVED";
+    return ok(res, result, saved ? "Location saved." : "Sent for approval.", 201);
   },
   async listMine(req, res) {
     return ok(res, await requests.listMine(req.user, queryOf(req)));

@@ -59,12 +59,45 @@ function Choice({
   );
 }
 
-// Search, person, client type, area and "Only possible duplicates".
-// types: the company's client types; areas: from useQueueAreas; words: { clientTypes, areas }.
+const KINDS = [{ id: "FIRST", name: "First tags" }, { id: "MOVE", name: "Moves" }];
+
+// First tags / moves (the Locations tab).
+function KindChoice({ value, onChange }) {
+  return (
+    <select
+      className="wk-select wk-toolbar-select"
+      aria-label="Kind of location request"
+      value={value || ""}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">First tags and moves</option>
+      {KINDS.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+    </select>
+  );
+}
+
+function DuplicatesSwitch({ value, onChange }) {
+  return (
+    <label className="wk-switch" htmlFor="cc-dups">
+      <input
+        id="cc-dups"
+        type="checkbox"
+        checked={value}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      Only possible duplicates
+    </label>
+  );
+}
+
+// Search, person, client type, area and "Only possible duplicates" (on the Locations tab:
+// first tags or moves instead). types: the company's client types; areas: from
+// useQueueAreas; words: { clientTypes, areas }.
 export function QueueToolbar({
   list, types, areas, words,
 }) {
   const { filters, setFilter } = list;
+  const locations = list.tab === "LOCATION";
   return (
     <ListToolbar
       search={filters.search}
@@ -93,16 +126,14 @@ export function QueueToolbar({
         options={areas}
         onChange={(v) => setFilter("areaId", v)}
       />
+      {locations && <KindChoice value={filters.kind} onChange={(v) => setFilter("kind", v)} />}
       <span className="wk-spacer" />
-      <label className="wk-switch" htmlFor="cc-dups">
-        <input
-          id="cc-dups"
-          type="checkbox"
-          checked={filters.duplicatesOnly}
-          onChange={(e) => setFilter("duplicatesOnly", e.target.checked)}
+      {!locations && (
+        <DuplicatesSwitch
+          value={filters.duplicatesOnly}
+          onChange={(v) => setFilter("duplicatesOnly", v)}
         />
-        Only possible duplicates
-      </label>
+      )}
     </ListToolbar>
   );
 }

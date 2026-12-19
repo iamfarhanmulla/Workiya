@@ -18,6 +18,11 @@ const ROW = {
   manager_changes_need_approval: true,
   duplicate_check: false,
   removal_reasons: ["Closed"],
+  allow_tag: true,
+  first_tag_needs_approval: false,
+  tag_accuracy_m: 40,
+  untagged_visit_mode: "MUST",
+  near_client_warn_m: 0,
 };
 
 describe("clientChangeRules.service", () => {
@@ -49,7 +54,41 @@ describe("clientChangeRules.service", () => {
       managerChangesNeedApproval: true,
       duplicateCheck: false,
       removalReasons: ["Closed"],
+      allowTag: true,
+      firstTagNeedsApproval: false,
+      tagAccuracyM: 40,
+      untaggedVisitMode: "MUST",
+      nearClientWarnM: 0,
     });
+  });
+
+  it("keeps the saved location rules when they are left out", async () => {
+    // Arrange
+    rulesRepository.findRules.mockResolvedValueOnce(ROW).mockResolvedValueOnce(ROW);
+    const body = {
+      enabled: true,
+      allowAdd: true,
+      allowEdit: true,
+      allowRemove: true,
+      approver: "MANAGER",
+      managerChangesNeedApproval: false,
+      duplicateCheck: true,
+      removalReasons: ["Closed"],
+      tagAccuracyM: 80,
+    };
+
+    // Act
+    await service.saveRules(CTX, body);
+
+    // Assert
+    expect(rulesRepository.saveRules).toHaveBeenCalledWith(
+      expect.anything(),
+      2,
+      expect.objectContaining({
+        allowTag: true, tagAccuracyM: 80, untaggedVisitMode: "MUST", firstTagNeedsApproval: false,
+      }),
+      10,
+    );
   });
 
   it("saves cleaned reasons and audits before and after", async () => {

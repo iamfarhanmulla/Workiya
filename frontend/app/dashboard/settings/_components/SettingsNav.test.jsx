@@ -20,7 +20,7 @@ describe("settingsSections", () => {
     // Assert
     expect(admin.map((s) => s.id)).toEqual([
       "industry", "designations", "client-types", "labels", "custom-fields", "visit-types",
-      "client-changes",
+      "client-changes", "client-locations",
     ]);
     expect(admin[5].label).toBe("Call types");
     expect(sup[0]).toEqual({ id: "company", label: "Company", icon: "domain" });
@@ -43,24 +43,31 @@ describe("settingsSections", () => {
 
     // Assert
     expect(without.map((s) => s.id)).not.toContain("day-rules");
-    expect(withRules.at(-2))
+    expect(withRules.at(-3))
       .toEqual({ id: "day-rules", label: "Daily reports & attendance", icon: "event_note" });
   });
 
   it("adds the monthly plan rules before client changes, in the company's words", () => {
     // Act
     const sections = settingsSections("Call", {
-      dayRules: true, tourRules: true, tourLabel: "Tour programs", changesLabel: "Doctor changes",
+      dayRules: true,
+      tourRules: true,
+      tourLabel: "Tour programs",
+      changesLabel: "Doctor changes",
+      locationsLabel: "Doctor locations",
     });
 
     // Assert
-    expect(sections.slice(-3).map((s) => s.id))
-      .toEqual(["day-rules", "tour-rules", "client-changes"]);
-    expect(sections.at(-2)).toEqual({
+    expect(sections.slice(-4).map((s) => s.id))
+      .toEqual(["day-rules", "tour-rules", "client-changes", "client-locations"]);
+    expect(sections.at(-3)).toEqual({
       id: "tour-rules", label: "Tour programs", icon: "edit_calendar",
     });
-    expect(sections.at(-1)).toEqual({
+    expect(sections.at(-2)).toEqual({
       id: "client-changes", label: "Doctor changes", icon: "git-pull-request",
+    });
+    expect(sections.at(-1)).toEqual({
+      id: "client-locations", label: "Doctor locations", icon: "location_on",
     });
   });
 });

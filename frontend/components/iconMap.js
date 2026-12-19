@@ -36,6 +36,7 @@ import {
   IconList, IconMessageCircle, IconUserExclamation, IconWand,
   IconBell, IconCalendarWeek, IconRouteOff,
   IconDots, IconGitPullRequest, IconUserMinus, IconUserSearch,
+  IconGps, IconMapPinExclamation, IconMapPinShare,
 } from "@tabler/icons-react";
 
 // Icon names used across the app -> Tabler icons. Keys are the Material Symbols names the
@@ -231,6 +232,11 @@ export const ICONS = {
   person_remove: IconUserMinus,
   person_search: IconUserSearch,
   "git-pull-request": IconGitPullRequest,
+
+  // Client locations
+  gps: IconGps,
+  "map-pin-exclamation": IconMapPinExclamation,
+  "map-pin-share": IconMapPinShare,
 
   // v2 shell names
   "arrow-up-right": IconArrowUpRight,

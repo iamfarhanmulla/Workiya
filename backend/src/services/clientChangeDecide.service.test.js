@@ -82,6 +82,36 @@ describe("clientChangeDecide.decide", () => {
   });
 });
 
+describe("clientChangeDecide location requests", () => {
+  const LOCATION = {
+    ...ROW, request_type: "LOCATION", changes: { kind: "MOVE", checks: ["WEAK_GPS"] },
+  };
+
+  it("audits an approved location with its own event", async () => {
+    // Arrange
+    requestRepository.findById.mockResolvedValue({ ...LOCATION, changes: { kind: "FIRST", checks: [] } });
+    prepare.mockResolvedValue({ status: "APPROVED", appliedFields: ["latitude", "longitude"], run });
+
+    // Act
+    await service.decide(CONTEXT, 9, { decision: "APPROVE" });
+
+    // Assert
+    expect(logChange).toHaveBeenCalledWith(CONTEXT, "CLIENT_LOCATION_APPROVED", expect.objectContaining({ entityId: 9 }));
+  });
+
+  it("skips a location that needs a look in a bulk approval", async () => {
+    // Arrange
+    requestRepository.findById.mockResolvedValue(LOCATION);
+
+    // Act
+    const result = await service.approveMany(CONTEXT, [9]);
+
+    // Assert
+    expect(result).toEqual({ approved: [], skipped: [{ id: 9, reason: "NEEDS_LOOK" }] });
+    expect(prepare).not.toHaveBeenCalled();
+  });
+});
+
 describe("clientChangeDecide.approveMany", () => {
   it("approves the clean ones and says why the others were skipped", async () => {
     // Arrange

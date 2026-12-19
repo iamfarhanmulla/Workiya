@@ -27,12 +27,15 @@ async function counts() {
     (SELECT count(*)::int FROM client_change_requests WHERE company_id = 2 AND status <> 'PENDING') AS decided,
     (SELECT count(*)::int FROM client_change_requests WHERE company_id = 2 AND duplicate_hint IS NOT NULL) AS hinted,
     (SELECT count(*)::int FROM accounts WHERE company_id = 2 AND list_status = 'PENDING') AS pending_clients,
-    (SELECT count(*)::int FROM activities WHERE company_id = 2 AND source = 'FIELD') AS field_visits`);
+    (SELECT count(*)::int FROM activities WHERE company_id = 2 AND source = 'FIELD') AS field_visits,
+    (SELECT count(*)::int FROM client_change_requests WHERE company_id = 2 AND request_type = 'LOCATION') AS locations,
+    (SELECT count(*)::int FROM client_change_requests WHERE company_id = 2 AND request_type = 'LOCATION' AND activity_id IS NULL) AS locations_without_visit,
+    (SELECT count(*)::int FROM accounts WHERE company_id = 2 AND list_status = 'LISTED' AND latitude IS NULL) AS untagged`);
   return rows[0];
 }
 
 describe("demo client changes against PostgreSQL", () => {
-  it("writes waiting and decided requests with waiting clients, and --remove leaves none behind", async () => {
+  it("writes waiting and decided requests (client locations too) with waiting and untagged clients, and --remove leaves none behind", async () => {
     // Arrange
     await db.query("UPDATE companies SET feature_territory = true WHERE id = 2");
     const company = await loadCompany(db, 2);
@@ -46,6 +49,7 @@ describe("demo client changes against PostgreSQL", () => {
       taken: await loadTaken(db, 2),
     });
     const { requests } = plan.clientChanges;
+    const locations = plan.clientLocations;
 
     // Act
     const written = await db.withTransaction((tx) => writeCompany(tx, {
@@ -58,16 +62,28 @@ describe("demo client changes against PostgreSQL", () => {
 
     // Assert
     expect(written.clientChanges.requests).toBe(requests.length);
-    expect(after.waiting).toBe(14);
-    expect(after.decided).toBe(requests.length - 14);
+    expect(written.clientLocations).toEqual({ requests: locations.requests.length, untagged: locations.untaggedKeys.length });
+    expect(after.waiting).toBe(22);
+    expect(after.decided).toBe(requests.length + locations.requests.length - 22);
+    expect(after.locations).toBe(locations.requests.length);
+    expect(after.locations_without_visit).toBe(0);
+    expect(after.untagged).toBe(locations.untaggedKeys.length);
     expect(after.hinted).toBe(2);
     expect(after.pending_clients).toBe(8);
     expect(after.field_visits).toBe(written.clientChanges.visits);
-    expect(admin.kpis).toMatchObject({ waiting: 14, possibleDuplicates: 2, waitingByType: { NEW: 8, EDIT: 3, REMOVE: 3 } });
+    expect(admin.kpis).toMatchObject({
+      waiting: 22,
+      possibleDuplicates: 2,
+      waitingByType: {
+        NEW: 8, EDIT: 3, REMOVE: 3, LOCATION: 8,
+      },
+    });
+    expect(admin.locationKpis).toMatchObject({ waiting: 8, waitingByKind: { FIRST: 6, MOVE: 2 } });
+    expect(admin.locationKpis.needsLook).toBeGreaterThanOrEqual(2);
     expect(admin.kpis.doneThisMonth.approved).toBeGreaterThan(admin.kpis.doneThisMonth.rejected);
-    expect(removed.clientChanges).toBe(requests.length);
+    expect(removed.clientChanges).toBe(requests.length + locations.requests.length);
     expect(left).toEqual({
-      waiting: 0, decided: 0, hinted: 0, pending_clients: 0, field_visits: 0,
+      waiting: 0, decided: 0, hinted: 0, pending_clients: 0, field_visits: 0, locations: 0, locations_without_visit: 0, untagged: 0,
     });
   });
 });

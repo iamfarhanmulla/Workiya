@@ -11,6 +11,7 @@ const { insertVisits } = require("./demo/insertVisits");
 const { insertWorkDays } = require("./demo/insertWorkDays");
 const { insertTourPrograms } = require("./demo/insertTourPrograms");
 const { insertClientChanges } = require("./demo/insertClientChanges");
+const { insertClientLocations } = require("./demo/insertClientLocations");
 
 // Fills companies with demo data that fits each company's industry, so every dashboard has
 // something to show: a team in a manager tree, clients of the template's types and
@@ -93,6 +94,7 @@ async function writeCompany(tx, { company, plan, hashes }) {
   const workDays = await insertWorkDays(tx, ctx, plan, place);
   const tourPrograms = await insertTourPrograms(tx, { ...ctx, clientIds }, plan, place);
   const clientChanges = await insertClientChanges(tx, { ...ctx, clientIds }, plan, place);
+  const clientLocations = await insertClientLocations(tx, { ...ctx, clientIds }, plan);
   const written = {
     removed,
     people: userIds.size,
@@ -102,6 +104,7 @@ async function writeCompany(tx, { company, plan, hashes }) {
     workDays,
     tourPrograms,
     clientChanges,
+    clientLocations,
   };
   await writeAudit(tx, company.id, "DEMO_DATA_SEEDED", written);
   return written;

@@ -18,6 +18,7 @@ import CompanyCodeSection from "./CompanyCodeSection";
 import DayRulesSection from "./DayRulesSection";
 import TourRulesSection from "./TourRulesSection";
 import ClientChangesSection from "./ClientChangesSection";
+import ClientLocationsSection from "./ClientLocationsSection";
 
 const EDITOR_ROLES = ["SUPER_ADMIN", "ADMIN"];
 
@@ -99,6 +100,7 @@ export default function FieldsAndLabels() {
             <DayRulesSection companyId={companyId} notify={notify} />
             <TourRulesSection companyId={companyId} notify={notify} />
             <ClientChangesSection companyId={companyId} notify={notify} />
+            <ClientLocationsSection companyId={companyId} notify={notify} />
           </Fragment>
         </CompanyScopeProvider>
       )}

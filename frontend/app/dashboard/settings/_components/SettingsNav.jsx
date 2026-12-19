@@ -30,10 +30,11 @@ function useActiveSection(ids) {
 // isSuper: the company picker comes first; hasCode: a company admin sees their sign-in code;
 // dayRules: the company uses daily reports, so their rules section follows; tourRules: the
 // company uses monthly plans (tourLabel: their name, e.g. "Tour programs"), so theirs follows.
-// Client changes (changesLabel) always come last.
+// Client changes (changesLabel) and Client locations (locationsLabel) always come last.
 export function settingsSections(activity, {
   isSuper = false, hasCode = false, dayRules = false, tourRules = false,
   tourLabel = "Monthly plans", changesLabel = "Client changes",
+  locationsLabel = "Client locations",
 } = {}) {
   const links = [
     ...(isSuper ? [["#company", "Company", "domain"]] : []),
@@ -47,6 +48,7 @@ export function settingsSections(activity, {
     ...(dayRules ? [["#day-rules", "Daily reports & attendance", "event_note"]] : []),
     ...(tourRules ? [["#tour-rules", tourLabel, "edit_calendar"]] : []),
     ["#client-changes", changesLabel, "git-pull-request"],
+    ["#client-locations", locationsLabel, "location_on"],
   ];
   return links.map(([href, label, icon]) => ({ id: href.slice(1), label, icon }));
 }

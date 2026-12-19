@@ -76,6 +76,7 @@ export const REQUEST_META = Object.freeze({
   NEW: { label: "New", icon: "person_add", tone: "acc" },
   EDIT: { label: "Change", icon: "edit", tone: "or" },
   REMOVE: { label: "Remove", icon: "person_remove", tone: "rd" },
+  LOCATION: { label: "Location", icon: "location_on", tone: "acc" },
 });
 
 export const STATUS_META = Object.freeze({
@@ -136,6 +137,7 @@ export function listStatusPill(account) {
   const type = account.pendingRequest?.type;
   if (type === "EDIT") return { label: "Change waiting", tone: "warning" };
   if (type === "REMOVE") return { label: "Removal waiting", tone: "danger" };
+  if (type === "LOCATION") return { label: "Location waiting", tone: "warning" };
   return null;
 }
 

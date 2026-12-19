@@ -5,12 +5,15 @@ import { pillClass } from "@/components/days/DayBits";
 import {
   changeRows, listStatusPill, REQUEST_META, shortDate, STATUS_META, visitCount,
 } from "@/lib/clientChanges";
+import { KIND_META, metresText } from "@/lib/clientLocations";
+import { Accuracy } from "@/components/clientLocations/GpsBar";
 
 // Small pieces shared by My requests, Client changes and the Clients list.
 
-// The request's type as a tinted tile and a word (New / Change / Remove).
-export function RequestTag({ type }) {
-  const meta = REQUEST_META[type] || REQUEST_META.NEW;
+// The request's type as a tinted tile and a word (New / Change / Remove; First tag / Move for
+// a location, kind: its location.kind).
+export function RequestTag({ type, kind }) {
+  const meta = (type === "LOCATION" && KIND_META[kind]) || REQUEST_META[type] || REQUEST_META.NEW;
   return (
     <span className="wk-cc-req">
       <span className={`wk-tile wk-tile--${meta.tone}`} aria-hidden="true">
@@ -81,10 +84,24 @@ export function sourceLine(request, visitWord = "visit") {
   return "From Clients";
 }
 
+// A location request: the GPS accuracy, and for a move how far it moves.
+function LocationWhat({ location }) {
+  if (!location) return "Location";
+  const weak = (location.checks || []).includes("WEAK_GPS");
+  return (
+    <>
+      <Accuracy metres={location.accuracyM} weak={weak} />
+      {location.kind === "MOVE" && location.distanceFromSavedM != null
+        && ` · moves ${metresText(location.distanceFromSavedM)}`}
+    </>
+  );
+}
+
 // What is asked, in one line: the changed fields, the removal reason or the new client.
 export function WhatLine({ request, areaWord = "Area" }) {
   let body = newWhat(request);
   if (request.type === "EDIT") body = <EditWhat request={request} areaWord={areaWord} />;
   if (request.type === "REMOVE") body = removeWhat(request);
+  if (request.type === "LOCATION") body = <LocationWhat location={request.location} />;
   return <div className="wk-cc-what">{body}</div>;
 }

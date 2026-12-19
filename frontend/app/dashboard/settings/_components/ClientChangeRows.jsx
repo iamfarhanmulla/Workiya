@@ -7,7 +7,7 @@ import {
   APPROVER_HELP, APPROVERS, MANAGER_HELP, MANAGER_MODES, MAX_REASON_LENGTH,
 } from "./clientChangesForm";
 
-function Seg({
+export function Seg({
   label, options, value, onChange,
 }) {
   return (

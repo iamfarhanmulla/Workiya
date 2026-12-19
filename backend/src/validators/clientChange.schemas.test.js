@@ -18,6 +18,18 @@ describe("clientChange.schemas", () => {
     [{ type: "EDIT", accountId: 4, fields: { phoneNumber: "1" } }, "reason"],
     [{ type: "REMOVE", accountId: 4 }, "removalReason"],
     [{ type: "REMOVE", removalReason: "Closed" }, "accountId"],
+    [{
+      type: "LOCATION", accountId: 4, latitude: 1, longitude: 1, accuracyM: 5,
+    }, "activityId"],
+    [{
+      type: "LOCATION", accountId: 4, activityId: 7, longitude: 1, accuracyM: 5,
+    }, "latitude"],
+    [{
+      type: "LOCATION", accountId: 4, activityId: 7, latitude: 1, longitude: 1,
+    }, "accuracyM"],
+    [{
+      type: "LOCATION", accountId: 4, activityId: 7, latitude: 91, longitude: 1, accuracyM: 5,
+    }, "latitude"],
   ])("refuses %p", (body, path) => {
     // Act
     const result = schemas.createBody.safeParse(body);
@@ -65,5 +77,31 @@ describe("clientChange.schemas", () => {
 
     // Assert
     expect(issuesOf(result)).toEqual(["rules.approver", "rules.removalReasons"]);
+  });
+
+  it("checks the location rules when given", () => {
+    // Act
+    const result = schemas.rulesBody.safeParse({
+      rules: {
+        enabled: true,
+        allowAdd: true,
+        allowEdit: true,
+        allowRemove: true,
+        approver: "MANAGER",
+        managerChangesNeedApproval: false,
+        duplicateCheck: true,
+        removalReasons: ["Closed"],
+        tagAccuracyM: 2,
+        untaggedVisitMode: "SOMETIMES",
+        nearClientWarnM: 501,
+      },
+    });
+    const query = schemas.queueQuery.parse({ type: "LOCATION", kind: "MOVE" });
+
+    // Assert
+    expect(issuesOf(result)).toEqual([
+      "rules.tagAccuracyM", "rules.untaggedVisitMode", "rules.nearClientWarnM",
+    ]);
+    expect(query).toMatchObject({ type: "LOCATION", kind: "MOVE" });
   });
 });

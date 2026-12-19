@@ -47,6 +47,28 @@ describe("activity.dto", () => {
       dueAtUtc: null,
       createdAtUtc: null,
       latestSubmission: null,
+      accountLocation: null,
+      accountHasLocation: false,
+      pendingLocationRequest: null,
+    });
+  });
+
+  it("adds the client's saved location and the location waiting for approval", () => {
+    // Arrange
+    const row = activityRow({
+      account_latitude: "19.1000000",
+      account_longitude: "72.9000000",
+      pending_location: { id: 9, kind: "MOVE", requestedBy: 30 },
+    });
+
+    // Act
+    const dto = toActivityDto(row);
+
+    // Assert
+    expect(dto).toMatchObject({
+      accountLocation: { latitude: 19.1, longitude: 72.9 },
+      accountHasLocation: true,
+      pendingLocationRequest: { id: 9, kind: "MOVE", requestedBy: 30 },
     });
   });
 

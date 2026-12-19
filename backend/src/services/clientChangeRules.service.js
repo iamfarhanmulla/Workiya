@@ -1,5 +1,5 @@
 // Settings -> client changes: whether people ask for client changes, which ones, who approves,
-// the duplicate check and the reasons for removing a client.
+// the duplicate check, the reasons for removing a client and the client location rules.
 const db = require("../config/db");
 const rulesRepository = require("../repositories/clientChangeRules.repository");
 const { audit } = require("./settings.service");
@@ -28,6 +28,11 @@ function toRules(row) {
     managerChangesNeedApproval: Boolean(row.manager_changes_need_approval),
     duplicateCheck: Boolean(row.duplicate_check),
     removalReasons: Array.isArray(row.removal_reasons) ? row.removal_reasons.map(String) : [],
+    allowTag: Boolean(row.allow_tag),
+    firstTagNeedsApproval: Boolean(row.first_tag_needs_approval),
+    tagAccuracyM: row.tag_accuracy_m,
+    untaggedVisitMode: row.untagged_visit_mode,
+    nearClientWarnM: row.near_client_warn_m,
   };
 }
 
@@ -47,11 +52,13 @@ function cleanReasons(reasons) {
   });
 }
 
-// ctx: { companyId, userId, ip, userAgent }; rules: the full Rules shape.
+// ctx: { companyId, userId, ip, userAgent }; rules: the Rules shape (the location rules may be
+// left out: they keep their saved values).
 async function saveRules(ctx, rules) {
-  const clean = { ...rules, removalReasons: cleanReasons(rules.removalReasons) };
-  if (clean.removalReasons.length === 0) throw invalid("Keep at least one reason for removing.");
   const before = await rulesFor(ctx.companyId);
+  const given = Object.fromEntries(Object.entries(rules).filter(([, v]) => v !== undefined));
+  const clean = { ...before, ...given, removalReasons: cleanReasons(rules.removalReasons) };
+  if (clean.removalReasons.length === 0) throw invalid("Keep at least one reason for removing.");
   await db.withTransaction((tx) => rulesRepository.saveRules(
     tx,
     ctx.companyId,

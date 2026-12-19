@@ -144,7 +144,8 @@ async function findAccount(companyId, accountId, q = db) {
   const { rows } = await q.query(`
     SELECT a.id, a.company_id, a.name, a.phone_number, a.email, a.address, a.city, a.state,
       a.country, a.notes, a.extra_fields, a.client_type_id, a.category_id, a.area_id,
-      a.list_status, a.is_active, a.created_by, a.created_at, ct.singular AS client_type_name,
+      a.list_status, a.is_active, a.created_by, a.created_at, a.latitude, a.longitude,
+      ct.singular AS client_type_name,
       cat.name AS category_name, cat.visits_per_month AS category_visits,
       ar.name AS area_name
     FROM accounts a

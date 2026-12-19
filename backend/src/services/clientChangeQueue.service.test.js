@@ -6,6 +6,9 @@ jest.mock("../repositories/clientChangeInfo.repository");
 jest.mock("./clientChangeRules.service");
 jest.mock("./clientChangeAccess");
 jest.mock("./clientDuplicates.service");
+jest.mock("../repositories/clientLocation.repository");
+jest.mock("../repositories/clientLocationKpis.repository");
+jest.mock("./dayRules.service");
 
 const requestRepository = require("../repositories/clientChangeRequest.repository");
 const queueRepository = require("../repositories/clientChangeQueue.repository");
@@ -14,6 +17,9 @@ const infoRepository = require("../repositories/clientChangeInfo.repository");
 const rulesService = require("./clientChangeRules.service");
 const access = require("./clientChangeAccess");
 const duplicates = require("./clientDuplicates.service");
+const locationRepository = require("../repositories/clientLocation.repository");
+const locationKpisRepository = require("../repositories/clientLocationKpis.repository");
+const dayRules = require("./dayRules.service");
 const service = require("./clientChangeQueue.service");
 const { DEFAULT_CLIENT_CHANGE_RULES: RULES } = require("../constants/clientChanges");
 const { USERS } = require("../../test/helpers/apiHarness");
@@ -35,6 +41,10 @@ beforeEach(() => {
   infoRepository.futureVisitDates.mockResolvedValue([{ date: "2026-12-22" }]);
   infoRepository.categoryVisits.mockResolvedValue(3);
   infoRepository.visitStats.mockResolvedValue({ visits: 19, months: 6 });
+  dayRules.getRules.mockResolvedValue({ farVisitMeters: 500 });
+  locationKpisRepository.locationKpis.mockResolvedValue({
+    waiting: 3, first: 2, move: 1, needs_look: 1, total: 40, tagged: 31, far_visits: 6,
+  });
 });
 
 describe("clientChangeQueue.list and count", () => {
@@ -56,9 +66,21 @@ describe("clientChangeQueue.list and count", () => {
         NEW: 0, EDIT: 1, REMOVE: 0, ALL: 1,
       },
       kpis: {
-        waiting: 1, waitingByType: { NEW: 0, EDIT: 1, REMOVE: 0 }, over3Days: 0, oldestDays: 2, oldestNames: ["Eve"], possibleDuplicates: 0, doneThisMonth: { approved: 3, rejected: 1 },
+        waiting: 1,
+        waitingByType: {
+          NEW: 0, EDIT: 1, REMOVE: 0, LOCATION: 0,
+        },
+        over3Days: 0,
+        oldestDays: 2,
+        oldestNames: ["Eve"],
+        possibleDuplicates: 0,
+        doneThisMonth: { approved: 3, rejected: 1 },
+      },
+      locationKpis: {
+        waiting: 3, waitingByKind: { FIRST: 2, MOVE: 1 }, needsLook: 1, clientsWithLocation: 31, clientsTotal: 40, farVisitsThisMonth: 6, farVisitMeters: 500,
       },
     });
+    expect(locationKpisRepository.locationKpis).toHaveBeenCalledWith(2, { teamManagerId: 20, exceptUserId: 20 }, 500);
   });
 
   it("returns an empty list and zero count to someone who decides nothing", async () => {
@@ -112,6 +134,32 @@ describe("clientChangeQueue.detail", () => {
     // Assert
     expect(detail.candidates).toEqual([{ id: 7, reason: "SAME_PHONE" }]);
     expect(detail.effect.visitsNeededTo).toBe(2);
+  });
+
+  it("adds the recent check-ins of a location request with their distance from the new spot", async () => {
+    // Arrange
+    requestRepository.findById.mockResolvedValue({
+      ...ROW,
+      request_type: "LOCATION",
+      changes: {
+        kind: "FIRST", latitude: 19.1, longitude: 72.9, accuracyM: 12, checks: [],
+      },
+    });
+    locationRepository.recentCheckIns.mockResolvedValue([
+      {
+        latitude: "19.1003", longitude: "72.9", at: "2026-12-18T05:00:00Z", by_name: "Eve",
+      },
+    ]);
+
+    // Act
+    const detail = await service.detail(USERS.manager, 9);
+
+    // Assert
+    expect(locationRepository.recentCheckIns).toHaveBeenCalledWith(2, 4, 20);
+    expect(detail.request.location).toMatchObject({ kind: "FIRST", accuracyM: 12, checks: [] });
+    expect(detail.checkIns).toEqual([{
+      latitude: 19.1003, longitude: 72.9, at: "2026-12-18T05:00:00.000Z", byName: "Eve", distanceFromNewM: 33,
+    }]);
   });
 
   it("lets the requester open their own and hides it from others", async () => {

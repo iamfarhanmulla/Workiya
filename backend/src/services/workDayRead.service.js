@@ -43,6 +43,12 @@ function toVisit(row, offPlanOn = false) {
     outcome: row.outcome ?? null,
     reason: row.reason ?? null,
     companions: row.companions || [],
+    hasSavedLocation: Boolean(row.has_saved_location),
+    locationRequest: row.location_request && row.location_request.id ? {
+      id: row.location_request.id,
+      kind: row.location_request.kind ?? null,
+      status: row.location_request.status,
+    } : null,
   };
 }
 

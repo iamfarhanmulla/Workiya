@@ -98,7 +98,7 @@ describe("asking to add a client", () => {
     expect(planning.some((c) => c.id === pendingId)).toBe(false);
     expect(listed.kpis).toMatchObject({ waiting: 1, possibleDuplicates: 1, waitingByType: { NEW: 1, EDIT: 0, REMOVE: 0 } });
     expect(listed.counts).toEqual({
-      NEW: 1, EDIT: 0, REMOVE: 0, ALL: 1,
+      NEW: 1, EDIT: 0, REMOVE: 0, LOCATION: 0, ALL: 1,
     });
     expect(bulk).toEqual({ approved: [], skipped: [{ id: sent.request.id, reason: "POSSIBLE_DUPLICATE" }] });
     expect(detail.mayDecide).toBe(true);

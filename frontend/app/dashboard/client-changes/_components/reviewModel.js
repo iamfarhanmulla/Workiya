@@ -3,6 +3,7 @@
 import {
   REQUEST_META, shortDate, STATUS_META, visitCount,
 } from "@/lib/clientChanges";
+import { metresText } from "@/lib/clientLocations";
 
 const norm = (v) => String(v ?? "").trim().toLowerCase();
 const digits = (v) => String(v ?? "").replace(/\D/g, "").slice(-10);
@@ -124,4 +125,53 @@ export function historyLines(history = {}) {
       + `${visits ? `, in ${months} ${months === 1 ? "month" : "months"}` : ""}`,
   });
   return lines;
+}
+
+// A location decision: Approve (with updateAddress when ticked) or Reject (null without a
+// note: a reject needs one).
+export function locationDecideBody(decision, note, updateAddress = false) {
+  if (decision === "REJECT") return rejectBody(note);
+  return withNote(updateAddress ? { decision, updateAddress: true } : { decision }, note);
+}
+
+function nearbyFact(loc) {
+  const ev = loc.evidence || {};
+  if (!ev.withGps) return { label: "Earlier check-ins nearby", value: "None yet" };
+  return {
+    label: "Earlier check-ins nearby",
+    value: `${ev.near} of ${ev.withGps} within ${metresText(ev.maxNearM ?? 0)}`,
+    tone: ev.near === ev.withGps ? "ok" : "warn",
+  };
+}
+
+function last3Fact(loc) {
+  const v = loc.evidence?.last3Near;
+  if (v === null || v === undefined) return { label: "Last 3 check-ins", value: "Fewer than 3" };
+  return v
+    ? { label: "Last 3 check-ins", value: "All near the new spot", tone: "ok" }
+    : { label: "Last 3 check-ins", value: "Not all near the new spot", tone: "warn" };
+}
+
+// The three fact tiles of a location review: [{ label, value, tone? }]. singular: the
+// company's word for a client, lower case.
+export function locationFacts(loc = {}, singular = "client") {
+  const checks = loc.checks || [];
+  const gps = {
+    label: "GPS accuracy",
+    value: loc.accuracyM == null ? "—" : `±${loc.accuracyM} m`,
+    tone: checks.includes("WEAK_GPS") ? "warn" : "ok",
+  };
+  if (loc.kind === "MOVE") {
+    return [
+      { label: "Distance moved", value: metresText(loc.distanceFromSavedM) || "—" },
+      gps,
+      last3Fact(loc),
+    ];
+  }
+  const near = loc.nearestClient;
+  return [gps, nearbyFact(loc), {
+    label: `Nearest other ${singular}`,
+    value: near ? `${near.name}, ${metresText(near.distanceM)}` : "None nearby",
+    tone: checks.includes("NEAR_CLIENT") ? "warn" : undefined,
+  }];
 }
